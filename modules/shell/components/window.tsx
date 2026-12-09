@@ -1,6 +1,7 @@
 "use client";
 
 import { Maximize2, Minimize2, Minus, X } from "@/components/icons/platform-icons";
+import { Dismiss16Filled } from "@fluentui/react-icons";
 import { ChevronLeftRegular } from "@fluentui/react-icons";
 import { OverlayActivityContext } from "@/components/ui/overlay-activity";
 import { MobileWindowPageContext, type MobileWindowPage } from "@/components/ui/mobile-window-page";
@@ -377,7 +378,7 @@ function MobileCloseButton({ title, onClose }: { title: string; onClose?: () => 
   if (!onClose) return null;
   return (
     <button type="button" onClick={onClose} aria-label={`Close ${title}`} className="mobile-close">
-      <span aria-hidden="true"><X className="size-4" strokeWidth={2.5} /></span>
+      <span aria-hidden="true"><Dismiss16Filled className="size-3.5" /></span>
     </button>
   );
 }
