@@ -181,12 +181,27 @@ export type SystemSecuritySettings = {
   fail2banBanDurationSeconds: number;
 };
 
+/**
+ * What a backup carries. Every scope includes the database, the app stacks
+ * and the store registry; they differ in how much of the data root rides along:
+ * - full: the whole data root, minus `excludedPaths`
+ * - apps: only the apps' own data (AppData)
+ * - settings: nothing from the data root, so it stays small
+ */
+export const SYSTEM_BACKUP_SCOPE_OPTIONS = ["full", "apps", "settings"] as const;
+export type SystemBackupScope = (typeof SYSTEM_BACKUP_SCOPE_OPTIONS)[number];
+
+export const SYSTEM_BACKUP_MAX_EXCLUDED_PATHS = 50;
+
 export type SystemBackupSettings = {
   enabled: boolean;
   frequency: SystemBackupFrequency;
   dayOfWeek: SystemBackupDayOfWeek;
   time: string;
   retentionCount: number;
+  scope: SystemBackupScope;
+  /** Folders left out of a full backup, relative to the data root (e.g. "Downloads"). */
+  excludedPaths: string[];
 };
 
 export type SystemBackupSummary = {
@@ -201,12 +216,56 @@ export type SystemBackupSummary = {
   stacksRootIncluded: boolean;
   storeConfigIncluded: boolean;
   status: "completed" | "failed";
+  scope: SystemBackupScope;
+  /**
+   * Data-root folders the archive carries, relative to the data root; null
+   * when it carries the whole data root (minus `excludedPaths`).
+   */
+  dataRootPaths: string[] | null;
+  excludedPaths: string[];
+};
+
+export type SystemBackupRunStatus = {
+  running: boolean;
+  startedAt: string | null;
+  scope: SystemBackupScope | null;
+  /** Bytes of the archive written so far while a run is in progress. */
+  bytesWritten: number | null;
+  lastResult: {
+    status: "completed" | "failed";
+    finishedAt: string;
+    backupId: string | null;
+    error: string | null;
+  } | null;
 };
 
 export type SystemBackupListResponse = {
   settings: SystemBackupSettings;
   backups: SystemBackupSummary[];
   backupRoot: string;
+  dataRoot: string;
+  run: SystemBackupRunStatus;
+  freeBytes: number | null;
+};
+
+export type SystemBackupFolder = {
+  /** Relative to the data root. */
+  path: string;
+  sizeBytes: number | null;
+  /** Holds app stacks, app data or the store registry: skipping it breaks restoring apps. */
+  usedByApps: boolean;
+};
+
+export type SystemBackupFoldersResponse = {
+  dataRoot: string;
+  folders: SystemBackupFolder[];
+  /** False when measuring sizes took too long; folders still list. */
+  sizesComplete: boolean;
+};
+
+export type SystemBackupRunAcceptedResponse = {
+  accepted: true;
+  startedAt: string;
 };
 
 export type SystemRestoreAcceptedResponse = {

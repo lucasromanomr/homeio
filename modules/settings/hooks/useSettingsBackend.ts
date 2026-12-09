@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { dispatchDesktopNotificationEvent } from "@/lib/desktop/notification-events";
 import {
@@ -43,6 +43,8 @@ import {
 import {
   CHECK_UPDATES_COOLDOWN_MS,
   DEFAULT_BACKUP_ROOT,
+  DEFAULT_DATA_ROOT,
+  IDLE_BACKUP_RUN,
   DEFAULT_SCHEDULED_REBOOT_CONFIG,
 } from "@/modules/settings/hooks/backend/constants";
 import { createSettingsCapabilities } from "@/modules/settings/hooks/backend/capabilities";
@@ -97,7 +99,36 @@ export function useSettingsBackend() {
     queryKey: queryKeys.systemBackups,
     queryFn: fetchSystemBackupsRequest,
     staleTime: 60_000,
+    // A run happens outside the request that started it; follow it here.
+    refetchInterval: (query) => (query.state.data?.run?.running ? 3_000 : false),
   });
+  const backupRunWasActiveRef = useRef(false);
+  const backupRun = backupsQuery.data?.run;
+  useEffect(() => {
+    if (!backupRun) return;
+    const wasActive = backupRunWasActiveRef.current;
+    backupRunWasActiveRef.current = backupRun.running;
+    if (!wasActive || backupRun.running || !backupRun.lastResult) return;
+
+    const result = backupRun.lastResult;
+    dispatchDesktopNotificationEvent(
+      result.status === "completed"
+        ? {
+            id: `backup-run-${result.backupId ?? result.finishedAt}`,
+            title: "Backup Completed",
+            message: result.backupId
+              ? `Backup ${result.backupId} finished successfully.`
+              : "Backup finished successfully.",
+            kind: "backup-report",
+          }
+        : {
+            id: `backup-run-error-${result.finishedAt}`,
+            title: "Backup Failed",
+            message: result.error ?? "Backup run failed.",
+            kind: "backup-report",
+          },
+    );
+  }, [backupRun]);
   const scheduledRebootQuery = useQuery({
     queryKey: queryKeys.powerSchedule,
     queryFn: fetchScheduledRebootRequest,
@@ -207,6 +238,9 @@ export function useSettingsBackend() {
                 settings: data,
                 backups: [],
                 backupRoot: DEFAULT_BACKUP_ROOT,
+                dataRoot: DEFAULT_DATA_ROOT,
+                run: IDLE_BACKUP_RUN,
+                freeBytes: null,
               },
       );
       await queryClient.invalidateQueries({ queryKey: queryKeys.systemBackups });
@@ -216,12 +250,24 @@ export function useSettingsBackend() {
   const backupRunMutation = useMutation({
     mutationFn: runBackupNowRequest,
     onSuccess: async (data) => {
-      dispatchDesktopNotificationEvent({
-        id: `backup-run-${data.backup.id}`,
-        title: "Backup Completed",
-        message: `Backup ${data.backup.id} finished successfully.`,
-        kind: "backup-report",
-      });
+      // Show it running straight away; polling takes over from here.
+      queryClient.setQueryData<SystemBackupListResponse | undefined>(
+        queryKeys.systemBackups,
+        (current) =>
+          current
+            ? {
+                ...current,
+                run: {
+                  ...current.run,
+                  running: true,
+                  startedAt: data.startedAt,
+                  scope: current.settings.scope,
+                  bytesWritten: null,
+                },
+              }
+            : current,
+      );
+      backupRunWasActiveRef.current = true;
       await queryClient.invalidateQueries({ queryKey: queryKeys.systemBackups });
     },
     onError: (error) => {
@@ -599,6 +645,8 @@ export function useSettingsBackend() {
       dayOfWeek: "sunday" as const,
       time: "03:00",
       retentionCount: 7,
+      scope: "full" as const,
+      excludedPaths: [] as string[],
     };
 
     return {
@@ -615,6 +663,9 @@ export function useSettingsBackend() {
       },
       backups: snapshot?.backups ?? [],
       backupRoot: snapshot?.backupRoot ?? DEFAULT_BACKUP_ROOT,
+      dataRoot: snapshot?.dataRoot ?? DEFAULT_DATA_ROOT,
+      freeBytes: snapshot?.freeBytes ?? null,
+      run: snapshot?.run ?? IDLE_BACKUP_RUN,
       isLoading: backupsQuery.isLoading,
       runNow: {
         isPending: backupRunMutation.isPending,

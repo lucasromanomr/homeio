@@ -5,21 +5,27 @@ import {
   logServerAction,
   withServerTiming,
 } from "@/lib/server/logging/logger";
-import { updateSystemBackupSettings } from "@/lib/server/modules/system/backup-service";
-import type { SystemBackupSettings } from "@/lib/shared/contracts/system";
+import {
+  BackupSettingsValidationError,
+  updateSystemBackupSettings,
+  type SystemBackupSettingsInput,
+} from "@/lib/server/modules/system/backup-service";
 import { requireApiSession } from "@/lib/server/modules/auth/api";
 
 export const runtime = "nodejs";
 
-function isBackupSettingsPayload(value: unknown): value is SystemBackupSettings {
+function isBackupSettingsPayload(value: unknown): value is SystemBackupSettingsInput {
   if (!value || typeof value !== "object") return false;
-  const payload = value as Partial<SystemBackupSettings>;
+  const payload = value as Partial<SystemBackupSettingsInput>;
   return (
     typeof payload.enabled === "boolean" &&
     typeof payload.frequency === "string" &&
     typeof payload.dayOfWeek === "string" &&
     typeof payload.time === "string" &&
-    typeof payload.retentionCount === "number"
+    typeof payload.retentionCount === "number" &&
+    // Optional for clients that predate backup contents.
+    (payload.scope === undefined || typeof payload.scope === "string") &&
+    (payload.excludedPaths === undefined || Array.isArray(payload.excludedPaths))
   );
 }
 
@@ -60,12 +66,17 @@ export async function PUT(request: NextRequest) {
               dayOfWeek: settings.dayOfWeek,
               time: settings.time,
               retentionCount: settings.retentionCount,
+              scope: settings.scope,
+              excludedPathCount: settings.excludedPaths.length,
             },
           });
 
           return NextResponse.json({ data: settings });
         } catch (error) {
-          if (error instanceof Error && error.message.toLowerCase().includes("invalid")) {
+          if (
+            error instanceof BackupSettingsValidationError ||
+            (error instanceof Error && error.message.toLowerCase().includes("invalid"))
+          ) {
             return NextResponse.json({ error: error.message }, { status: 400 });
           }
           throw error;

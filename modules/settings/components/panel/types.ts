@@ -5,7 +5,7 @@ import type {
   AppearanceSettings,
   WallpaperOption,
 } from "@/lib/desktop/appearance";
-import type { SystemSecurityPolicy } from "@/lib/shared/contracts/system";
+import type { SystemBackupScope, SystemSecurityPolicy } from "@/lib/shared/contracts/system";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 export type SettingsBackend = ReturnType<typeof useSettingsBackend>;
@@ -82,6 +82,8 @@ export type BackupSettingsDraft = {
   dayOfWeek: DayOfWeek;
   time: string;
   retentionCount: string;
+  scope: SystemBackupScope;
+  excludedPaths: string[];
 };
 
 export type ScheduledRebootInput = {
