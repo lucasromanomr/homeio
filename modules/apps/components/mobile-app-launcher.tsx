@@ -77,7 +77,7 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
     }
     const inset = Math.max(0, (area.clientWidth / size.columns - tile.offsetWidth) / 2);
     board.style.setProperty("--springboard-grid-inset", `${inset}px`);
-    return () => board.style.removeProperty("--springboard-grid-inset");
+    return () => { board.style.removeProperty("--springboard-grid-inset"); };
   }, [size.columns, view, apps.length]);
 
   const capacity = size.columns * size.rows;
