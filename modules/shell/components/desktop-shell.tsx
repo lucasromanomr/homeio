@@ -355,7 +355,11 @@ function DesktopShellInner() {
       onBack: () => {
         // An open dialog, sheet or menu closes first, through its own Escape
         // handling, so an editor can still ask before discarding changes.
-        const overlay = document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [data-mobile-overlay]');
+        // Only what is on screen counts: a menu left in a hidden tool must not
+        // swallow Back on another screen.
+        const overlays = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [data-mobile-overlay]'))
+          .filter((element) => element.getClientRects().length > 0 && !element.closest('[inert], [aria-hidden="true"]'));
+        const overlay = overlays.at(-1);
         if (overlay) {
           const target = document.activeElement instanceof HTMLElement && overlay.contains(document.activeElement) ? document.activeElement : overlay;
           target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
