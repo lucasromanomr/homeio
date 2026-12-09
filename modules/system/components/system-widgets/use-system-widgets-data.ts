@@ -19,6 +19,7 @@ import {
   formatWeatherValue,
   toUptimeParts,
 } from "@/modules/system/components/system-widgets/utils";
+import { msg } from "@/lib/i18n";
 
 /**
  * Returns a Tailwind background-colour class for a progress bar based on thresholds.
@@ -52,21 +53,21 @@ export function useSystemWidgetsData(): SystemWidgetsViewModel {
 
     const resources: ResourceWidgetItem[] = [
       {
-        label: "CPU",
+        label: msg("CPU"),
         value: `${cpuPercent}%`,
         progress: cpuPercent,
         colorClassName: getResourceColor(cpuPercent, 60, 80),
         icon: Cpu,
       },
       {
-        label: "Memory",
+        label: msg("Memory"),
         value: formatMemoryValue(metrics?.memory.usedBytes, metrics?.memory.totalBytes),
         progress: memoryPercent,
         colorClassName: getResourceColor(memoryPercent, 70, 85),
         icon: MemoryStick,
       },
       {
-        label: "Temperature",
+        label: msg("Temperature"),
         value: formatTemperatureValue(metrics?.temperature.mainCelsius),
         progress: temperatureProgress,
         colorClassName: getResourceColor(temperatureProgress, 60, 80),
@@ -79,24 +80,24 @@ export function useSystemWidgetsData(): SystemWidgetsViewModel {
 
     const quickStats: QuickStatItem[] = [
       {
-        label: "Running",
+        label: msg("Running"),
         value: `${runningApps}`,
         sub: "apps",
       },
       {
-        label: "Installed",
+        label: msg("Installed"),
         value: `${apps.length}`,
         sub: "apps",
       },
       {
-        label: "Networks",
+        label: msg("Networks"),
         value: `${metrics?.wifi.availableNetworks.length ?? 0}`,
-        sub: "nearby",
+        sub: msg("nearby"),
       },
       {
-        label: "Weather",
+        label: msg("Weather"),
         value: formatWeatherValue(weather?.current.temperatureC),
-        sub: weather?.location.label ?? "unknown",
+        sub: weather?.location.label ?? msg("unknown"),
       },
     ];
 
@@ -109,7 +110,7 @@ export function useSystemWidgetsData(): SystemWidgetsViewModel {
         ipAddress: metrics?.wifi.ipv4 ?? "--",
         hostname: isDemoMode ? "homeio.app" : (metrics?.hostname ?? "--"),
         interfaceName: metrics?.wifi.iface ?? "--",
-        ssid: metrics?.wifi.ssid ?? "offline",
+        ssid: metrics?.wifi.ssid ?? msg("offline"),
         isDemoMode,
       },
       quickStats,

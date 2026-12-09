@@ -1,6 +1,7 @@
 "use client";
 
 import { StatusScreen } from "./status-screen";
+import { msg, useT } from "@/lib/i18n";
 
 type RebootOverlayProps = {
   action: "reboot" | "shutdown" | "factory-reset" | "restore" | "update";
@@ -13,93 +14,94 @@ const PHASE_COPY: Record<
 > = {
   reboot: {
     starting: {
-      title: "Starting reboot...",
+      title: msg("Starting reboot..."),
       description:
-        "Homeio has accepted the reboot request and is preparing to restart the server.",
+        msg("Homeio has accepted the reboot request and is preparing to restart the server."),
     },
     waiting: {
-      title: "Waiting for server to restart...",
+      title: msg("Waiting for server to restart..."),
       description:
-        "The server is restarting now. This page will reconnect automatically when Homeio is available again.",
+        msg("The server is restarting now. This page will reconnect automatically when Homeio is available again."),
     },
     reconnecting: {
-      title: "Reconnecting to Homeio...",
+      title: msg("Reconnecting to Homeio..."),
       description:
-        "Homeio is back online. Restoring your session and refreshing live system data.",
+        msg("Homeio is back online. Restoring your session and refreshing live system data."),
     },
   },
   shutdown: {
     starting: {
-      title: "Starting shutdown...",
+      title: msg("Starting shutdown..."),
       description:
-        "Homeio accepted the shutdown request and is preparing to power the machine off.",
+        msg("Homeio accepted the shutdown request and is preparing to power the machine off."),
     },
     waiting: {
-      title: "Waiting for server to come back...",
+      title: msg("Waiting for server to come back..."),
       description:
-        "The machine is powered off or still booting. This page will reconnect automatically after the server is started again.",
+        msg("The machine is powered off or still booting. This page will reconnect automatically after the server is started again."),
     },
     reconnecting: {
-      title: "Reconnecting to Homeio...",
+      title: msg("Reconnecting to Homeio..."),
       description:
-        "The server is reachable again. Restoring your session and refreshing live system data.",
+        msg("The server is reachable again. Restoring your session and refreshing live system data."),
     },
   },
   "factory-reset": {
     starting: {
-      title: "Starting factory reset...",
+      title: msg("Starting factory reset..."),
       description:
-        "Homeio is stopping containers, clearing Docker state, resetting the database, and wiping /DATA before rebooting.",
+        msg("Homeio is stopping containers, clearing Docker state, resetting the database, and wiping /DATA before rebooting."),
     },
     waiting: {
-      title: "Applying factory reset...",
+      title: msg("Applying factory reset..."),
       description:
-        "The server is still running the reset workflow. This page will reconnect automatically when Homeio is available again.",
+        msg("The server is still running the reset workflow. This page will reconnect automatically when Homeio is available again."),
     },
     reconnecting: {
-      title: "Reconnecting to Homeio...",
+      title: msg("Reconnecting to Homeio..."),
       description:
-        "The reset workflow is complete. Checking whether Homeio is ready for login again.",
+        msg("The reset workflow is complete. Checking whether Homeio is ready for login again."),
     },
   },
   restore: {
     starting: {
-      title: "Starting restore...",
+      title: msg("Starting restore..."),
       description:
-        "Homeio accepted the restore request and is preparing a full replacement of your data and database.",
+        msg("Homeio accepted the restore request and is preparing a full replacement of your data and database."),
     },
     waiting: {
-      title: "Applying backup restore...",
+      title: msg("Applying backup restore..."),
       description:
-        "The restore is running now. This page will reconnect automatically when Homeio becomes available again.",
+        msg("The restore is running now. This page will reconnect automatically when Homeio becomes available again."),
     },
     reconnecting: {
-      title: "Reconnecting to Homeio...",
+      title: msg("Reconnecting to Homeio..."),
       description:
-        "The restored system is back online. Verifying your session and refreshing live state.",
+        msg("The restored system is back online. Verifying your session and refreshing live state."),
     },
   },
   update: {
     starting: {
-      title: "Starting Homeio update...",
+      title: msg("Starting Homeio update..."),
       description:
-        "Homeio accepted the update request and is starting the updater in the background.",
+        msg("Homeio accepted the update request and is starting the updater in the background."),
     },
     waiting: {
-      title: "Applying Homeio update...",
+      title: msg("Applying Homeio update..."),
       description:
-        "The updater is rebuilding and restarting Homeio now. This page will reconnect automatically when the updated service is available again.",
+        msg("The updater is rebuilding and restarting Homeio now. This page will reconnect automatically when the updated service is available again."),
     },
     reconnecting: {
-      title: "Reconnecting to Homeio...",
+      title: msg("Reconnecting to Homeio..."),
       description:
-        "The updated Homeio service is back online. Restoring your session and refreshing live system data.",
+        msg("The updated Homeio service is back online. Restoring your session and refreshing live system data."),
     },
   },
 };
 
 export function RebootOverlay({ action, phase }: RebootOverlayProps) {
+  const t = useT();
   const copy = PHASE_COPY[action][phase];
 
-  return <StatusScreen title={copy.title} body={copy.description} />;
+  return <StatusScreen title={t(copy.title)} body={copy.description} />;
 }

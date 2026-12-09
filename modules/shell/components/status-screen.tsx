@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { type ReactNode } from "react";
 import { FullScreenShell } from "./full-screen-shell";
+import { useT } from "@/lib/i18n";
 
 type StatusScreenProps = {
   title: string;
@@ -17,6 +18,7 @@ export function StatusScreen({
   action,
   failed = false,
 }: StatusScreenProps) {
+  const t = useT();
   return (
     <FullScreenShell
       showClock={false}
@@ -42,7 +44,7 @@ export function StatusScreen({
           </div>
 
           <p className="text-[1.48rem] font-medium tracking-[-0.03em] text-foreground">
-            {title}
+            {t(title)}
           </p>
           <p className="mb-5 mt-1 text-sm leading-6 text-muted-foreground/78">
             {body}

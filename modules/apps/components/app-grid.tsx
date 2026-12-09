@@ -7,6 +7,7 @@ import type { AppActionTarget } from "@/modules/apps/components/app-grid-present
 import { UninstallAppDialog } from "@/modules/apps/components/uninstall-app-dialog";
 import { X } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 export type { AppActionTarget } from "@/modules/apps/components/app-grid-presenters";
 
 type AppGridProps = {
@@ -34,6 +35,7 @@ export function AppGrid({
   onOpenSettings,
   onCopyUrl,
 }: AppGridProps) {
+  const t = useT();
   const controller = useAppGridController({
     onCopyUrl,
     onOpenDashboard,
@@ -53,7 +55,7 @@ export function AppGrid({
           <button
             onClick={controller.dismissActionError}
             className="mt-0.5 shrink-0 opacity-60 hover:opacity-100 transition-opacity cursor-pointer"
-            aria-label="Dismiss error"
+            aria-label={t("Dismiss error")}
           >
             <X className="size-3" />
           </button>

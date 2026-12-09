@@ -18,6 +18,7 @@ import type {
 } from "@/lib/shared/contracts/cloudflare-tunnel";
 import { cn } from "@/lib/utils";
 import { Check, Eye, EyeOff, ExternalLink } from "@/components/icons/platform-icons";
+import { msg, useT } from "@/lib/i18n";
 
 async function fetchGoogleOAuthConfig(): Promise<GoogleOAuthConfigPublic> {
   const res = await fetch("/api/v1/settings/google-oauth", { cache: "no-store" });
@@ -84,11 +85,12 @@ async function installTailscaleService(authKey?: string): Promise<TailscaleInsta
 }
 
 function InputRow({ label, description, children }: { label: string; description?: string; children: React.ReactNode }) {
+  const t = useT();
   return (
     <div className={cn(SETTINGS_PANEL_INSET, "flex flex-col items-stretch gap-2 px-4 py-3 md:flex-row md:items-start md:justify-between md:gap-4")}>
       <div className="min-w-0 flex-1">
-        <div className="text-sm text-foreground">{label}</div>
-        {description && <div className="mt-0.5 text-[11px] text-muted-foreground/70">{description}</div>}
+        <div className="text-sm text-foreground">{t(label)}</div>
+        {description && <div className="mt-0.5 text-[11px] text-muted-foreground/70">{t(description)}</div>}
       </div>
       <div className="min-w-0 md:shrink-0">{children}</div>
     </div>
@@ -98,6 +100,7 @@ function InputRow({ label, description, children }: { label: string; description
 const inputCls = "min-h-11 w-full rounded-lg md:min-h-0 md:h-8 md:w-64 border border-glass-border bg-background/55 px-3 text-xs text-foreground placeholder:text-muted-foreground/40 focus:border-primary/40 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50";
 
 function StatusPill({ tone, label }: { tone: "ok" | "warn" | "muted"; label: string }) {
+  const t = useT();
   return (
     <span
       className={cn(
@@ -107,12 +110,13 @@ function StatusPill({ tone, label }: { tone: "ok" | "warn" | "muted"; label: str
         tone === "muted" && "border-glass-border bg-background/55 text-muted-foreground",
       )}
     >
-      {label}
+      {t(label)}
     </span>
   );
 }
 
 function GoogleDriveConfig() {
+  const t = useT();
   const queryClient = useQueryClient();
   const { data: saved, isLoading } = useQuery({
     queryKey: queryKeys.googleOAuthConfig,
@@ -171,38 +175,36 @@ function GoogleDriveConfig() {
       {/* Status banner */}
       {isConfigured && !saveMutation.error && (
         <InfoBanner
-          text={savedOk ? "Credentials saved successfully." : `OAuth app configured · Client ID: ${saved?.clientId?.slice(0, 20)}...`}
+          text={savedOk ? t("Credentials saved successfully.") : `OAuth app configured · Client ID: ${saved?.clientId?.slice(0, 20)}...`}
           variant="info"
         />
       )}
       {saveMutation.error && (
-        <InfoBanner text={(saveMutation.error as Error).message} variant="warning" />
+        <InfoBanner text={t((saveMutation.error as Error).message)} variant="warning" />
       )}
       {clearMutation.error && (
-        <InfoBanner text={(clearMutation.error as Error).message} variant="warning" />
+        <InfoBanner text={t((clearMutation.error as Error).message)} variant="warning" />
       )}
 
       {/* Setup guide link */}
       <div className={cn(SETTINGS_PANEL_INSET, "flex items-center justify-between px-4 py-2.5")}>
         <div className="text-[11px] text-muted-foreground/70">
-          You need a Google Cloud project with the Drive API enabled and an OAuth 2.0 Client ID.
-        </div>
+          {t("You need a Google Cloud project with the Drive API enabled and an OAuth 2.0 Client ID.")}</div>
         <a
           href="https://console.cloud.google.com/apis/credentials"
           target="_blank"
           rel="noopener noreferrer"
           className="ml-4 flex shrink-0 items-center gap-1 text-[11px] text-primary hover:underline"
         >
-          Google Cloud Console
-          <ExternalLink className="size-3" />
+          {t("Google Cloud Console")}<ExternalLink className="size-3" />
         </a>
       </div>
 
       {/* Redirect URI (read-only hint) */}
       <div className={cn(SETTINGS_PANEL_INSET, "flex items-center justify-between gap-4 px-4 py-2.5")}>
         <div className="min-w-0 flex-1">
-          <div className="text-sm text-foreground">Redirect URI</div>
-          <div className="mt-0.5 text-[11px] text-muted-foreground/70">Add this exact URI to your OAuth client&apos;s Authorized redirect URIs</div>
+          <div className="text-sm text-foreground">{t("Redirect URI")}</div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground/70">{t("Add this exact URI to your OAuth client's Authorized redirect URIs")}</div>
         </div>
         <code className="rounded bg-background/55 px-2 py-1 font-mono text-[10px] text-foreground">
           {effectiveRedirectUri}
@@ -212,8 +214,8 @@ function GoogleDriveConfig() {
       <form onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
         {/* Custom redirect URI override */}
         <InputRow
-          label="Custom redirect URI"
-          description="Override only if you need a different URL than the one shown above"
+          label={t("Custom redirect URI")}
+          description={t("Override only if you need a different URL than the one shown above")}
         >
           <input
             value={redirectUri}
@@ -225,24 +227,24 @@ function GoogleDriveConfig() {
         </InputRow>
 
         {/* Client ID */}
-        <InputRow label="Client ID" description="From Google Cloud Console → OAuth 2.0 Client IDs">
+        <InputRow label={t("Client ID")} description={t("From Google Cloud Console → OAuth 2.0 Client IDs")}>
           <input
             value={clientId}
             onChange={(e) => setClientId(e.target.value)}
-            placeholder={saved?.clientId ? `${saved.clientId.slice(0, 24)}…` : "1234567890-abc...apps.googleusercontent.com"}
+            placeholder={saved?.clientId ? `${saved.clientId.slice(0, 24)}…` : t("1234567890-abc...apps.googleusercontent.com")}
             disabled={isBusy}
             className={inputCls}
           />
         </InputRow>
 
         {/* Client Secret */}
-        <InputRow label="Client secret" description="Kept encrypted in the database">
+        <InputRow label={t("Client secret")} description={t("Kept encrypted in the database")}>
           <div className="relative">
             <input
               value={clientSecret}
               onChange={(e) => setClientSecret(e.target.value)}
               type={showSecret ? "text" : "password"}
-              placeholder={saved?.hasSecret ? "••••••••••••••••" : "GOCSPX-..."}
+              placeholder={saved?.hasSecret ? "••••••••••••••••" : t("GOCSPX-...")}
               disabled={isBusy}
               className={cn(inputCls, "pr-9")}
             />
@@ -266,7 +268,7 @@ function GoogleDriveConfig() {
               disabled={isBusy}
               className="text-[11px] text-status-red hover:underline disabled:opacity-50"
             >
-              {clearMutation.isPending ? "Removing…" : "Remove credentials"}
+              {clearMutation.isPending ? t("Removing…") : t("Remove credentials")}
             </button>
           ) : (
             <span />
@@ -277,7 +279,7 @@ function GoogleDriveConfig() {
             className="flex h-7 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40"
           >
             {savedOk && <Check className="size-3" />}
-            {saveMutation.isPending ? "Saving…" : savedOk ? "Saved" : "Save credentials"}
+            {saveMutation.isPending ? t("Saving…") : savedOk ? t("Saved") : t("Save credentials")}
           </button>
         </div>
       </form>
@@ -356,6 +358,7 @@ async function saveTunnelExposure(payload: {
 }
 
 function TailscaleConfig() {
+  const t = useT();
   const queryClient = useQueryClient();
   const { data: saved, isLoading } = useQuery({
     queryKey: queryKeys.tailscaleConfig,
@@ -417,13 +420,13 @@ function TailscaleConfig() {
   const canSave = effectiveTailnet.length > 0 && apiKey.trim().length > 0;
   const canActivate = (isConfigured || canSave) && status?.issue !== "missing_tun";
   const serviceLabel = isStatusLoading
-    ? "Checking"
+    ? msg("Checking")
     : status?.installed
       ? status.running
-        ? "Running"
-        : "Installed"
-      : "Not installed";
-  const connectionLabel = status?.connected ? "Connected" : "Disconnected";
+        ? msg("Running")
+        : msg("Installed")
+      : msg("Not installed");
+  const connectionLabel = status?.connected ? msg("Connected") : msg("Disconnected");
 
   function handleSave() {
     if (!canSave) return;
@@ -437,22 +440,22 @@ function TailscaleConfig() {
     <div className="flex flex-col gap-1">
       {isConfigured && !saveMutation.error && (
         <InfoBanner
-          text={savedOk ? "Tailscale updated successfully." : `Tailscale configured · Tailnet: ${saved?.tailnet}`}
+          text={savedOk ? t("Tailscale updated successfully.") : `Tailscale configured · Tailnet: ${saved?.tailnet}`}
           variant="info"
         />
       )}
       {saveMutation.error && (
-        <InfoBanner text={(saveMutation.error as Error).message} variant="warning" />
+        <InfoBanner text={t((saveMutation.error as Error).message)} variant="warning" />
       )}
       {clearMutation.error && (
-        <InfoBanner text={(clearMutation.error as Error).message} variant="warning" />
+        <InfoBanner text={t((clearMutation.error as Error).message)} variant="warning" />
       )}
       {activateMutation.error && (
-        <InfoBanner text={(activateMutation.error as Error).message} variant="warning" />
+        <InfoBanner text={t((activateMutation.error as Error).message)} variant="warning" />
       )}
       {status?.issue === "missing_tun" && (
         <InfoBanner
-          text="Tailscale cannot activate because /dev/net/tun is missing. In Proxmox LXC, add Device Passthrough dev/net/tun, or run: pct set CTID --dev0 /dev/net/tun && pct set CTID --features keyctl=1,nesting=1"
+          text={t("Tailscale cannot activate because /dev/net/tun is missing. In Proxmox LXC, add Device Passthrough dev/net/tun, or run: pct set CTID --dev0 /dev/net/tun && pct set CTID --features keyctl=1,nesting=1")}
           variant="warning"
         />
       )}
@@ -470,39 +473,39 @@ function TailscaleConfig() {
               className="size-9 rounded-lg bg-black/15 p-1.5"
             />
             <div className="min-w-0">
-              <div className="text-sm font-medium text-foreground">Tailscale</div>
+              <div className="text-sm font-medium text-foreground">{t("Tailscale")}</div>
               <div className="mt-0.5 text-[11px] text-muted-foreground/70">
                 {status?.connected
                   ? `Connected${status.hostname ? ` as ${status.hostname}` : ""}. The fields below are only needed to install or re-register.`
-                  : "Install the official Linux client and register this server with an auth key."}
+                  : t("Install the official Linux client and register this server with an auth key.")}
               </div>
             </div>
           </div>
           <StatusPill
             tone={status?.connected ? "ok" : status?.installed ? "warn" : "muted"}
-            label={status?.connected ? "Active" : status?.installed ? "Needs login" : "Inactive"}
+            label={status?.connected ? t("Active") : status?.installed ? t("Needs login") : t("Inactive")}
           />
         </div>
 
         <div className="grid gap-2 text-[11px] text-muted-foreground sm:grid-cols-2">
           <div className="rounded-lg border border-glass-border bg-background/35 px-3 py-2">
-            <div className="text-muted-foreground/60">Service</div>
-            <div className="mt-1 text-xs text-foreground">{serviceLabel}</div>
+            <div className="text-muted-foreground/60">{t("Service")}</div>
+            <div className="mt-1 text-xs text-foreground">{t(serviceLabel)}</div>
           </div>
           <div className="rounded-lg border border-glass-border bg-background/35 px-3 py-2">
-            <div className="text-muted-foreground/60">Connection</div>
-            <div className="mt-1 text-xs text-foreground">{connectionLabel}</div>
+            <div className="text-muted-foreground/60">{t("Connection")}</div>
+            <div className="mt-1 text-xs text-foreground">{t(connectionLabel)}</div>
           </div>
           <div className="rounded-lg border border-glass-border bg-background/35 px-3 py-2">
-            <div className="text-muted-foreground/60">TUN device</div>
-            <div className="mt-1 text-xs text-foreground">{status?.tunAvailable ? "Available" : "Missing"}</div>
+            <div className="text-muted-foreground/60">{t("TUN device")}</div>
+            <div className="mt-1 text-xs text-foreground">{status?.tunAvailable ? t("Available") : t("Missing")}</div>
           </div>
           <div className="rounded-lg border border-glass-border bg-background/35 px-3 py-2">
-            <div className="text-muted-foreground/60">Machine</div>
+            <div className="text-muted-foreground/60">{t("Machine")}</div>
             <div className="mt-1 truncate text-xs text-foreground">{status?.hostname ?? "--"}</div>
           </div>
           <div className="rounded-lg border border-glass-border bg-background/35 px-3 py-2">
-            <div className="text-muted-foreground/60">Tailscale IP</div>
+            <div className="text-muted-foreground/60">{t("Tailscale IP")}</div>
             <div className="mt-1 truncate text-xs text-foreground">{status?.tailscaleIps[0] ?? "--"}</div>
           </div>
         </div>
@@ -511,8 +514,8 @@ function TailscaleConfig() {
       <div className={cn(SETTINGS_PANEL_INSET, "flex items-center justify-between px-4 py-2.5")}>
         <div className="text-[11px] text-muted-foreground/70">
           {status?.connected
-            ? "Already registered — Tailscale keeps its own state on this machine, so nothing here has to be filled in again."
-            : "Activate uses the official Linux install script, then runs tailscale up with your auth key."}
+            ? t("Already registered — Tailscale keeps its own state on this machine, so nothing here has to be filled in again.")
+            : t("Activate uses the official Linux install script, then runs tailscale up with your auth key.")}
         </div>
         <a
           href="https://login.tailscale.com/admin/settings/keys"
@@ -520,18 +523,17 @@ function TailscaleConfig() {
           rel="noopener noreferrer"
           className="ml-4 flex shrink-0 items-center gap-1 text-[11px] text-primary hover:underline"
         >
-          Tailscale keys
-          <ExternalLink className="size-3" />
+          {t("Tailscale keys")}<ExternalLink className="size-3" />
         </a>
       </div>
 
       <form onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
         <InputRow
-          label="Tailnet"
+          label={t("Tailnet")}
           description={
             status?.connected
-              ? "Only used for admin API calls; not needed to stay connected"
-              : "Use the tailnet name from the Tailscale admin console"
+              ? t("Only used for admin API calls; not needed to stay connected")
+              : t("Use the tailnet name from the Tailscale admin console")
           }
         >
           <input
@@ -544,11 +546,11 @@ function TailscaleConfig() {
         </InputRow>
 
         <InputRow
-          label="Auth key"
+          label={t("Auth key")}
           description={
             status?.connected
-              ? "Only needed to install or re-register; auth keys are single use"
-              : "Generate an auth key in Tailscale Keys; kept encrypted until activation"
+              ? t("Only needed to install or re-register; auth keys are single use")
+              : t("Generate an auth key in Tailscale Keys; kept encrypted until activation")
           }
         >
           <div className="relative">
@@ -579,7 +581,7 @@ function TailscaleConfig() {
               disabled={isBusy}
               className="text-[11px] text-status-red hover:underline disabled:opacity-50"
             >
-              {clearMutation.isPending ? "Removing…" : "Remove credentials"}
+              {clearMutation.isPending ? t("Removing…") : t("Remove credentials")}
             </button>
           ) : (
             <span />
@@ -591,7 +593,7 @@ function TailscaleConfig() {
               className="flex h-7 items-center gap-1.5 rounded-lg border border-glass-border bg-background/55 px-3 text-xs font-medium text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
               {savedOk && !activateMutation.isPending && <Check className="size-3" />}
-              {saveMutation.isPending ? "Saving…" : savedOk ? "Saved" : "Save auth key"}
+              {saveMutation.isPending ? t("Saving…") : savedOk ? t("Saved") : t("Save auth key")}
             </button>
             <button
               type="button"
@@ -599,7 +601,7 @@ function TailscaleConfig() {
               disabled={!canActivate || isBusy}
               className="flex h-7 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {activateMutation.isPending ? "Activating…" : status?.installed ? "Activate" : "Install and activate"}
+              {activateMutation.isPending ? t("Activating…") : status?.installed ? t("Activate") : t("Install and activate")}
             </button>
           </div>
         </div>
@@ -630,6 +632,7 @@ function SecretField({
   busy: boolean;
   onSave: (value: string) => Promise<unknown>;
 }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState("");
   const [reveal, setReveal] = useState(false);
@@ -649,12 +652,12 @@ function SecretField({
   return (
     <div className="flex flex-col gap-1.5">
       <label className="text-[11px] text-muted-foreground/70" htmlFor={id}>
-        {label} {stored ? "(stored)" : ""}
+        {t(label)} {stored ? t("(stored)") : ""}
       </label>
       <div className="flex items-center gap-1.5">
         <input
           id={id}
-          aria-label={label}
+          aria-label={t(label)}
           type={reveal ? "text" : "password"}
           value={locked ? "" : value}
           disabled={locked}
@@ -680,8 +683,7 @@ function SecretField({
             onClick={() => setEditing(true)}
             className="flex h-8 items-center rounded-lg border border-glass-border bg-background/55 px-3 text-xs font-medium text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Edit
-          </button>
+            {t("Edit")}</button>
         ) : (
           <>
             {stored && (
@@ -694,8 +696,7 @@ function SecretField({
                 }}
                 className="flex h-8 items-center rounded-lg px-2 text-xs text-muted-foreground hover:text-foreground"
               >
-                Cancel
-              </button>
+                {t("Cancel")}</button>
             )}
             <button
               type="button"
@@ -704,12 +705,11 @@ function SecretField({
               onClick={() => void submit()}
               className="flex h-8 items-center rounded-lg border border-glass-border bg-background/55 px-3 text-xs font-medium text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Save
-            </button>
+              {t("Save")}</button>
           </>
         )}
       </div>
-      <p className="text-[11px] text-muted-foreground/60">{hint}</p>
+      <p className="text-[11px] text-muted-foreground/60">{t(hint)}</p>
     </div>
   );
 }
@@ -725,6 +725,7 @@ function TunnelExposureRow({
   disabled: boolean;
   onSave: (input: { appId: string; exposed: boolean; subdomain: string }) => void;
 }) {
+  const t = useT();
   const [subdomain, setSubdomain] = useState(exposure.subdomain);
 
   return (
@@ -747,7 +748,7 @@ function TunnelExposureRow({
       <div className="min-w-0 flex-1">
         <div className="truncate text-xs font-medium text-foreground">{exposure.name}</div>
         <div className="text-[11px] text-muted-foreground/70">
-          {exposure.port === null ? "No web UI port" : `Port ${exposure.port}`}
+          {exposure.port === null ? t("No web UI port") : `Port ${exposure.port}`}
         </div>
       </div>
 
@@ -772,6 +773,7 @@ function TunnelExposureRow({
 }
 
 function CloudflareTunnelConfig() {
+  const t = useT();
   const queryClient = useQueryClient();
   const { data: saved, isLoading } = useQuery({
     queryKey: queryKeys.cloudflareTunnelConfig,
@@ -851,9 +853,9 @@ function CloudflareTunnelConfig() {
   const connectorLabel = !enabled
     ? "Disabled"
     : isStatusLoading
-      ? "Checking"
+      ? msg("Checking")
       : isActive
-        ? "Running"
+        ? msg("Running")
         : status?.installed
           ? (status.state ?? "Stopped")
           : "Not activated";
@@ -873,7 +875,7 @@ function CloudflareTunnelConfig() {
     <div className="flex flex-col gap-1">
       {activationError && <InfoBanner text={activationError} variant="warning" />}
       {exposureMutation.error && (
-        <InfoBanner text={(exposureMutation.error as Error).message} variant="warning" />
+        <InfoBanner text={t((exposureMutation.error as Error).message)} variant="warning" />
       )}
       {enabled && !isActive && status?.error && (
         <InfoBanner text={status.error} variant="warning" />
@@ -891,22 +893,20 @@ function CloudflareTunnelConfig() {
         />
       )}
       {savedOk && !activationError && (
-        <InfoBanner text="Cloudflare Tunnel updated successfully." variant="info" />
+        <InfoBanner text={t("Cloudflare Tunnel updated successfully.")} variant="info" />
       )}
 
       <div className={cn(SETTINGS_PANEL_INSET, "flex flex-col gap-3 px-4 py-3")}>
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="text-sm font-medium text-foreground">Cloudflare Tunnel</div>
+            <div className="text-sm font-medium text-foreground">{t("Cloudflare Tunnel")}</div>
             <div className="mt-0.5 text-[11px] text-muted-foreground/70">
-              Publish apps on your own domain. Homeio fills in each app&apos;s link so
-              Open goes to the public address instead of this server&apos;s.
-            </div>
+              {t("Publish apps on your own domain. Homeio fills in each app's link so Open goes to the public address instead of this server's.")}</div>
           </div>
           <label className="flex shrink-0 items-center gap-2 text-xs text-foreground">
             <input
               type="checkbox"
-              aria-label="Enable Cloudflare Tunnel"
+              aria-label={t("Enable Cloudflare Tunnel")}
               checked={enabled}
               disabled={isBusy}
               onChange={(event) =>
@@ -917,7 +917,7 @@ function CloudflareTunnelConfig() {
               }
               className="size-3.5 accent-primary disabled:opacity-40"
             />
-            {enabled ? "Enabled" : "Disabled"}
+            {enabled ? t("Enabled") : t("Disabled")}
           </label>
         </div>
 
@@ -925,11 +925,10 @@ function CloudflareTunnelConfig() {
           <>
             <div className="flex flex-col gap-1.5">
               <label className="text-[11px] text-muted-foreground/70" htmlFor="cf-tunnel-domain">
-                Domain
-              </label>
+                {t("Domain")}</label>
               <input
                 id="cf-tunnel-domain"
-                aria-label="Tunnel domain"
+                aria-label={t("Tunnel domain")}
                 value={domain || saved?.domain || ""}
                 onChange={(event) => setDomain(event.target.value)}
                 onBlur={() => {
@@ -944,10 +943,10 @@ function CloudflareTunnelConfig() {
 
             <SecretField
               id="cf-tunnel-token"
-              label="Connector token"
+              label={t("Connector token")}
               stored={Boolean(saved?.hasToken)}
               busy={isBusy}
-              placeholder="Paste the whole install command, or just the token"
+              placeholder={t("Paste the whole install command, or just the token")}
               hint={
                 <>
                   From Cloudflare Zero Trust · Networks · Tunnels · Add a replica.
@@ -965,10 +964,10 @@ function CloudflareTunnelConfig() {
 
             <SecretField
               id="cf-api-token"
-              label="API token"
+              label={t("API token")}
               stored={Boolean(saved?.hasApiToken)}
               busy={isBusy}
-              placeholder="Zone:DNS:Edit + Account:Tunnel:Edit"
+              placeholder={t("Zone:DNS:Edit + Account:Tunnel:Edit")}
               hint={
                 <>
                   With it, Homeio creates and removes each public hostname itself.
@@ -986,7 +985,7 @@ function CloudflareTunnelConfig() {
 
             <div className="flex items-center justify-between gap-3 border-t border-glass-border/60 pt-3">
               <div className="text-[11px] text-muted-foreground/70">
-                Connector: <span className="text-foreground">{connectorLabel}</span>
+                {t("Connector:")}{" "}<span className="text-foreground">{connectorLabel}</span>
                 {status?.installed ? (
                   <span className="ml-1.5 font-mono text-muted-foreground/60">{status.containerName}</span>
                 ) : null}
@@ -999,7 +998,7 @@ function CloudflareTunnelConfig() {
                     disabled={isBusy}
                     className="text-[11px] text-status-red hover:underline disabled:opacity-50"
                   >
-                    {deactivateMutation.isPending ? "Stopping…" : "Stop tunnel"}
+                    {deactivateMutation.isPending ? t("Stopping…") : t("Stop tunnel")}
                   </button>
                 )}
                 <button
@@ -1009,10 +1008,10 @@ function CloudflareTunnelConfig() {
                   className="flex h-7 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {activateMutation.isPending
-                    ? "Activating…"
+                    ? t("Activating…")
                     : isActive
-                      ? "Restart tunnel"
-                      : "Activate tunnel"}
+                      ? t("Restart tunnel")
+                      : t("Activate tunnel")}
                 </button>
               </div>
             </div>
@@ -1022,8 +1021,7 @@ function CloudflareTunnelConfig() {
         {enabled && isActive && (
           <div className="flex flex-col gap-1 border-t border-glass-border/60 pt-3">
             <div className="text-[11px] font-medium text-muted-foreground/70">
-              Apps to expose
-            </div>
+              {t("Apps to expose")}</div>
             {exposures && exposures.length > 0 ? (
               <div className="rounded-lg border border-glass-border/60 px-2">
                 {exposures.map((exposure) => (
@@ -1038,13 +1036,12 @@ function CloudflareTunnelConfig() {
               </div>
             ) : (
               <div className="px-1 py-2 text-[11px] text-muted-foreground/70">
-                No installed apps to expose yet.
-              </div>
+                {t("No installed apps to expose yet.")}</div>
             )}
             <p className="mt-1 text-[11px] text-muted-foreground/60">
               {saved?.hasApiToken
-                ? "Homeio creates and removes the matching public hostname and DNS record for you."
-                : "Homeio records the mapping and updates each app's link. Add an API token above to have it create the public hostname routes too."}
+                ? t("Homeio creates and removes the matching public hostname and DNS record for you.")
+                : t("Homeio records the mapping and updates each app's link. Add an API token above to have it create the public hostname routes too.")}
             </p>
           </div>
         )}
@@ -1054,13 +1051,14 @@ function CloudflareTunnelConfig() {
 }
 
 export function IntegrationsSection() {
+  const t = useT();
   return (
     <div className="flex flex-col gap-1">
-      <SectionDivider title="Google Drive" />
+      <SectionDivider title={t("Google Drive")} />
       <GoogleDriveConfig />
-      <SectionDivider title="Tailscale" />
+      <SectionDivider title={t("Tailscale")} />
       <TailscaleConfig />
-      <SectionDivider title="Cloudflare Tunnel" />
+      <SectionDivider title={t("Cloudflare Tunnel")} />
       <CloudflareTunnelConfig />
     </div>
   );

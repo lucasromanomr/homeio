@@ -19,6 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 import { FILES_PANEL_SHELL } from "@/modules/files/components/file-manager-surface";
 import { type RefObject, useId, useState } from "react";
+import { useT } from "@/lib/i18n";
 
 type ToolbarProps = {
   canNavigateUp: boolean;
@@ -86,6 +87,7 @@ export function FileManagerToolbar({
   onToggleSortDir,
   onUploadInputChange,
 }: ToolbarProps) {
+  const t = useT();
   const [searchExpanded, setSearchExpanded] = useState(false);
   const searchId = useId();
 
@@ -96,14 +98,14 @@ export function FileManagerToolbar({
       <button
         onClick={onNavigateUp}
         disabled={!canNavigateUp}
-        aria-label="Go up one level"
+        aria-label={t("Go up one level")}
         className={cn(iconBtn, iconBtnIdle, "disabled:cursor-not-allowed disabled:opacity-30", (!canNavigateUp || hasWindowBack) && "handheld:hidden")}
       >
         <ArrowUp className="size-3.5" />
       </button>
 
       {/* Breadcrumb */}
-      <nav className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto" aria-label="File path">
+      <nav className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto" aria-label={t("File path")}>
         <button
           onClick={() => onNavigateToPath([])}
           className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-background/50 hover:text-foreground handheld:min-h-11"
@@ -111,7 +113,7 @@ export function FileManagerToolbar({
           <HardDrive className="size-4" />
           <span className="md:hidden 2xl:inline handheld:!hidden">{rootLabel}</span>
           <span className="hidden handheld:!inline">
-            {rootLabel.includes("/") || rootLabel.includes("\\") ? "Storage" : rootLabel}
+            {rootLabel.includes("/") || rootLabel.includes("\\") ? t("Storage") : rootLabel}
           </span>
         </button>
         {currentPath.map((segment, index) => (
@@ -133,8 +135,8 @@ export function FileManagerToolbar({
           <button
             onClick={() => uploadInputRef.current?.click()}
             disabled={uploadFilesPending}
-            aria-label="Upload files"
-            title={uploadFilesPending ? "Upload in progress" : "Upload files"}
+            aria-label={t("Upload files")}
+            title={uploadFilesPending ? t("Upload in progress") : t("Upload files")}
             className={cn(iconBtn, iconBtnIdle, "disabled:cursor-not-allowed disabled:opacity-45")}
           >
             {uploadFilesPending ? (
@@ -158,7 +160,7 @@ export function FileManagerToolbar({
 
       <button
         type="button"
-        aria-label={searchExpanded ? "Hide file search" : "Show file search"}
+        aria-label={searchExpanded ? t("Hide file search") : t("Show file search")}
         aria-controls={searchId}
         aria-expanded={searchExpanded}
         onClick={() => setSearchExpanded((expanded) => !expanded)}
@@ -177,11 +179,11 @@ export function FileManagerToolbar({
           )}
           <input
             type="text"
-            aria-label="Search files"
+            aria-label={t("Search files")}
             enterKeyHint="search"
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
-            placeholder={globalSearch ? "Search everywhere…" : "Search…"}
+            placeholder={globalSearch ? t("Search everywhere…") : t("Search…")}
             className={cn(
               "h-11 w-full rounded-lg border pl-7 pr-2 text-sm md:h-7 md:text-xs handheld:!h-[var(--mobile-touch-target)] handheld:!text-[length:max(16px,1rem)] text-foreground placeholder:text-muted-foreground/50 outline-none transition-colors",
               globalSearch
@@ -192,8 +194,8 @@ export function FileManagerToolbar({
         </div>
         <button
           onClick={onToggleGlobalSearch}
-          aria-label={globalSearch ? "Switch to local search" : "Search everywhere"}
-          title={globalSearch ? "Switch to local search" : "Search everywhere"}
+          aria-label={globalSearch ? t("Switch to local search") : t("Search everywhere")}
+          title={globalSearch ? t("Switch to local search") : t("Search everywhere")}
           className={cn(
             iconBtn,
             globalSearch ? "bg-primary/15 text-primary hover:bg-primary/20" : iconBtnIdle,
@@ -204,12 +206,12 @@ export function FileManagerToolbar({
       </div>
 
       <details className="relative md:hidden handheld:block">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-lg border border-[var(--mobile-divider)] bg-[var(--mobile-panel)] px-3 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors active:bg-foreground/10">Options</summary>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-lg border border-[var(--mobile-divider)] bg-[var(--mobile-panel)] px-3 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors active:bg-foreground/10">{t("Options")}</summary>
         <div className="absolute right-0 z-50 mt-1 flex w-48 flex-col rounded-xl border border-[var(--mobile-divider)] bg-[var(--mobile-panel)] p-1 shadow-xl">
-          <button type="button" onClick={onCycleSortBy} className="min-h-11 rounded-lg px-3 text-left text-sm transition-colors active:bg-foreground/10">Sort by {sortBy}</button>
-          <button type="button" onClick={onToggleSortDir} className="min-h-11 rounded-lg px-3 text-left text-sm transition-colors active:bg-foreground/10">{sortDir === "asc" ? "Ascending" : "Descending"}</button>
-          <button type="button" onClick={onToggleIncludeHidden} className="min-h-11 rounded-lg px-3 text-left text-sm transition-colors active:bg-foreground/10">{includeHidden ? "Hide hidden files" : "Show hidden files"}</button>
-          {isTrashView && <button type="button" aria-label="Permanently remove trashed items" onClick={onEmptyTrash} disabled={isEmptyingTrash || emptyTrashPending || currentEntriesCount === 0} className="min-h-11 rounded-lg px-3 text-left text-sm transition-colors active:bg-foreground/10 text-status-red disabled:opacity-40">Empty Trash</button>}
+          <button type="button" onClick={onCycleSortBy} className="min-h-11 rounded-lg px-3 text-left text-sm transition-colors active:bg-foreground/10">{t("Sort by")}{" "}{sortBy}</button>
+          <button type="button" onClick={onToggleSortDir} className="min-h-11 rounded-lg px-3 text-left text-sm transition-colors active:bg-foreground/10">{sortDir === "asc" ? t("Ascending") : t("Descending")}</button>
+          <button type="button" onClick={onToggleIncludeHidden} className="min-h-11 rounded-lg px-3 text-left text-sm transition-colors active:bg-foreground/10">{includeHidden ? t("Hide hidden files") : t("Show hidden files")}</button>
+          {isTrashView && <button type="button" aria-label={t("Permanently remove trashed items")} onClick={onEmptyTrash} disabled={isEmptyingTrash || emptyTrashPending || currentEntriesCount === 0} className="min-h-11 rounded-lg px-3 text-left text-sm transition-colors active:bg-foreground/10 text-status-red disabled:opacity-40">{t("Empty Trash")}</button>}
         </div>
       </details>
       {/* Sort + visibility */}
@@ -218,32 +220,32 @@ export function FileManagerToolbar({
           <button
             onClick={onEmptyTrash}
             disabled={isEmptyingTrash || emptyTrashPending || currentEntriesCount === 0}
-            title="Permanently delete all items in Trash"
+            title={t("Permanently delete all items in Trash")}
             className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-status-red transition-colors hover:bg-status-red/10 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Trash2 className="size-3.5" />
-            <span className="hidden xl:inline">Empty Trash</span>
+            <span className="hidden xl:inline">{t("Empty Trash")}</span>
           </button>
         )}
         <button
           onClick={onToggleIncludeHidden}
-          aria-label={includeHidden ? "Hide hidden files" : "Show hidden files"}
-          title={includeHidden ? "Hide hidden files" : "Show hidden files"}
+          aria-label={includeHidden ? t("Hide hidden files") : t("Show hidden files")}
+          title={includeHidden ? t("Hide hidden files") : t("Show hidden files")}
           className={cn(iconBtn, iconBtnIdle)}
         >
           {includeHidden ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
         </button>
         <button
           onClick={onCycleSortBy}
-          title={`Sort by: ${sortBy} (click to change)`}
+          title={t("Sort by: {field} (click to change)", { field: t(sortBy) })}
           className="rounded-lg px-2 py-1 text-xs capitalize text-muted-foreground transition-colors hover:bg-background/50 hover:text-foreground"
         >
           <span>{sortBy}</span>
         </button>
         <button
           onClick={onToggleSortDir}
-          aria-label={sortDir === "asc" ? "Sort descending" : "Sort ascending"}
-          title={sortDir === "asc" ? "Ascending — click to reverse" : "Descending — click to reverse"}
+          aria-label={sortDir === "asc" ? t("Sort descending") : t("Sort ascending")}
+          title={sortDir === "asc" ? t("Ascending — click to reverse") : t("Descending — click to reverse")}
           className={cn(iconBtn, iconBtnIdle)}
         >
           {sortDir === "asc" ? <SortAsc className="size-3.5" /> : <SortDesc className="size-3.5" />}
@@ -254,7 +256,7 @@ export function FileManagerToolbar({
       <div className="hidden shrink-0 items-center rounded-lg border border-glass-border/60 bg-background/40 p-0.5 md:flex handheld:hidden">
         <button
           onClick={() => onSetViewMode("grid")}
-          aria-label="Grid view"
+          aria-label={t("Grid view")}
           className={cn(
             "rounded-md p-1 transition-colors",
             viewMode === "grid" ? "bg-primary/15 text-primary" : iconBtnIdle,
@@ -264,7 +266,7 @@ export function FileManagerToolbar({
         </button>
         <button
           onClick={() => onSetViewMode("list")}
-          aria-label="List view"
+          aria-label={t("List view")}
           className={cn(
             "rounded-md p-1 transition-colors",
             viewMode === "list" ? "bg-primary/15 text-primary" : iconBtnIdle,

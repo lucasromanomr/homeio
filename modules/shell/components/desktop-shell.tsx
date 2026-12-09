@@ -75,6 +75,7 @@ import { SessionLoadingScreen } from "./session-loading-screen";
 import { Terminal, type TerminalAttachRequest } from "./terminal";
 import { UpdateRecoveryScreen } from "./update-recovery-screen";
 import { Window } from "./window";
+import { msg, t as translateNow, useT } from "@/lib/i18n";
 
 const MOBILE_QUERY = "(width < 48rem), (pointer: coarse) and (hover: none)";
 const subscribeMobile = (callback: () => void) => {
@@ -90,17 +91,17 @@ const WINDOW_CLOSE_ANIMATION_MS = 180;
 // cached and preloaded by the time this runs, so the wait is the animation.
 const WALLPAPER_FADE_MS = 900;
 const SETTINGS_SEARCH_SECTIONS = [
-  { id: "general", label: "General" },
-  { id: "network", label: "Network" },
-  { id: "storage", label: "Storage" },
-  { id: "docker", label: "Docker" },
-  { id: "users", label: "Users & Access" },
-  { id: "security", label: "Security" },
-  { id: "notifications", label: "Notifications" },
-  { id: "backup", label: "Backup & Restore" },
-  { id: "updates", label: "Updates" },
-  { id: "appearance", label: "Appearance" },
-  { id: "power", label: "Power" },
+  { id: "general", label: msg("General") },
+  { id: "network", label: msg("Network") },
+  { id: "storage", label: msg("Storage") },
+  { id: "docker", label: msg("Docker") },
+  { id: "users", label: msg("Users & Access") },
+  { id: "security", label: msg("Security") },
+  { id: "notifications", label: msg("Notifications") },
+  { id: "backup", label: msg("Backup & Restore") },
+  { id: "updates", label: msg("Updates") },
+  { id: "appearance", label: msg("Appearance") },
+  { id: "power", label: msg("Power") },
 ] as const;
 
 export function DesktopShell() {
@@ -112,6 +113,7 @@ export function DesktopShell() {
 }
 
 function DesktopShellInner() {
+  const t = useT();
   const router = useRouter();
   const isMobile = useSyncExternalStore(subscribeMobile, getMobileSnapshot, getServerMobileSnapshot);
   const {
@@ -217,11 +219,11 @@ function DesktopShellInner() {
     clearPersistedPowerActionCompletion(window.localStorage);
 
     if (completion.action === "update") {
-      toast.success("Homeio update completed.");
+      toast.success(translateNow("Homeio update completed."));
       return;
     }
 
-    toast.success("System action completed.");
+    toast.success(translateNow("System action completed."));
   }, [rebootRecovery.isActive, rebootRecovery.isHydrated]);
 
   useEffect(() => {
@@ -441,7 +443,7 @@ function DesktopShellInner() {
             key: `settings:${section.id}`,
             kind: "settings-section",
             title: section.label,
-            subtitle: "Settings section",
+            subtitle: msg("Settings section"),
             sectionId: section.id,
           }),
         );
@@ -484,23 +486,23 @@ function DesktopShellInner() {
       return;
 
     if (id === "terminal" && currentUser?.isDemoMode) {
-      toast.info("Terminal is disabled in demo mode.");
+      toast.info(t("Terminal is disabled in demo mode."));
       return;
     }
 
     if (typeof window !== "undefined") {
       const metadata = {
-        files: { title: "Open Files", subtitle: "Folder and file browser" },
-        settings: { title: "Open Settings", subtitle: "System preferences" },
+        files: { title: msg("Open Files"), subtitle: msg("Folder and file browser") },
+        settings: { title: msg("Open Settings"), subtitle: msg("System preferences") },
         "app-store": {
-          title: "Open App Store",
-          subtitle: "Browse and install apps",
+          title: msg("Open App Store"),
+          subtitle: msg("Browse and install apps"),
         },
-        terminal: { title: "Open Terminal", subtitle: "Shell and logs" },
-        monitor: { title: "Open Monitor", subtitle: "System performance" },
-        notifications: { title: "Open Notifications", subtitle: "Activity feed" },
-        "app-settings": { title: "Open App Settings", subtitle: "App configuration" },
-        "disk-manager": { title: "Open Disk Manager", subtitle: "Storage management" },
+        terminal: { title: msg("Open Terminal"), subtitle: msg("Shell and logs") },
+        monitor: { title: msg("Open Monitor"), subtitle: msg("System performance") },
+        notifications: { title: msg("Open Notifications"), subtitle: msg("Activity feed") },
+        "app-settings": { title: msg("Open App Settings"), subtitle: msg("App configuration") },
+        "disk-manager": { title: msg("Open Disk Manager"), subtitle: msg("Storage management") },
       }[id];
 
       if (metadata) {
@@ -550,17 +552,17 @@ function DesktopShellInner() {
     (windowId: "files" | "settings" | "app-store" | "terminal" | "monitor" | "notifications" | "app-settings" | "disk-manager") => {
       if (typeof window !== "undefined") {
         const metadata = {
-          files: { title: "Open Files", subtitle: "Folder and file browser" },
-          settings: { title: "Open Settings", subtitle: "System preferences" },
+          files: { title: msg("Open Files"), subtitle: msg("Folder and file browser") },
+          settings: { title: msg("Open Settings"), subtitle: msg("System preferences") },
           "app-store": {
-            title: "Open App Store",
-            subtitle: "Browse and install apps",
+            title: msg("Open App Store"),
+            subtitle: msg("Browse and install apps"),
           },
-          terminal: { title: "Open Terminal", subtitle: "Shell and logs" },
-          monitor: { title: "Open Monitor", subtitle: "System performance" },
-          notifications: { title: "Open Notifications", subtitle: "Activity feed" },
-          "app-settings": { title: "Open App Settings", subtitle: "App configuration" },
-          "disk-manager": { title: "Open Disk Manager", subtitle: "Storage management" },
+          terminal: { title: msg("Open Terminal"), subtitle: msg("Shell and logs") },
+          monitor: { title: msg("Open Monitor"), subtitle: msg("System performance") },
+          notifications: { title: msg("Open Notifications"), subtitle: msg("Activity feed") },
+          "app-settings": { title: msg("Open App Settings"), subtitle: msg("App configuration") },
+          "disk-manager": { title: msg("Open Disk Manager"), subtitle: msg("Storage management") },
         }[windowId];
 
         setRecentActions(
@@ -596,7 +598,7 @@ function DesktopShellInner() {
               : `app-store:search:${input.search.trim().toLowerCase()}`,
             kind: "app-store-search",
             title: input.appId ? input.search : `Search "${input.search}"`,
-            subtitle: "App Store app result",
+            subtitle: msg("App Store app result"),
             search: input.search,
             appId: input.appId,
           }),
@@ -761,9 +763,8 @@ function DesktopShellInner() {
           <div className="fixed top-14 right-5 z-50 hidden xl:flex items-center gap-2 rounded-full border border-primary/35 bg-primary/10 px-3 py-1.5 backdrop-blur-md shadow-lg shadow-black/20">
             <span className="size-1.5 rounded-full bg-primary animate-pulse" />
             <span className="text-xs font-semibold text-primary tracking-tight">
-              Demo
-            </span>
-            <span className="text-xs text-foreground/50">· read-only</span>
+              {t("Demo")}</span>
+            <span className="text-xs text-foreground/50">{t("· read-only")}</span>
           </div>
         )}
 
@@ -804,11 +805,11 @@ function DesktopShellInner() {
           )}
           {isMobile && <header className="mx-auto flex min-h-[var(--mobile-header-height)] w-full max-w-[calc(var(--mobile-home-width)+var(--mobile-gutter)*2)] shrink-0 items-center gap-2 px-[var(--mobile-gutter)]">
             <NextImage src="/icon-192.png" alt="" width={28} height={28} className="size-7 rounded-lg shadow-md" />
-            <h1 className={`min-w-0 flex-1 truncate text-base font-semibold tracking-[-0.035em] ${mobilePage === "home" ? "mobile-wallpaper-label" : ""}`}>{mobilePage === "more" ? "More" : "Homeio"}</h1>
-            {currentUser?.isDemoMode && <span className={`text-xs ${mobilePage === "home" ? "mobile-wallpaper-label" : "text-muted-foreground"}`}>Demo</span>}
+            <h1 className={`min-w-0 flex-1 truncate text-base font-semibold tracking-[-0.035em] ${mobilePage === "home" ? "mobile-wallpaper-label" : ""}`}>{mobilePage === "more" ? t("More") : t("Homeio")}</h1>
+            {currentUser?.isDemoMode && <span className={`text-xs ${mobilePage === "home" ? "mobile-wallpaper-label" : "text-muted-foreground"}`}>{t("Demo")}</span>}
             <div className="mobile-glass flex shrink-0 items-center rounded-full">
-              <button type="button" aria-label="Search" onClick={() => { setIsSettingsSearchOpen(true); setSettingsSearchQuery(""); }} className="grid size-11 cursor-pointer touch-manipulation place-items-center rounded-l-full active:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary"><SearchRegular className="size-[1.15rem]" aria-hidden="true" /></button>
-              <button type="button" aria-label="Notifications" onClick={() => openWindow("notifications")} className="grid size-11 cursor-pointer touch-manipulation place-items-center rounded-r-full active:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary"><AlertRegular className="size-[1.15rem]" aria-hidden="true" /></button>
+              <button type="button" aria-label={t("Search")} onClick={() => { setIsSettingsSearchOpen(true); setSettingsSearchQuery(""); }} className="grid size-11 cursor-pointer touch-manipulation place-items-center rounded-l-full active:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary"><SearchRegular className="size-[1.15rem]" aria-hidden="true" /></button>
+              <button type="button" aria-label={t("Notifications")} onClick={() => openWindow("notifications")} className="grid size-11 cursor-pointer touch-manipulation place-items-center rounded-r-full active:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary"><AlertRegular className="size-[1.15rem]" aria-hidden="true" /></button>
             </div>
           </header>}
           {isMobile && mobilePage === "more" ? (
@@ -822,14 +823,14 @@ function DesktopShellInner() {
                   ] as const).map(([id, label, Icon]) => (
                     <button key={id} type="button" onClick={() => handleDockClick(id)} className="flex min-h-14 w-full cursor-pointer items-center gap-3 border-b border-[var(--mobile-divider)] px-3 text-left text-sm font-semibold last:border-b-0 active:bg-primary/10 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary">
                       <span className="mobile-window-icon grid size-8 shrink-0 place-items-center rounded-lg" aria-hidden="true"><OsIcon src={id === "disk-manager" ? DEVICE_ICONS.drive : APP_ICONS[id]} className="size-6 object-contain" fallback={<Icon className="size-5 text-[var(--mobile-accent-text)]" />} /></span>
-                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{label}</span>
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{t(label)}</span>
                       <ChevronRightRegular aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                     </button>
                   ))}
                 </div>
                 <div className="mobile-list-group">
-                  <button type="button" onClick={() => setLockState(true)} className="flex min-h-14 w-full cursor-pointer items-center gap-3 border-b border-[var(--mobile-divider)] px-3 text-left text-sm font-medium active:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary"><span className="grid size-8 shrink-0 place-items-center text-muted-foreground"><LockClosedRegular className="size-5" aria-hidden="true" /></span>Lock</button>
-                  <button type="button" disabled={isLogoutPending} onClick={handleLogout} className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 text-left text-sm font-medium active:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary disabled:opacity-50"><span className="grid size-8 shrink-0 place-items-center text-muted-foreground"><SignOutRegular className="size-5" aria-hidden="true" /></span>{isLogoutPending ? "Signing out…" : "Sign out"}</button>
+                  <button type="button" onClick={() => setLockState(true)} className="flex min-h-14 w-full cursor-pointer items-center gap-3 border-b border-[var(--mobile-divider)] px-3 text-left text-sm font-medium active:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary"><span className="grid size-8 shrink-0 place-items-center text-muted-foreground"><LockClosedRegular className="size-5" aria-hidden="true" /></span>{t("Lock")}</button>
+                  <button type="button" disabled={isLogoutPending} onClick={handleLogout} className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 text-left text-sm font-medium active:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary disabled:opacity-50"><span className="grid size-8 shrink-0 place-items-center text-muted-foreground"><SignOutRegular className="size-5" aria-hidden="true" /></span>{isLogoutPending ? t("Signing out…") : t("Sign out")}</button>
                 </div>
               </div>
             </div>
@@ -853,7 +854,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             inactive={isMobile && focusedWindow !== "files"}
-            title="Files"
+            title={t("Files")}
             icon={<FolderOpen className="size-4 text-sky-400" />}
             onClose={() => closeWindow("files")}
             onMinimize={() => minimizeWindow("files")}
@@ -880,7 +881,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             inactive={isMobile && focusedWindow !== "settings"}
-            title="Settings"
+            title={t("Settings")}
             icon={<Settings className="size-4 text-muted-foreground" />}
             onClose={() => closeWindow("settings")}
             onMinimize={() => minimizeWindow("settings")}
@@ -909,7 +910,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             inactive={isMobile && focusedWindow !== "monitor"}
-            title="Monitor"
+            title={t("Monitor")}
             icon={<Activity className="size-4 text-primary" />}
             onClose={() => closeWindow("monitor")}
             onMinimize={() => minimizeWindow("monitor")}
@@ -930,7 +931,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             inactive={isMobile && focusedWindow !== "notifications"}
-            title="Notifications"
+            title={t("Notifications")}
             icon={<Bell className="size-4 text-primary" />}
             onClose={() => closeWindow("notifications")}
             onMinimize={() => minimizeWindow("notifications")}
@@ -951,7 +952,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             inactive={isMobile && focusedWindow !== "app-store"}
-            title="App Store"
+            title={t("App Store")}
             icon={<ShoppingBag className="size-4 text-sky-400" />}
             onClose={() => closeWindow("app-store")}
             onMinimize={() => minimizeWindow("app-store")}
@@ -975,7 +976,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             inactive={isMobile && focusedWindow !== "custom-install"}
-            title="Install Custom App"
+            title={t("Install Custom App")}
             icon={<Package className="size-4 text-primary" />}
             onClose={() => closeWindow("custom-install")}
             onMinimize={() => minimizeWindow("custom-install")}
@@ -1044,7 +1045,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             inactive={isMobile && focusedWindow !== "terminal"}
-            title="Terminal"
+            title={t("Terminal")}
             icon={<TerminalSquare className="size-4 text-emerald-400" />}
             onClose={() => {
               closeWindow("terminal");
@@ -1068,7 +1069,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             inactive={isMobile && focusedWindow !== "disk-manager"}
-            title="Disk Manager"
+            title={t("Disk Manager")}
             icon={<HardDrive className="size-4 text-amber-400" />}
             onClose={() => closeWindow("disk-manager")}
             onMinimize={() => minimizeWindow("disk-manager")}
@@ -1085,10 +1086,10 @@ function DesktopShellInner() {
           </Window>
         )}
 
-        {isMobile && <nav aria-label="Primary navigation" className="mobile-glass mobile-dock z-[120]">
+        {isMobile && <nav aria-label={t("Primary navigation")} className="mobile-glass mobile-dock z-[120]">
           {([
             ["home", "Home", HomeRegular], ["files", "Files", FolderRegular],
-            ["app-store", "Store", ShoppingBagRegular], ["monitor", "Monitor", PulseRegular],
+            ["app-store", msg("Store"), ShoppingBagRegular], ["monitor", "Monitor", PulseRegular],
             ["more", "More", GridRegular],
           ] as const).map(([id, label, Icon]) => {
             const active = focusedWindow === id || (!focusedWindow && mobilePage === id) ||
@@ -1096,7 +1097,7 @@ function DesktopShellInner() {
               (id === "more" && ["settings", "disk-manager", "terminal"].includes(focusedWindow ?? ""));
             const iconSrc = id === "home" ? "/icon-192.png" : APP_ICONS[id];
             return (
-              <button key={id} type="button" aria-label={label} aria-current={active ? "page" : undefined} onClick={() => selectMobileTab(id)} className="mobile-dock-button">
+              <button key={id} type="button" aria-label={t(label)} aria-current={active ? "page" : undefined} onClick={() => selectMobileTab(id)} className="mobile-dock-button">
                 <span className="mobile-dock-icon grid size-10 place-items-center" aria-hidden="true">
                   {iconSrc ? <OsIcon src={iconSrc} className="size-8 object-contain drop-shadow-sm" fallback={<Icon className="size-6" />} /> : <Icon className="size-6" />}
                 </span>
@@ -1110,10 +1111,10 @@ function DesktopShellInner() {
           <button
             onClick={() => { setIsSettingsSearchOpen(true); setSettingsSearchQuery(""); }}
             className="system-pill-surface flex cursor-pointer items-center gap-1.5 px-2.5 py-1 text-foreground/30 transition-colors hover:text-foreground/55"
-            aria-label="Open command palette"
+            aria-label={t("Open command palette")}
           >
             <Search className="size-2.5 shrink-0" />
-            <span className="font-mono text-[9px] tracking-widest">⌘K</span>
+            <span className="font-mono text-[9px] tracking-widest">{t("⌘K")}</span>
           </button>
         </div>}
 

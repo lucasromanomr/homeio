@@ -2,6 +2,8 @@
 
 import { Calendar } from "@/components/ui/calendar";
 import { PopoverShell } from "@/modules/system/components/status-bar/popover-shell";
+import { getLanguage, useLanguage, useT } from "@/lib/i18n";
+import { dayPickerLocale } from "@/lib/i18n/day-picker";
 
 type DatePickerPopoverProps = {
   onClose: () => void;
@@ -14,6 +16,8 @@ export function DatePickerPopover({
   selectedDate,
   onSelectDate,
 }: DatePickerPopoverProps) {
+  const t = useT();
+  const language = useLanguage();
   const today = new Date();
   const isToday =
     selectedDate.getFullYear() === today.getFullYear() &&
@@ -29,10 +33,9 @@ export function DatePickerPopover({
         <div className="mb-3 flex items-start justify-between gap-3 border-b border-border/50 pb-3">
           <div>
             <p className="text-2xs font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">
-              Calendar
-            </p>
+              {t("Calendar")}</p>
             <p className="mt-1 text-sm font-medium text-foreground">
-              {selectedDate.toLocaleDateString("en-US", {
+              {selectedDate.toLocaleDateString(getLanguage(), {
                 weekday: "long",
                 month: "long",
                 day: "numeric",
@@ -40,10 +43,11 @@ export function DatePickerPopover({
             </p>
           </div>
           <span className="rounded-full border border-border/60 bg-background/65 px-2.5 py-1 text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground/85">
-            {isToday ? "Today" : selectedDate.toLocaleDateString("en-US", { year: "numeric" })}
+            {isToday ? t("Today") : selectedDate.toLocaleDateString(getLanguage(), { year: "numeric" })}
           </span>
         </div>
         <Calendar
+          locale={dayPickerLocale(language)}
           mode="single"
           navLayout="around"
           selected={selectedDate}
@@ -53,7 +57,7 @@ export function DatePickerPopover({
           className="w-full bg-transparent p-0"
           formatters={{
             formatWeekdayName: (date) =>
-              date.toLocaleDateString("en-US", { weekday: "short" }).slice(0, 2),
+              date.toLocaleDateString(getLanguage(), { weekday: "short" }).slice(0, 2),
           }}
           classNames={{
             root: "w-full",

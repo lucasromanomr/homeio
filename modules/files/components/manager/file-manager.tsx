@@ -64,8 +64,10 @@ import {
   initialState,
 } from "@/modules/files/components/manager/file-manager-state";
 import { FileManagerView } from "@/modules/files/components/manager/file-manager-view";
+import { useT } from "@/lib/i18n";
 
 export function FileManager({ keyboardEnabled = true }: { keyboardEnabled?: boolean } = {}) {
+  const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
   const statusNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
@@ -358,13 +360,13 @@ export function FileManager({ keyboardEnabled = true }: { keyboardEnabled?: bool
       currentEntriesCount={currentEntries.length}
       currentPath={state.currentPath}
       currentPathForDisplay={currentPathForDisplay}
-      directoryErrorMessage={directoryQuery.error instanceof Error ? directoryQuery.error.message : "Failed to load files"}
+      directoryErrorMessage={directoryQuery.error instanceof Error ? directoryQuery.error.message : t("Failed to load files")}
       directoryIsError={directoryQuery.isError}
       directoryIsLoading={directoryQuery.isLoading}
       dispatch={dispatch}
       editorNotice={state.editorNotice}
       emptyTrashPending={emptyTrashMutation.isPending}
-      fileContentErrorMessage={fileContentQuery.error instanceof Error ? fileContentQuery.error.message : "Failed to open file"}
+      fileContentErrorMessage={fileContentQuery.error instanceof Error ? fileContentQuery.error.message : t("Failed to open file")}
       fileContentIsError={fileContentQuery.isError}
       fileContentIsLoading={fileContentQuery.isLoading}
       fileInfoDialog={state.fileInfoDialog}

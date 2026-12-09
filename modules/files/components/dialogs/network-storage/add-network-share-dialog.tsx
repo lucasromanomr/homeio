@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ArrowLeft, Loader2, Plus, RefreshCw, Search, X } from "@/components/icons/platform-icons";
+import { useT } from "@/lib/i18n";
 
 export type AddNetworkShareDraft = {
   host: string;
@@ -54,6 +55,7 @@ export function AddNetworkShareDialog({
   onSelectShare,
   onSubmit,
 }: AddNetworkShareDialogProps) {
+  const t = useT();
   function update<K extends keyof AddNetworkShareDraft>(key: K, value: AddNetworkShareDraft[K]) {
     onDraftChange((current) => ({ ...current, [key]: value }));
   }
@@ -62,8 +64,8 @@ export function AddNetworkShareDialog({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent mobileSheet showCloseButton={false} className="max-w-[34rem] gap-0 border-glass-border bg-popover/96 p-0 shadow-2xl shadow-black/45 backdrop-blur-2xl handheld:grid-rows-[auto_minmax(0,1fr)_auto]">
         <DialogHeader className="sr-only">
-          <DialogTitle>Add Network Share</DialogTitle>
-          <DialogDescription>Connect to an SMB share</DialogDescription>
+          <DialogTitle>{t("Add Network Share")}</DialogTitle>
+          <DialogDescription>{t("Connect to an SMB share")}</DialogDescription>
         </DialogHeader>
 
         {/* Window chrome title bar */}
@@ -73,7 +75,7 @@ export function AddNetworkShareDialog({
             <button
               onClick={onClose}
               className="group flex size-3 cursor-pointer items-center justify-center rounded-full bg-[#ff5f57] transition-all hover:brightness-110"
-              aria-label="Close"
+              aria-label={t("Close")}
             >
               <X className="size-[7px] text-[#6a0002] opacity-0 transition-opacity group-hover:opacity-100" />
             </button>
@@ -83,7 +85,7 @@ export function AddNetworkShareDialog({
 
           {/* Centered title */}
           <div className="flex flex-1 items-center justify-center">
-            <span className="text-xs font-medium text-foreground/80 handheld:text-center handheld:text-sm handheld:font-semibold">Add Network Share</span>
+            <span className="text-xs font-medium text-foreground/80 handheld:text-center handheld:text-sm handheld:font-semibold">{t("Add Network Share")}</span>
           </div>
 
           {/* Right action — back button to balance */}
@@ -92,23 +94,22 @@ export function AddNetworkShareDialog({
               type="button"
               onClick={onClose}
               className="inline-flex h-6 items-center gap-1 rounded-md border border-glass-border bg-background/80 px-2 text-[11px] text-muted-foreground transition-colors hover:bg-background/50 hover:text-foreground handheld:h-[var(--mobile-touch-target)] handheld:border-transparent handheld:bg-transparent handheld:text-xs handheld:text-[var(--mobile-accent-text)]"
-              aria-label="Back"
+              aria-label={t("Back")}
             >
               <ArrowLeft className="size-3" />
-              Back
-            </button>
+              {t("Back")}</button>
           </div>
         </div>
 
         <div className="space-y-5 px-5 py-5 handheld:overflow-y-auto handheld:overscroll-contain handheld:[&_button]:min-h-[var(--mobile-touch-target)] handheld:[&_input]:min-h-[var(--mobile-touch-target)] handheld:[&_input]:text-base">
           {/* Server */}
           <div>
-            <FieldLabel>Server</FieldLabel>
+            <FieldLabel>{t("Server")}</FieldLabel>
             <div className="flex gap-2">
               <Input
                 value={draft.host}
                 onChange={(event) => update("host", event.target.value)}
-                placeholder="Host or IP (e.g. nas.local, 192.168.1.100)"
+                placeholder={t("Host or IP (e.g. nas.local, 192.168.1.100)")}
                 className="h-8 rounded-lg border-glass-border bg-background/55 px-3 text-xs text-foreground placeholder:text-muted-foreground/60 focus-visible:border-primary/40 focus-visible:ring-0"
               />
               <button
@@ -118,26 +119,25 @@ export function AddNetworkShareDialog({
                 className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-glass-border bg-background/55 px-3 text-xs text-muted-foreground transition-colors hover:bg-background/50 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <RefreshCw className="size-3" />
-                Scan
-              </button>
+                {t("Scan")}</button>
             </div>
           </div>
 
           {/* Credentials */}
           <div>
-            <FieldLabel>Credentials</FieldLabel>
+            <FieldLabel>{t("Credentials")}</FieldLabel>
             <div className="grid grid-cols-2 gap-2">
               <Input
                 value={draft.username}
                 onChange={(event) => update("username", event.target.value)}
-                placeholder="Username"
+                placeholder={t("Username")}
                 className="h-8 rounded-lg border-glass-border bg-background/55 px-3 text-xs text-foreground placeholder:text-muted-foreground/60 focus-visible:border-primary/40 focus-visible:ring-0"
               />
               <Input
                 type="password"
                 value={draft.password}
                 onChange={(event) => update("password", event.target.value)}
-                placeholder="Password"
+                placeholder={t("Password")}
                 className="h-8 rounded-lg border-glass-border bg-background/55 px-3 text-xs text-foreground placeholder:text-muted-foreground/60 focus-visible:border-primary/40 focus-visible:ring-0"
               />
             </div>
@@ -145,12 +145,12 @@ export function AddNetworkShareDialog({
 
           {/* Share */}
           <div>
-            <FieldLabel>Share</FieldLabel>
+            <FieldLabel>{t("Share")}</FieldLabel>
             <div className="flex gap-2">
               <Input
                 value={draft.share}
                 onChange={(event) => update("share", event.target.value)}
-                placeholder="Share name (e.g. Media, Documents)"
+                placeholder={t("Share name (e.g. Media, Documents)")}
                 className="h-8 rounded-lg border-glass-border bg-background/55 px-3 text-xs text-foreground placeholder:text-muted-foreground/60 focus-visible:border-primary/40 focus-visible:ring-0"
               />
               <button
@@ -164,8 +164,7 @@ export function AddNetworkShareDialog({
                 ) : (
                   <Search className="size-3" />
                 )}
-                Find
-              </button>
+                {t("Find")}</button>
             </div>
 
             {discoveredShares.length > 0 ? (
@@ -191,8 +190,7 @@ export function AddNetworkShareDialog({
             onClick={onClose}
             className="h-8 rounded-lg border border-glass-border bg-background/55 px-3 text-xs text-muted-foreground transition-colors hover:bg-background/50 hover:text-foreground"
           >
-            Cancel
-          </button>
+            {t("Cancel")}</button>
           <button
             type="button"
             onClick={onSubmit}
@@ -200,8 +198,7 @@ export function AddNetworkShareDialog({
             className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary/20 px-3 text-xs font-medium text-primary transition-colors hover:bg-primary/30 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {createPending ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
-            Add Share
-          </button>
+            {t("Add Share")}</button>
         </div>
       </DialogContent>
     </Dialog>

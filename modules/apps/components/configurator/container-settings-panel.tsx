@@ -6,6 +6,7 @@ import { useUnmanagedContainers } from "@/modules/apps/hooks/useUnmanagedContain
 import { Container, Loader2 } from "@/components/icons/platform-icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { useT } from "@/lib/i18n";
 
 type FormState = {
   displayName: string;
@@ -38,6 +39,7 @@ export function ContainerSettingsPanel({
   target: AppActionTarget;
   onClose?: () => void;
 }) {
+  const t = useT();
   const containersQuery = useUnmanagedContainers();
   const container = containersQuery.data?.find(
     (entry) => entry.name === target.containerName,
@@ -88,8 +90,7 @@ export function ContainerSettingsPanel({
   if (containersQuery.isLoading) {
     return (
       <div className="flex h-full items-center justify-center bg-card/90 text-sm text-muted-foreground">
-        Loading container...
-      </div>
+        {t("Loading container...")}</div>
     );
   }
 
@@ -119,14 +120,13 @@ export function ContainerSettingsPanel({
               {container?.image ? ` · ${container.image}` : ""}
             </p>
             <p className="text-2xs text-muted-foreground">
-              Not managed by Homeio: only how it shows on the desktop changes.
-            </p>
+              {t("Not managed by Homeio: only how it shows on the desktop changes.")}</p>
           </div>
         </div>
 
-        <Field label="Name" hint={`Leave empty to show "${target.containerName}".`}>
+        <Field label={t("Name")} hint={`Leave empty to show "${target.containerName}".`}>
           <TextInput
-            ariaLabel="Name"
+            ariaLabel={t("Name")}
             value={form.displayName}
             onChange={(value) => update({ displayName: value })}
             placeholder={target.containerName}
@@ -135,11 +135,11 @@ export function ContainerSettingsPanel({
         </Field>
 
         <Field
-          label="Icon URL"
+          label={t("Icon URL")}
           error={iconUrlValid ? undefined : "Enter an http:// or https:// URL."}
         >
           <TextInput
-            ariaLabel="Icon URL"
+            ariaLabel={t("Icon URL")}
             value={form.iconUrl}
             onChange={(value) => update({ iconUrl: value })}
             placeholder="https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/jellyfin.png"
@@ -148,12 +148,12 @@ export function ContainerSettingsPanel({
         </Field>
 
         <Field
-          label="Dashboard URL"
-          hint="Where Open Dashboard and Copy URL go."
+          label={t("Dashboard URL")}
+          hint={t("Where Open Dashboard and Copy URL go.")}
           error={dashboardUrlValid ? undefined : "Enter an http:// or https:// URL."}
         >
           <TextInput
-            ariaLabel="Dashboard URL"
+            ariaLabel={t("Dashboard URL")}
             value={form.dashboardUrl}
             onChange={(value) => update({ dashboardUrl: value })}
             placeholder="http://192.168.1.10:8096"
@@ -176,8 +176,7 @@ export function ContainerSettingsPanel({
             disabled={saveMutation.isPending}
             className="cursor-pointer rounded-[var(--radius)] border border-glass-border bg-secondary/40 px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary/60 disabled:cursor-not-allowed disabled:opacity-50 handheld:min-h-11"
           >
-            Reset
-          </button>
+            {t("Reset")}</button>
           <button
             type="button"
             onClick={() => void save(form)}
@@ -185,8 +184,7 @@ export function ContainerSettingsPanel({
             className="flex cursor-pointer items-center gap-1.5 rounded-[var(--radius)] bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 handheld:min-h-11"
           >
             {saveMutation.isPending ? <Loader2 className="size-3.5 animate-spin" /> : null}
-            Save
-          </button>
+            {t("Save")}</button>
         </div>
       </footer>
     </div>
@@ -204,14 +202,15 @@ function Field({
   error?: string;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="space-y-1.5">
-      <label className="text-xs font-semibold text-foreground">{label}</label>
+      <label className="text-xs font-semibold text-foreground">{t(label)}</label>
       {children}
       {error ? (
         <p className="text-2xs text-status-red">{error}</p>
       ) : hint ? (
-        <p className="text-2xs text-muted-foreground">{hint}</p>
+        <p className="text-2xs text-muted-foreground">{t(hint)}</p>
       ) : null}
     </div>
   );
@@ -232,6 +231,7 @@ function TextInput({
   maxLength?: number;
   invalid?: boolean;
 }) {
+  const t = useT();
   return (
     <input
       type="text"
@@ -239,7 +239,7 @@ function TextInput({
       aria-invalid={invalid || undefined}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      placeholder={placeholder}
+      placeholder={t(placeholder)}
       maxLength={maxLength}
       className={`h-9 w-full rounded-lg border bg-secondary/35 px-2.5 text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none handheld:h-11 handheld:text-base ${
         invalid

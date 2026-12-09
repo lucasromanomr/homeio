@@ -14,6 +14,7 @@ import { BADGE_SURFACE, PANEL_INSET } from "@/lib/ui/surface-tokens";
 import { cn } from "@/lib/utils";
 import type { AppActionTarget } from "@/modules/apps/components/app-grid-presenters";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getLanguage, useT } from "@/lib/i18n";
 
 type LogLevel = "ERROR" | "WARN" | "INFO" | "DEBUG";
 
@@ -47,7 +48,7 @@ const LEVEL_TEXT: Record<LogLevel, string> = {
 function formatTimestamp(iso: string): string {
   try {
     const d = new Date(iso);
-    return d.toLocaleTimeString(undefined, {
+    return d.toLocaleTimeString(getLanguage(), {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -61,6 +62,7 @@ function formatTimestamp(iso: string): string {
 let lineIdCounter = 0;
 
 export function AppLogsDialog({ target, onClose }: AppLogsDialogProps) {
+  const t = useT();
   const [lines, setLines] = useState<LogLine[]>([]);
   const [search, setSearch] = useState("");
   const [autoScroll, setAutoScroll] = useState(true);
@@ -203,14 +205,14 @@ export function AppLogsDialog({ target, onClose }: AppLogsDialogProps) {
         className="flex flex-col gap-0 p-0 w-[92vw] sm:w-[92vw] sm:max-w-5xl h-[82vh] bg-popover/96 border-glass-border backdrop-blur-2xl overflow-hidden shadow-2xl shadow-black/45 handheld:top-[calc(env(safe-area-inset-top)+0.5rem)] handheld:h-[min(82dvh,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1rem))] handheld:w-[calc(100%-var(--mobile-overlay-gutter)*2)] handheld:max-w-xl handheld:translate-y-0 handheld:rounded-2xl handheld:border-[var(--mobile-divider)] handheld:bg-[var(--mobile-panel)]"
       >
         <VisuallyHidden>
-          <DialogTitle>{target?.appName ?? "App"} — Logs</DialogTitle>
+          <DialogTitle>{target?.appName ?? t("App")} {t("— Logs")}</DialogTitle>
         </VisuallyHidden>
         {/* Header */}
         <div className="flex items-center gap-3 px-4 py-3 border-b border-glass-border/60 shrink-0 handheld:flex-wrap handheld:gap-2 handheld:border-[var(--mobile-divider)] handheld:px-[var(--mobile-gutter)] handheld:py-2">
           <ScrollText className="size-4 text-muted-foreground shrink-0 handheld:hidden" />
           <div className="flex-1 min-w-0">
             <span className="block text-sm font-semibold text-foreground truncate handheld:whitespace-normal handheld:[overflow-wrap:anywhere]">
-              {target?.appName ?? "App"}<span className="handheld:hidden"> — Logs</span>
+              {target?.appName ?? t("App")}<span className="handheld:hidden"> {t("— Logs")}</span>
             </span>
           </div>
 
@@ -221,8 +223,8 @@ export function AppLogsDialog({ target, onClose }: AppLogsDialogProps) {
             <Search className="size-3 text-muted-foreground pointer-events-none shrink-0" />
             <input
               type="text"
-              placeholder="Filter logs…"
-              aria-label="Filter logs"
+              placeholder={t("Filter logs…")}
+              aria-label={t("Filter logs")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="bg-transparent pl-2 pr-1 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none w-40 handheld:min-w-0 handheld:flex-1 handheld:text-base"
@@ -233,14 +235,14 @@ export function AppLogsDialog({ target, onClose }: AppLogsDialogProps) {
           {!autoScroll && (
             <button
               onClick={resumeScroll}
-              aria-label="Resume auto-scroll"
+              aria-label={t("Resume auto-scroll")}
               className={cn(
                 BADGE_SURFACE,
                 "flex items-center gap-1.5 px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer handheld:grid handheld:size-11 handheld:place-items-center",
               )}
             >
               <ArrowDown className="size-3" />
-              <span className="handheld:sr-only">Resume</span>
+              <span className="handheld:sr-only">{t("Resume")}</span>
             </button>
           )}
 
@@ -248,8 +250,8 @@ export function AppLogsDialog({ target, onClose }: AppLogsDialogProps) {
           <button
             onClick={downloadLogs}
             disabled={lines.length === 0}
-            title="Download logs"
-            aria-label="Download logs"
+            title={t("Download logs")}
+            aria-label={t("Download logs")}
             className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed handheld:grid handheld:size-11 handheld:place-items-center"
           >
             <Download className="size-3.5" />
@@ -281,7 +283,7 @@ export function AppLogsDialog({ target, onClose }: AppLogsDialogProps) {
           <button
             onClick={onClose}
             className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors cursor-pointer handheld:grid handheld:size-11 handheld:place-items-center"
-            aria-label="Close"
+            aria-label={t("Close")}
           >
             <X className="size-4" />
           </button>
@@ -300,8 +302,7 @@ export function AppLogsDialog({ target, onClose }: AppLogsDialogProps) {
               )}
             >
               <RefreshCw className="size-3" />
-              Reconnect
-            </button>
+              {t("Reconnect")}</button>
           </div>
         )}
 
@@ -313,7 +314,7 @@ export function AppLogsDialog({ target, onClose }: AppLogsDialogProps) {
         >
           {filteredLines.length === 0 && !streamError ? (
             <p className="text-xs text-muted-foreground/50 mt-4 text-center">
-              {search.trim() ? "No matching log lines." : "Waiting for logs…"}
+              {search.trim() ? t("No matching log lines.") : t("Waiting for logs…")}
             </p>
           ) : (
             <div className="space-y-px handheld:space-y-2">
@@ -339,8 +340,7 @@ export function AppLogsDialog({ target, onClose }: AppLogsDialogProps) {
                     </span>
                   ) : line.stream === "stderr" ? (
                     <span className="shrink-0 px-1 py-px text-[10px] font-semibold rounded border leading-none bg-status-red/15 text-status-red border-status-red/25">
-                      ERR
-                    </span>
+                      {t("ERR")}</span>
                   ) : (
                     <span className="shrink-0 w-9.75 handheld:hidden" />
                   )}
@@ -356,7 +356,7 @@ export function AppLogsDialog({ target, onClose }: AppLogsDialogProps) {
                           : "text-green-100/80",
                     )}
                   >
-                    {line.message}
+                    {t(line.message)}
                   </span>
                 </div>
               ))}
@@ -369,8 +369,7 @@ export function AppLogsDialog({ target, onClose }: AppLogsDialogProps) {
         {streamEnded && (
           <div className="flex items-center gap-3 px-4 py-2 border-t border-glass-border/60 shrink-0 handheld:px-[var(--mobile-gutter)] handheld:py-1.5">
             <span className="text-xs text-muted-foreground/60 flex-1 handheld:text-muted-foreground">
-              Stream ended — container stopped or log tail reached.
-            </span>
+              {t("Stream ended — container stopped or log tail reached.")}</span>
             <button
               onClick={handleReconnect}
               className={cn(
@@ -379,8 +378,7 @@ export function AppLogsDialog({ target, onClose }: AppLogsDialogProps) {
               )}
             >
               <RefreshCw className="size-3" />
-              Reconnect
-            </button>
+              {t("Reconnect")}</button>
           </div>
         )}
       </DialogContent>

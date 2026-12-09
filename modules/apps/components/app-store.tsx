@@ -45,6 +45,7 @@ import {
   BADGE_SURFACE as STORE_BADGE_SURFACE,
 } from "@/lib/ui/surface-tokens";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 const STORE_PAGE_SIZE = 24;
 const STORE_SECTION_LIMIT = 8;
@@ -187,44 +188,43 @@ function CatalogSidebar({
   selectedSourceId: string;
   onSelectSource: (sourceId: string) => void;
 }) {
+  const t = useT();
   return (
     <aside id={id} className={cn("mx-4 max-[360px]:mx-3 mb-2 flex min-w-0 shrink-0 flex-row gap-2 border-0 bg-transparent px-0 py-0 shadow-none backdrop-blur-none md:m-2 md:w-48 md:flex-col md:gap-0 md:overflow-y-auto md:border md:bg-card/78 md:px-2 md:py-3 md:shadow-sm md:backdrop-blur-xl handheld:!mx-[var(--mobile-gutter)] handheld:!mb-2 handheld:!w-auto handheld:!flex-row handheld:!gap-2 handheld:!overflow-visible handheld:!border-0 handheld:!bg-transparent handheld:!px-0 handheld:!py-0 handheld:!shadow-none handheld:!backdrop-blur-none", STORE_PANEL_SHELL, !mobileExpanded && "handheld:!hidden")}>
       <label className="relative flex min-w-0 flex-1 flex-col gap-1.5 md:mb-3 md:flex-none md:px-3 handheld:!mb-0 handheld:!flex-1 handheld:!px-0">
         <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground md:font-sans md:text-[10px] md:font-semibold md:tracking-[0.16em] md:text-muted-foreground/50 handheld:!font-mono handheld:!text-[11px] handheld:!font-medium handheld:!tracking-wider handheld:!text-muted-foreground">
-          Source
-        </span>
+          {t("Source")}</span>
         <select
           value={selectedSourceId}
           onChange={(event) => onSelectSource(event.target.value)}
           className="min-h-11 w-full appearance-none rounded-lg border border-[var(--mobile-divider)] bg-[var(--mobile-panel)] pr-8 pl-3 text-base text-foreground focus-visible:outline-primary md:min-h-0 md:appearance-auto md:border-glass-border md:bg-background/55 md:px-2 md:py-1.5 md:text-xs handheld:!min-h-11 handheld:!appearance-none handheld:!border-[var(--mobile-divider)] handheld:!bg-[var(--mobile-panel)] handheld:!pr-8 handheld:!pl-3 handheld:!py-0 handheld:!text-base"
         >
-          <option value="">All Sources</option>
+          <option value="">{t("All Sources")}</option>
           {sources.map((source) => (
             <option key={source.id} value={source.id}>{source.name}</option>
           ))}
-          <option value={CUSTOM_STORE_SOURCE_ID}>Custom</option>
+          <option value={CUSTOM_STORE_SOURCE_ID}>{t("Custom")}</option>
         </select>
         <ChevronDownRegular className="pointer-events-none absolute right-3 bottom-3.5 size-4 text-muted-foreground md:hidden handheld:!block" aria-hidden="true" />
       </label>
       <label className="relative flex min-w-0 flex-1 flex-col gap-1.5 md:hidden handheld:!flex">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Category</span>
+        <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{t("Category")}</span>
         <select
           value={selectedCategory ?? ""}
           onChange={(event) => onSelectCategory(event.target.value || null)}
           className="min-h-11 w-full appearance-none rounded-lg border border-[var(--mobile-divider)] bg-[var(--mobile-panel)] pr-8 pl-3 text-base text-foreground focus-visible:outline-primary"
         >
-          <option value="">All Apps</option>
+          <option value="">{t("All Apps")}</option>
           {categories.map((cat) => (
             <option key={cat.id} value={cat.name}>
-              {cat.name} ({cat.appCount})
+              {t(cat.name)} ({cat.appCount})
             </option>
           ))}
         </select>
         <ChevronDownRegular className="pointer-events-none absolute right-3 bottom-3.5 size-4 text-muted-foreground" aria-hidden="true" />
       </label>
       <div className="mb-1 hidden px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/50 md:block handheld:!hidden">
-        Categories
-      </div>
+        {t("Categories")}</div>
       <div className="hidden flex-col gap-0.5 md:flex handheld:!hidden">
         <button
           type="button"
@@ -234,20 +234,20 @@ function CatalogSidebar({
             selectedCategory === null ? "bg-primary/15 text-foreground" : "text-muted-foreground hover:bg-background/50 hover:text-foreground",
           )}
         >
-          <span>All Apps</span>
+          <span>{t("All Apps")}</span>
         </button>
         {categories.map((cat) => (
           <button
             key={cat.id}
             type="button"
             onClick={() => onSelectCategory(cat.name)}
-            title={cat.description}
+            title={t(cat.description)}
             className={cn(
               "flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[13px] font-medium transition-colors",
               selectedCategory === cat.name ? "bg-primary/15 text-foreground" : "text-muted-foreground hover:bg-background/50 hover:text-foreground",
             )}
           >
-            <span className="truncate">{cat.name}</span>
+            <span className="truncate">{t(cat.name)}</span>
             <span className={cn(STORE_BADGE_SURFACE, "ml-1.5 shrink-0 px-1.5 py-0.5 text-2xs text-muted-foreground")}>
               {selectedSourceId ? (cat.appCountBySource[selectedSourceId] ?? 0) : cat.appCount}
             </span>
@@ -271,13 +271,14 @@ function FeaturedStrip({
   apps: StoreAppSummary[];
   onSelect: (id: string) => void;
 }) {
+  const t = useT();
   if (apps.length === 0) return null;
 
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2 px-0.5">
         {icon}
-        <span className="text-sm font-semibold text-foreground">{title}</span>
+        <span className="text-sm font-semibold text-foreground">{t(title)}</span>
         <span className={cn(STORE_BADGE_SURFACE, "ml-auto px-2 py-0.5 text-2xs text-muted-foreground")}>
           {apps.length}
         </span>
@@ -307,7 +308,7 @@ function FeaturedStrip({
                 )}
               </div>
             </div>
-            <p className="line-clamp-2 text-2xs leading-4 text-muted-foreground/80">{app.description}</p>
+            <p className="line-clamp-2 text-2xs leading-4 text-muted-foreground/80">{t(app.description)}</p>
           </button>
         ))}
       </div>
@@ -326,6 +327,7 @@ function CatalogRow({
   operation?: AppOperationState;
   onClick: () => void;
 }) {
+  const t = useT();
   const busy = isOperationBusy(operation);
 
   return (
@@ -354,7 +356,7 @@ function CatalogRow({
             </span>
           )}
         </div>
-        <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground/70">{app.description}</p>
+        <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground/70">{t(app.description)}</p>
 
         {operation && !["error", "success"].includes(operation.status) ? (
           <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-muted">
@@ -368,7 +370,7 @@ function CatalogRow({
             <SourceBadge sourceName={app.sourceName} sourceKind={app.sourceKind} />
             {app.categories.slice(0, 2).map((cat) => (
               <span key={cat} className={cn(STORE_BADGE_SURFACE, "px-1.5 py-0.5 text-2xs text-muted-foreground/70")}>
-                {cat}
+                {t(cat)}
               </span>
             ))}
             {app.webUiPort && (
@@ -383,20 +385,20 @@ function CatalogRow({
       {/* Status label */}
       <div className="shrink-0 text-right">
         {operation?.status === "error" ? (
-          <span className="text-2xs font-medium text-status-red">Failed</span>
+          <span className="text-2xs font-medium text-status-red">{t("Failed")}</span>
         ) : operation?.status === "success" ? (
-          <span className="text-2xs font-medium text-status-green">Done</span>
+          <span className="text-2xs font-medium text-status-green">{t("Done")}</span>
         ) : busy ? (
           <Loader2 className="size-3.5 animate-spin text-primary" />
         ) : app.status === "installed" ? (
           <span className={cn("text-2xs font-medium", app.updateAvailable ? "text-primary" : "text-status-green")}>
-            {app.updateAvailable ? "Update" : "Installed"}
+            {app.updateAvailable ? t("Update") : t("Installed")}
           </span>
         ) : app.status === "error" ? (
-          <span className="text-2xs font-medium text-status-red">Error</span>
+          <span className="text-2xs font-medium text-status-red">{t("Error")}</span>
         ) : (
           <>
-            <span className="text-xs font-semibold text-primary transition-colors group-hover:text-primary/80 handheld:hidden">View</span>
+            <span className="text-xs font-semibold text-primary transition-colors group-hover:text-primary/80 handheld:hidden">{t("View")}</span>
             <ChevronRightRegular className="hidden size-5 text-[var(--mobile-accent-text)] handheld:block" aria-hidden="true" />
           </>
         )}
@@ -408,9 +410,10 @@ function CatalogRow({
 // ── Detail panel ──────────────────────────────────────────────────────────────
 
 function DetailInfoRow({ label, children }: { label: string; children: ReactNode }) {
+  const t = useT();
   return (
     <div className="flex items-start justify-between gap-4 py-2.5">
-      <span className="shrink-0 text-xs text-muted-foreground">{label}</span>
+      <span className="shrink-0 text-xs text-muted-foreground">{t(label)}</span>
       <div className="min-w-0 break-all text-right text-xs font-medium text-foreground md:break-normal">{children}</div>
     </div>
   );
@@ -447,6 +450,7 @@ function AppStoreDetailPanel({
   onRemoveCustom: () => void;
   removingCustom: boolean;
 }) {
+  const t = useT();
   const busy = isOperationBusy(operation);
 
   return (
@@ -458,18 +462,15 @@ function AppStoreDetailPanel({
           className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary transition-colors hover:text-primary/80 md:min-h-0 md:text-xs md:text-muted-foreground handheld:min-h-[var(--mobile-touch-target)] handheld:text-[var(--mobile-accent-text)]"
         >
           <ChevronLeft className="size-3.5" />
-          Back to Store
-        </button>
+          {t("Back to Store")}</button>
       </div>}
 
       {!app || isLoading ? (
         <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-          Loading…
-        </div>
+          {t("Loading…")}</div>
       ) : !detail ? (
         <div className="flex flex-1 items-center justify-center text-sm text-status-red">
-          App details unavailable.
-        </div>
+          {t("App details unavailable.")}</div>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto handheld:overscroll-contain">
           <div className="space-y-5 p-4 md:p-5 handheld:!px-[var(--mobile-gutter)] handheld:!py-3 handheld:space-y-4">
@@ -492,13 +493,13 @@ function AppStoreDetailPanel({
                     </span>
                   ) : app.status === "installed" ? (
                     <span className={cn("text-xs font-medium", app.updateAvailable ? "text-primary" : "text-status-green")}>
-                      {app.updateAvailable ? "Update available" : "Installed"}
+                      {app.updateAvailable ? t("Update available") : t("Installed")}
                     </span>
                   ) : null}
                   <SourceBadge sourceName={detail.sourceName} sourceKind={detail.sourceKind} />
                   {detail.categories.map((cat) => (
                     <span key={cat} className={cn(STORE_BADGE_SURFACE, "px-1.5 py-0.5 text-2xs text-muted-foreground/70 uppercase tracking-[0.13em]")}>
-                      {cat}
+                      {t(cat)}
                     </span>
                   ))}
                 </div>
@@ -507,7 +508,7 @@ function AppStoreDetailPanel({
                     <div className="h-1 overflow-hidden rounded-full bg-muted">
                       <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.max(2, operation.progressPercent)}%` }} />
                     </div>
-                    {operation.message && <p className="text-2xs text-status-red">{operation.message}</p>}
+                    {operation.message && <p className="text-2xs text-status-red">{t(operation.message)}</p>}
                   </div>
                 )}
               </div>
@@ -522,8 +523,7 @@ function AppStoreDetailPanel({
                     disabled={busy}
                     className="flex min-h-11 flex-1 items-center justify-center gap-1.5 md:min-h-0 md:w-full md:flex-none rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <Download className="size-3.5" /> Install
-                  </button>
+                    <Download className="size-3.5" /> {t("Install")}</button>
                 ) : detail.updateAvailable ? (
                   <UpdateInfoTooltip app={detail}>
                     <button
@@ -531,8 +531,7 @@ function AppStoreDetailPanel({
                       disabled={busy}
                       className="flex min-h-11 flex-1 items-center justify-center gap-1.5 md:min-h-0 md:w-full md:flex-none rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      <ArrowUpCircle className="size-3.5" /> Update
-                    </button>
+                      <ArrowUpCircle className="size-3.5" /> {t("Update")}</button>
                   </UpdateInfoTooltip>
                 ) : resolveStoreDetailUrl(detail) ? (
                   <a
@@ -541,8 +540,7 @@ function AppStoreDetailPanel({
                     rel="noreferrer"
                     className="flex min-h-11 flex-1 items-center justify-center gap-1.5 md:min-h-0 md:w-full md:flex-none rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-all hover:brightness-110"
                   >
-                    <ExternalLink className="size-3.5" /> Open
-                  </a>
+                    <ExternalLink className="size-3.5" /> {t("Open")}</a>
                 ) : null}
 
                 <button
@@ -550,8 +548,7 @@ function AppStoreDetailPanel({
                   disabled={busy}
                   className="flex min-h-11 flex-1 items-center justify-center gap-1.5 md:min-h-0 md:w-full md:flex-none rounded-lg border border-glass-border bg-background/55 px-3 py-2 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <Wrench className="size-3.5" /> Custom
-                </button>
+                  <Wrench className="size-3.5" /> {t("Custom")}</button>
 
                 {detail.sourceKind === "custom" && detail.status === "not_installed" && (
                   <button
@@ -560,7 +557,7 @@ function AppStoreDetailPanel({
                     className="flex min-h-11 flex-1 items-center justify-center gap-1.5 md:min-h-0 md:w-full md:flex-none rounded-lg border border-status-red/30 bg-status-red/8 px-3 py-2 text-xs font-medium text-status-red transition-colors hover:bg-status-red/15 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <Trash2 className="size-3.5" />
-                    {removingCustom ? "Removing…" : "Remove"}
+                    {removingCustom ? t("Removing…") : t("Remove")}
                   </button>
                 )}
 
@@ -570,8 +567,7 @@ function AppStoreDetailPanel({
                     disabled={busy}
                     className="flex min-h-11 flex-1 items-center justify-center gap-1.5 md:min-h-0 md:w-full md:flex-none rounded-lg border border-status-red/30 bg-status-red/8 px-3 py-2 text-xs font-medium text-status-red transition-colors hover:bg-status-red/15 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <Trash2 className="size-3.5" /> Uninstall
-                  </button>
+                    <Trash2 className="size-3.5" /> {t("Uninstall")}</button>
                 )}
               </div>
             </div>
@@ -585,8 +581,7 @@ function AppStoreDetailPanel({
             {detail.screenshots.length > 0 && (
               <div className="space-y-2">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/50">
-                  Screenshots
-                </p>
+                  {t("Screenshots")}</p>
                 <div className="flex gap-2.5 overflow-x-auto pb-1">
                   {detail.screenshots.slice(0, 4).map((src, i) => (
                     <div
@@ -603,16 +598,16 @@ function AppStoreDetailPanel({
 
             {/* Metadata */}
             <div className={cn(STORE_PANEL_INSET, "divide-y divide-glass-border/40 px-4")}>
-              <DetailInfoRow label="Platform">{detail.platform}</DetailInfoRow>
+              <DetailInfoRow label={t("Platform")}>{detail.platform}</DetailInfoRow>
               {detail.webUiPort && (
-                <DetailInfoRow label="Web UI Port">
+                <DetailInfoRow label={t("Web UI Port")}>
                   <span className="font-mono">{detail.webUiPort}</span>
                 </DetailInfoRow>
               )}
-              <DetailInfoRow label="Source">
+              <DetailInfoRow label={t("Source")}>
                 <SourceBadge sourceName={detail.sourceName} sourceKind={detail.sourceKind} />
               </DetailInfoRow>
-              <DetailInfoRow label="Repository">
+              <DetailInfoRow label={t("Repository")}>
                 {detail.repositoryUrl.startsWith("http") ? (
                   <a href={detail.repositoryUrl} target="_blank" rel="noreferrer" className="break-all text-primary hover:underline">
                     {detail.repositoryUrl}
@@ -639,6 +634,7 @@ export function AppStore({
   onOpenCustomInstall: () => void;
   launchRequest?: { nonce: number; search?: string; appId?: string } | null;
 }) {
+  const t = useT();
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim(), 250);
   const [filter, setFilter] = useState<"all" | "installed">("all");
@@ -925,7 +921,7 @@ export function AppStore({
                 filter === f ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-background/50 hover:text-foreground",
               )}
             >
-              {f === "all" ? "All Apps" : `Installed (${installedCount})`}
+              {f === "all" ? t("All Apps") : t("Installed ({count})", { count: installedCount })}
             </button>
           ))}
         </div>
@@ -945,16 +941,15 @@ export function AppStore({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search apps…"
-            aria-label="Search apps"
+            placeholder={t("Search apps…")}
+            aria-label={t("Search apps")}
             enterKeyHint="search"
             className="min-h-11 w-full rounded-lg border border-[var(--mobile-divider)] bg-[var(--mobile-panel)] py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] md:border-glass-border md:bg-background/55 handheld:!border-[var(--mobile-divider)] handheld:!bg-[var(--mobile-panel)] pl-8 pr-3 md:min-h-0 text-base md:text-xs handheld:!min-h-[var(--mobile-touch-target)] handheld:!text-[length:max(16px,1rem)] text-foreground outline-none transition-colors placeholder:text-muted-foreground/50 focus:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary/50"
           />
           </div>
           <button type="button" aria-controls={filtersId} aria-expanded={filtersExpanded} onClick={() => setFiltersExpanded((current) => !current)} className="hidden min-h-[var(--mobile-touch-target)] min-w-[var(--mobile-touch-target)] shrink-0 items-center gap-1.5 rounded-lg border border-[var(--mobile-divider)] bg-[var(--mobile-panel)] px-2.5 text-xs font-medium active:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary handheld:inline-flex">
             <FilterRegular aria-hidden="true" className="size-4" />
-            Filters
-            {selectedCategory && <span className="rounded-full bg-primary/15 px-1.5 text-[var(--mobile-accent-text)]" aria-label="active filter">1</span>}
+            {t("Filters")}{selectedCategory && <span className="rounded-full bg-primary/15 px-1.5 text-[var(--mobile-accent-text)]" aria-label={t("active filter")}>1</span>}
           </button>
         </div>
       </div>
@@ -1000,16 +995,14 @@ export function AppStore({
 
           {catalogQuery.isLoading ? (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-              Loading catalog…
-            </div>
+              {t("Loading catalog…")}</div>
           ) : catalogQuery.isError ? (
             <div className="flex h-full items-center justify-center text-sm text-status-red">
-              Unable to load app catalog.
-            </div>
+              {t("Unable to load app catalog.")}</div>
           ) : apps.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
               <Search className="size-8 opacity-30" />
-              <span className="text-sm">No apps found</span>
+              <span className="text-sm">{t("No apps found")}</span>
             </div>
           ) : (
             <div className="space-y-3 md:space-y-6">
@@ -1017,13 +1010,13 @@ export function AppStore({
               {shouldShowStrips && (
                 <div className="hidden space-y-6 md:block handheld:!hidden">
                   <FeaturedStrip
-                    title="Featured"
+                    title={t("Featured")}
                     icon={<Star className="size-4 text-primary" />}
                     apps={featuredApps}
                     onSelect={setSelectedAppId}
                   />
                   <FeaturedStrip
-                    title="Recommended"
+                    title={t("Recommended")}
                     icon={<Sparkles className="size-4 text-primary" />}
                     apps={recommendedApps}
                     onSelect={setSelectedAppId}
@@ -1036,9 +1029,9 @@ export function AppStore({
                 <div className="flex items-center justify-between">
                   <div className="handheld:flex handheld:w-full handheld:items-baseline handheld:justify-between handheld:gap-2">
                     <h2 className="text-sm font-semibold text-foreground">
-                      {selectedCategory ?? (filter === "installed" ? "Installed Apps" : "Catalog")}
+                      {selectedCategory ?? (filter === "installed" ? t("Installed Apps") : t("Catalog"))}
                     </h2>
-                    <p className="min-w-0 [overflow-wrap:anywhere] font-mono text-xs text-muted-foreground md:font-sans handheld:!font-mono handheld:text-right">{apps.length} apps</p>
+                    <p className="min-w-0 [overflow-wrap:anywhere] font-mono text-xs text-muted-foreground md:font-sans handheld:!font-mono handheld:text-right">{apps.length} {t("apps")}</p>
                   </div>
                 </div>
 
@@ -1068,8 +1061,7 @@ export function AppStore({
                       onClick={() => setVisibleCatalogCount((c) => Math.min(c + STORE_PAGE_SIZE, largestGroupSize))}
                       className="rounded-lg border border-glass-border bg-background/55 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-secondary/40 hover:text-foreground"
                     >
-                      Load more apps
-                    </button>
+                      {t("Load more apps")}</button>
                   </div>
                 )}
               </div>

@@ -1,11 +1,13 @@
 import type { QuickStatItem } from "@/modules/system/components/system-widgets/types";
 import { WidgetCard } from "@/modules/system/components/system-widgets/widget-card";
+import { useT } from "@/lib/i18n";
 
 type QuickStatsCardProps = {
   stats: QuickStatItem[];
 };
 
 export function QuickStatsCard({ stats }: QuickStatsCardProps) {
+  const t = useT();
   return (
     <WidgetCard className="p-3">
       <div className="grid grid-cols-2 gap-2">
@@ -18,10 +20,10 @@ export function QuickStatsCard({ stats }: QuickStatsCardProps) {
               {item.value}
             </span>
             <span className="text-2xs leading-tight text-muted-foreground/80 uppercase tracking-wider">
-              {item.label}
+              {t(item.label)}
             </span>
             <span className="text-2xs leading-tight text-muted-foreground/50 text-center px-1.5 w-full truncate">
-              {item.sub}
+              {t(item.sub)}
             </span>
           </div>
         ))}

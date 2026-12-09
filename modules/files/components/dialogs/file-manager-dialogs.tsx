@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { formatBytesCompact } from "@/lib/client/format";
 import type { FileInfoResponse } from "@/lib/shared/contracts/files";
 import { File, FileArchive, Folder, Trash2, Upload, X } from "@/components/icons/platform-icons";
+import { getLanguage, useT, msg } from "@/lib/i18n";
 
 const cancelBtn = "rounded-lg px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-background/50 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50";
 const inputField = "mt-1 h-8 w-full rounded-lg border border-glass-border bg-background/55 px-2 text-xs text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-primary/40 focus:bg-background/70";
@@ -27,13 +28,14 @@ export function CreateEntryDialog({
   onDialogChange: (value: string) => void;
   onSubmit: () => void;
 }) {
+  const t = useT();
   return (
     <div className={overlay} onClick={onClose}>
       <div
         className={cn("w-full max-w-xs p-3", FILES_MENU_SHELL)}
         role="dialog"
         aria-modal="true"
-        aria-label={dialog.kind === "folder" ? "Create new folder" : "Create new file"}
+        aria-label={dialog.kind === "folder" ? t("Create new folder") : t("Create new file")}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground">
@@ -42,11 +44,11 @@ export function CreateEntryDialog({
           ) : (
             <File className="size-4 text-emerald-400" />
           )}
-          <span>{dialog.kind === "folder" ? "Create New Folder" : "Create New File"}</span>
+          <span>{dialog.kind === "folder" ? t("Create New Folder") : t("Create New File")}</span>
         </div>
 
         <label className="mb-2 block text-xs text-muted-foreground">
-          {dialog.kind === "folder" ? "Folder name" : "File name"}
+          {dialog.kind === "folder" ? t("Folder name") : t("File name")}
           <input
             autoFocus
             type="text"
@@ -65,15 +67,13 @@ export function CreateEntryDialog({
 
         <div className="flex justify-end gap-2">
           <button onClick={onClose} disabled={isCreatePending} className={cancelBtn}>
-            Cancel
-          </button>
+            {t("Cancel")}</button>
           <button
             onClick={onSubmit}
             disabled={dialog.name.trim().length === 0 || Boolean(dialog.error) || isCreatePending}
             className="rounded-lg bg-primary/15 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Create
-          </button>
+            {t("Create")}</button>
         </div>
       </div>
     </div>
@@ -93,13 +93,14 @@ export function RenameEntryDialog({
   onDialogChange: (value: string) => void;
   onSubmit: () => void;
 }) {
+  const t = useT();
   return (
     <div className={overlay} onClick={onClose}>
       <div
         className={cn("w-full max-w-xs p-3", FILES_MENU_SHELL)}
         role="dialog"
         aria-modal="true"
-        aria-label="Rename item"
+        aria-label={t("Rename item")}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground">
@@ -108,12 +109,11 @@ export function RenameEntryDialog({
           ) : (
             <File className="size-4 text-emerald-400" />
           )}
-          <span>Rename</span>
+          <span>{t("Rename")}</span>
         </div>
 
         <label className="mb-2 block text-xs text-muted-foreground">
-          New name
-          <input
+          {t("New name")}<input
             autoFocus
             type="text"
             value={dialog.name}
@@ -131,8 +131,7 @@ export function RenameEntryDialog({
 
         <div className="flex justify-end gap-2">
           <button onClick={onClose} disabled={isRenamePending} className={cancelBtn}>
-            Cancel
-          </button>
+            {t("Cancel")}</button>
           <button
             onClick={onSubmit}
             disabled={
@@ -143,7 +142,7 @@ export function RenameEntryDialog({
             }
             className="rounded-lg bg-primary/15 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isRenamePending ? "Renaming…" : "Rename"}
+            {isRenamePending ? t("Renaming…") : t("Rename")}
           </button>
         </div>
       </div>
@@ -160,36 +159,34 @@ export function EmptyTrashConfirmDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const t = useT();
   return (
     <div className={overlay} onClick={onCancel}>
       <div
         className={cn("w-full max-w-xs p-4", FILES_MENU_SHELL)}
         role="dialog"
         aria-modal="true"
-        aria-label="Empty Trash"
+        aria-label={t("Empty Trash")}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
           <Trash2 className="size-4 shrink-0 text-status-red" />
-          <span>Empty Trash</span>
+          <span>{t("Empty Trash")}</span>
         </div>
         <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
-          Permanently delete{" "}
+          {t("Permanently delete")}{" "}
           <span className="font-semibold text-foreground">
-            {itemCount} item{itemCount !== 1 ? "s" : ""}
+            {itemCount} {t("item")}{itemCount !== 1 ? "s" : ""}
           </span>{" "}
-          from Trash? This cannot be undone.
-        </p>
+          {t("from Trash? This cannot be undone.")}</p>
         <div className="flex justify-end gap-2">
           <button onClick={onCancel} className={cancelBtn}>
-            Cancel
-          </button>
+            {t("Cancel")}</button>
           <button
             onClick={onConfirm}
             className="rounded-lg bg-status-red/15 px-2.5 py-1 text-xs font-medium text-status-red transition-colors hover:bg-status-red/20"
           >
-            Empty Trash
-          </button>
+            {t("Empty Trash")}</button>
         </div>
       </div>
     </div>
@@ -210,6 +207,7 @@ export function UploadProgressDialog({
   progress: { loaded: number; total: number } | null;
   onCancel?: () => void;
 }) {
+  const t = useT();
   const isUpload = operation === "upload";
   const progressPercent = getUploadPercent(progress);
   const progressText = progress
@@ -252,7 +250,7 @@ export function UploadProgressDialog({
             ) : (
               <FileArchive className="size-3.5 text-primary/70" />
             )}
-            <span className="text-xs font-medium text-foreground/80">{title}</span>
+            <span className="text-xs font-medium text-foreground/80">{t(title)}</span>
           </div>
           <div className="w-[76px]" />
         </div>
@@ -277,12 +275,12 @@ export function UploadProgressDialog({
           </div>
           <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
             <span>{status}</span>
-            <span className="tabular-nums">{progress ? `${progressPercent}%` : isUpload ? "0%" : "Working"}</span>
+            <span className="tabular-nums">{progress ? `${progressPercent}%` : isUpload ? "0%" : t("Working")}</span>
           </div>
           {onCancel ? (
             <div className="mt-4 flex justify-end">
               <button onClick={onCancel} className={cancelBtn}>
-                Cancel {operation}
+                {t("Cancel")}{" "}{operation}
               </button>
             </div>
           ) : null}
@@ -299,32 +297,33 @@ export function FileInfoDialogOverlay({
   fileInfo: FileInfoResponse;
   onClose: () => void;
 }) {
+  const t = useT();
   const rows = [
     {
-      label: "Type",
+      label: msg("Type"),
       value:
         fileInfo.type === "folder"
-          ? "Folder"
+          ? t("Folder")
           : fileInfo.ext
-            ? `${fileInfo.ext.toUpperCase()} file`
-            : "File",
+            ? t("{ext} file", { ext: fileInfo.ext.toUpperCase() })
+            : t("File"),
     },
-    { label: "Size", value: fileInfo.type === "folder" ? "—" : formatBytesCompact(fileInfo.sizeBytes) },
+    { label: msg("Size"), value: fileInfo.type === "folder" ? "—" : formatBytesCompact(fileInfo.sizeBytes) },
     {
-      label: "Modified",
-      value: new Date(fileInfo.modifiedAt).toLocaleString("en-US", {
+      label: msg("Modified"),
+      value: new Date(fileInfo.modifiedAt).toLocaleString(getLanguage(), {
         month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit",
       }),
     },
     {
-      label: "Created",
-      value: new Date(fileInfo.createdAt).toLocaleString("en-US", {
+      label: msg("Created"),
+      value: new Date(fileInfo.createdAt).toLocaleString(getLanguage(), {
         month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit",
       }),
     },
-    { label: "Path", value: fileInfo.path },
-    { label: "Permissions", value: fileInfo.permissions },
-    { label: "Starred", value: fileInfo.starred ? "Yes" : "No" },
+    { label: msg("Path"), value: fileInfo.path },
+    { label: msg("Permissions"), value: fileInfo.permissions },
+    { label: msg("Starred"), value: fileInfo.starred ? "Yes" : "No" },
   ];
 
   return (
@@ -333,7 +332,7 @@ export function FileInfoDialogOverlay({
         className={cn("w-full max-w-sm p-4", FILES_MENU_SHELL)}
         role="dialog"
         aria-modal="true"
-        aria-label="File info"
+        aria-label={t("File info")}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
@@ -354,7 +353,7 @@ export function FileInfoDialogOverlay({
         <div className="space-y-1.5 text-xs">
           {rows.map(({ label, value }) => (
             <div key={label} className={cn("flex items-start gap-2 px-2.5 py-1.5", FILES_PANEL_INSET)}>
-              <span className="w-24 shrink-0 text-muted-foreground/70">{label}</span>
+              <span className="w-24 shrink-0 text-muted-foreground/70">{t(label)}</span>
               <span className="break-all font-mono text-foreground">{value}</span>
             </div>
           ))}
@@ -362,8 +361,7 @@ export function FileInfoDialogOverlay({
 
         <div className="mt-3 flex justify-end">
           <button onClick={onClose} className={cancelBtn}>
-            Close
-          </button>
+            {t("Close")}</button>
         </div>
       </div>
     </div>
@@ -383,37 +381,35 @@ export function PasteConflictDialog({
   onSkip: () => void;
   onSkipAll: () => void;
 }) {
+  const t = useT();
   return (
     <div className="absolute inset-0 z-[205] flex items-center justify-center bg-background/35 px-4 backdrop-blur-[1px]">
       <div
         className={cn("w-full max-w-sm p-4", FILES_MENU_SHELL)}
         role="dialog"
         aria-modal="true"
-        aria-label="File conflict"
+        aria-label={t("File conflict")}
       >
         <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
           <File className="size-4 shrink-0 text-status-amber" />
-          <span>Item Already Exists</span>
+          <span>{t("Item Already Exists")}</span>
         </div>
         <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
-          <span className="font-semibold text-foreground">{conflictName}</span> already exists in the destination. What would you like to do?
-        </p>
+          <span className="font-semibold text-foreground">{conflictName}</span> {t("already exists in the destination. What would you like to do?")}</p>
         <div className="flex flex-col gap-2">
           <button
             onClick={onReplace}
             className="rounded-lg bg-status-red/15 px-3 py-2 text-left text-xs font-medium text-status-red transition-colors hover:bg-status-red/20"
           >
-            Replace — overwrite the existing item
-          </button>
+            {t("Replace — overwrite the existing item")}</button>
           <button
             onClick={onKeepBoth}
             className="rounded-lg bg-primary/15 px-3 py-2 text-left text-xs font-medium text-primary transition-colors hover:bg-primary/20"
           >
-            Keep Both — rename the new item
-          </button>
+            {t("Keep Both — rename the new item")}</button>
           <div className="flex gap-2">
-            <button onClick={onSkip} className={cn("flex-1", cancelBtn)}>Skip</button>
-            <button onClick={onSkipAll} className={cn("flex-1", cancelBtn)}>Skip All</button>
+            <button onClick={onSkip} className={cn("flex-1", cancelBtn)}>{t("Skip")}</button>
+            <button onClick={onSkipAll} className={cn("flex-1", cancelBtn)}>{t("Skip All")}</button>
           </div>
         </div>
       </div>

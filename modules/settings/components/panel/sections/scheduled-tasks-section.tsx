@@ -23,6 +23,7 @@ import {
   Trash2,
 } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
+import { msg, t as translateNow, useT } from "@/lib/i18n";
 
 type TaskFormState = {
   label: string;
@@ -36,11 +37,11 @@ type TaskFormState = {
 };
 
 const TASK_TYPE_LABELS: Record<ScheduledTaskType, string> = {
-  shell: "Shell Command",
-  script: "Custom Script",
-  "restart-app": "Restart App",
-  backup: "Run Backup",
-  "pull-images": "Pull Docker Images",
+  shell: msg("Shell Command"),
+  script: msg("Custom Script"),
+  "restart-app": msg("Restart App"),
+  backup: msg("Run Backup"),
+  "pull-images": msg("Pull Docker Images"),
 };
 
 const DEFAULT_FORM: TaskFormState = {
@@ -55,7 +56,7 @@ const DEFAULT_FORM: TaskFormState = {
 };
 
 function formatRelative(iso: string | null, future = false): string {
-  if (!iso) return "Never";
+  if (!iso) return translateNow("Never");
   const diff = new Date(iso).getTime() - Date.now();
   const absDiff = Math.abs(diff);
   const minutes = Math.floor(absDiff / 60_000);
@@ -82,10 +83,11 @@ function buildCron(form: TaskFormState): string {
 // ── Field helpers ────────────────────────────────────────────────────────────
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-1.5">
       <label className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground/70">
-        {label}
+        {t(label)}
       </label>
       {children}
     </div>
@@ -110,6 +112,7 @@ function TaskRow({
   onDelete: () => void;
   isRunning: boolean;
 }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -127,9 +130,9 @@ function TaskRow({
           <Clock className="size-3.5" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-medium text-foreground">{task.label}</div>
+          <div className="truncate text-sm font-medium text-foreground">{t(task.label)}</div>
           <div className="truncate text-[11px] text-muted-foreground/70">
-            {TASK_TYPE_LABELS[task.taskType]} · <span className="font-mono">{task.cronExpression}</span>
+            {t(TASK_TYPE_LABELS[task.taskType])} · <span className="font-mono">{task.cronExpression}</span>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -145,20 +148,20 @@ function TaskRow({
           {/* Info rows */}
           <div className="mb-3 divide-y divide-glass-border/40">
             <div className="flex items-center justify-between py-1.5">
-              <span className="text-[11px] text-muted-foreground">Last run</span>
+              <span className="text-[11px] text-muted-foreground">{t("Last run")}</span>
               <span className={cn("text-[11px] font-medium", task.lastRunStatus === "error" ? "text-status-red" : "text-foreground")}>
                 {formatRelative(task.lastRunAt)}
               </span>
             </div>
             <div className="flex items-center justify-between py-1.5">
-              <span className="text-[11px] text-muted-foreground">Next run</span>
+              <span className="text-[11px] text-muted-foreground">{t("Next run")}</span>
               <span className="text-[11px] font-medium text-foreground">
                 {task.nextRunAt ? formatRelative(task.nextRunAt, true) : "—"}
               </span>
             </div>
             {task.lastRunOutput && (
               <div className="py-1.5">
-                <span className="text-[11px] text-muted-foreground">Output</span>
+                <span className="text-[11px] text-muted-foreground">{t("Output")}</span>
                 <div className={cn(
                   "mt-1 rounded-md border border-glass-border/50 bg-background/40 px-2.5 py-2 font-mono text-[11px] break-all",
                   task.lastRunStatus === "error" ? "text-status-red" : "text-foreground/80",
@@ -179,7 +182,7 @@ function TaskRow({
                 task.enabled ? "bg-status-green/10 text-status-green" : "bg-background/55 text-muted-foreground hover:text-foreground",
               )}
             >
-              {task.enabled ? "Enabled" : "Disabled"}
+              {task.enabled ? t("Enabled") : t("Disabled")}
             </button>
             <button
               type="button"
@@ -188,7 +191,7 @@ function TaskRow({
               className="inline-flex items-center gap-1.5 rounded-lg border border-glass-border bg-background/55 px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Play className="size-3" />
-              {isRunning ? "Running…" : "Run now"}
+              {isRunning ? t("Running…") : t("Run now")}
             </button>
             <button
               type="button"
@@ -196,8 +199,7 @@ function TaskRow({
               className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] text-muted-foreground/50 transition-colors hover:bg-status-red/10 hover:text-status-red"
             >
               <Trash2 className="size-3" />
-              Delete
-            </button>
+              {t("Delete")}</button>
           </div>
         </div>
       )}
@@ -214,6 +216,7 @@ function CreateTaskForm({
   onSubmit: (input: CreateScheduledTaskInput) => Promise<void>;
   onCancel: () => void;
 }) {
+  const t = useT();
   const [form, setForm] = useState<TaskFormState>(DEFAULT_FORM);
   const [submitting, setSubmitting] = useState(false);
   const { data: installedApps = [] } = useInstalledApps();
@@ -241,32 +244,32 @@ function CreateTaskForm({
 
   return (
     <form onSubmit={handleSubmit} className={cn(SETTINGS_PANEL_INSET, "flex flex-col gap-4 p-4")}>
-      <div className="text-sm font-semibold text-foreground">New Task</div>
+      <div className="text-sm font-semibold text-foreground">{t("New Task")}</div>
 
-      <Field label="Label">
+      <Field label={t("Label")}>
         <input
           required
           value={form.label}
           onChange={(e) => patch({ label: e.target.value })}
-          placeholder="e.g. Clean Docker images"
+          placeholder={t("e.g. Clean Docker images")}
           className={inputCls}
         />
       </Field>
 
-      <Field label="Type">
+      <Field label={t("Type")}>
         <select
           value={form.taskType}
           onChange={(e) => patch({ taskType: e.target.value as ScheduledTaskType })}
           className={selectCls}
         >
-          {(Object.keys(TASK_TYPE_LABELS) as ScheduledTaskType[]).map((t) => (
-            <option key={t} value={t}>{TASK_TYPE_LABELS[t]}</option>
+          {(Object.keys(TASK_TYPE_LABELS) as ScheduledTaskType[]).map((taskType) => (
+            <option key={taskType} value={taskType}>{t(TASK_TYPE_LABELS[taskType])}</option>
           ))}
         </select>
       </Field>
 
       {form.taskType === "shell" && (
-        <Field label="Command">
+        <Field label={t("Command")}>
           <select
             value={form.shellCommand}
             onChange={(e) => patch({ shellCommand: e.target.value })}
@@ -280,7 +283,7 @@ function CreateTaskForm({
       )}
 
       {form.taskType === "script" && (
-        <Field label="Bash script">
+        <Field label={t("Bash script")}>
           <textarea
             required
             rows={5}
@@ -291,13 +294,12 @@ function CreateTaskForm({
             className="w-full resize-y rounded-lg border border-glass-border bg-background/55 px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground/40 focus:border-primary/40 focus:outline-none"
           />
           <p className="text-[11px] text-muted-foreground/60">
-            Runs via <code className="font-mono">bash -c</code> · 2-minute timeout
-          </p>
+            {t("Runs via")}{" "}<code className="font-mono">{t("bash -c")}</code> {t("· 2-minute timeout")}</p>
         </Field>
       )}
 
       {form.taskType === "restart-app" && (
-        <Field label="App">
+        <Field label={t("App")}>
           <select
             value={form.appId}
             onChange={(e) => {
@@ -306,7 +308,7 @@ function CreateTaskForm({
             }}
             className={selectCls}
           >
-            <option value="">Select app…</option>
+            <option value="">{t("Select app…")}</option>
             {installedApps.map((app) => (
               <option key={app.id} value={app.id}>{app.name}</option>
             ))}
@@ -314,14 +316,14 @@ function CreateTaskForm({
         </Field>
       )}
 
-      <Field label="Schedule">
+      <Field label={t("Schedule")}>
         <select
           value={form.cronPreset}
           onChange={(e) => patch({ cronPreset: e.target.value })}
           className={selectCls}
         >
           {CRON_PRESETS.map((p) => (
-            <option key={p.value} value={p.value}>{p.label}</option>
+            <option key={p.value} value={p.value}>{t(p.label)}</option>
           ))}
         </select>
         {form.cronPreset === "custom" && (
@@ -341,14 +343,13 @@ function CreateTaskForm({
           onClick={onCancel}
           className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
-          Cancel
-        </button>
+          {t("Cancel")}</button>
         <button
           type="submit"
           disabled={submitting}
           className="rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {submitting ? "Creating…" : "Create task"}
+          {submitting ? t("Creating…") : t("Create task")}
         </button>
       </div>
     </form>
@@ -358,6 +359,7 @@ function CreateTaskForm({
 // ── Section ──────────────────────────────────────────────────────────────────
 
 export function ScheduledTasksSection() {
+  const t = useT();
   const { tasks, createTask, updateTask, deleteTask, runNow } = useScheduledTasks();
   const [showForm, setShowForm] = useState(false);
   const [runningId, setRunningId] = useState<string | null>(null);
@@ -374,12 +376,11 @@ export function ScheduledTasksSection() {
 
   return (
     <div className="flex flex-col gap-1">
-      <SectionDivider title="Tasks" />
+      <SectionDivider title={t("Tasks")} />
 
       {tasks.length === 0 && !showForm && (
         <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-6 text-center text-xs text-muted-foreground")}>
-          No scheduled tasks yet.
-        </div>
+          {t("No scheduled tasks yet.")}</div>
       )}
 
       <div className="flex flex-col gap-1.5">
@@ -406,8 +407,7 @@ export function ScheduledTasksSection() {
           className="mt-1 flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs text-muted-foreground/60 transition-colors hover:text-foreground/80"
         >
           <Plus className="size-3.5" />
-          Add task
-        </button>
+          {t("Add task")}</button>
       )}
     </div>
   );

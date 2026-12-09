@@ -6,6 +6,7 @@ import type {
   DesktopLanguageCode,
   DesktopTimeFormat,
 } from "@/lib/desktop/preferences";
+import { t } from "@/lib/i18n";
 
 export type StatusBarClockOptions = {
   locale: DesktopLanguageCode;
@@ -54,8 +55,8 @@ export function formatRelativeTime(isoTimestamp: string, now = new Date()) {
     0,
   );
 
-  if (deltaSeconds < 60) return `${deltaSeconds}s ago`;
-  if (deltaSeconds < 3600) return `${Math.floor(deltaSeconds / 60)} min ago`;
-  if (deltaSeconds < 86_400) return `${Math.floor(deltaSeconds / 3600)}h ago`;
-  return `${Math.floor(deltaSeconds / 86_400)}d ago`;
+  if (deltaSeconds < 60) return t("{n}s ago", { n: deltaSeconds });
+  if (deltaSeconds < 3600) return t("{n} min ago", { n: Math.floor(deltaSeconds / 60) });
+  if (deltaSeconds < 86_400) return t("{n}h ago", { n: Math.floor(deltaSeconds / 3600) });
+  return t("{n}d ago", { n: Math.floor(deltaSeconds / 86_400) });
 }

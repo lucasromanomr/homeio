@@ -10,6 +10,7 @@ import {
 } from "@/modules/files/components/file-manager-presenters";
 import React, { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
+import { getLanguage, useT } from "@/lib/i18n";
 
 const IMAGE_EXTS = new Set(["jpg", "jpeg", "png", "gif", "webp", "bmp"]);
 const VIRTUAL_BATCH = 100;
@@ -52,17 +53,16 @@ export function LoadMoreBanner({
   total: number;
   onLoadMore: () => void;
 }) {
+  const t = useT();
   return (
     <div className="mt-4 flex items-center justify-center gap-3 py-2">
       <span className="text-xs text-muted-foreground">
-        Showing {shown} of {total} results
-      </span>
+        {t("Showing")}{" "}{shown} {t("of")}{" "}{total} {t("results")}</span>
       <button
         onClick={onLoadMore}
         className="rounded-lg bg-background/50 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-background/70"
       >
-        Load more
-      </button>
+        {t("Load more")}</button>
     </div>
   );
 }
@@ -123,6 +123,7 @@ export function FileGrid({
   onToggleSelection: (entry: FileEntry) => void;
   onOpenEntry: (entry: FileEntry) => void;
 }) {
+  const t = useT();
   const [limit, sentinelRef] = useVirtualLimit(entries.length);
   const visible = entries.slice(0, limit);
 
@@ -167,7 +168,7 @@ export function FileGrid({
                   {entry.name}
                 </span>
                 <span className="max-w-full truncate font-mono text-xs text-muted-foreground md:hidden handheld:block">
-                  {showLocation ? entryLocation(entry.path) : [entry.type === "folder" ? "Folder" : entry.size, entry.modified].filter(Boolean).join(" · ")}
+                  {showLocation ? entryLocation(entry.path) : [entry.type === "folder" ? t("Folder") : entry.size, entry.modified].filter(Boolean).join(" · ")}
                 </span>
                 {entry.size && <span className="hidden text-2xs text-muted-foreground/60 md:block handheld:hidden">{entry.size}</span>}
               </div>
@@ -209,18 +210,19 @@ export function FileList({
   onToggleSelection: (entry: FileEntry) => void;
   onOpenEntry: (entry: FileEntry) => void;
 }) {
+  const t = useT();
   const [limit, sentinelRef] = useVirtualLimit(entries.length);
   const visible = entries.slice(0, limit);
 
   return (
     <div className="flex flex-col">
       <div className="hidden items-center gap-3 border-b md:flex border-glass-border/60 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/50">
-        <span className="min-w-0 flex-1">Name</span>
-        {isTrashView && <span className="hidden w-48 text-right lg:block">Original Location</span>}
-        {showLocation && <span className="hidden w-48 text-right lg:block">Location</span>}
-        <span className="hidden w-20 text-right sm:block">Size</span>
+        <span className="min-w-0 flex-1">{t("Name")}</span>
+        {isTrashView && <span className="hidden w-48 text-right lg:block">{t("Original Location")}</span>}
+        {showLocation && <span className="hidden w-48 text-right lg:block">{t("Location")}</span>}
+        <span className="hidden w-20 text-right sm:block">{t("Size")}</span>
         <span className="hidden w-32 text-right md:block">
-          {isTrashView ? "Deleted" : "Modified"}
+          {isTrashView ? t("Deleted") : t("Modified")}
         </span>
       </div>
 
@@ -246,7 +248,7 @@ export function FileList({
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium text-foreground">{entry.name}</span>
               <span className="block max-w-full truncate font-mono text-xs text-muted-foreground md:hidden handheld:block">
-                {showLocation ? entryLocation(entry.path) : [entry.type === "folder" ? "Folder" : entry.size, entry.modified].filter(Boolean).join(" · ")}
+                {showLocation ? entryLocation(entry.path) : [entry.type === "folder" ? t("Folder") : entry.size, entry.modified].filter(Boolean).join(" · ")}
               </span>
             </span>
             {entry.starred && pendingEntryPath !== entry.path && (
@@ -273,12 +275,12 @@ export function FileList({
           )}
 
           <span className="hidden w-20 shrink-0 text-right text-xs text-muted-foreground/60 sm:block">
-            {entry.type === "folder" ? "—" : (entry.size ?? "0 B")}
+            {entry.type === "folder" ? "—" : (entry.size ?? t("0 B"))}
           </span>
           <span className="hidden w-32 shrink-0 text-right text-xs text-muted-foreground/60 md:block">
             {isTrashView
               ? entry.trashDeletedAt
-                ? new Date(entry.trashDeletedAt).toLocaleDateString("en-US", {
+                ? new Date(entry.trashDeletedAt).toLocaleDateString(getLanguage(), {
                     month: "short",
                     day: "numeric",
                     year: "numeric",

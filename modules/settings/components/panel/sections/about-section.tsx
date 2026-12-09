@@ -7,6 +7,7 @@ import { ExternalLink } from "@/components/icons/platform-icons";
 import { queryKeys } from "@/lib/shared/query-keys";
 import { TELEMETRY_STATS_PAGE_URL } from "@/lib/shared/contracts/telemetry";
 import { cn } from "@/lib/utils";
+import { useT, msg } from "@/lib/i18n";
 
 const REPO_URL = "https://github.com/doctor-io/homeio";
 const DISCORD_URL = "https://discord.gg/KFzTbRbex3";
@@ -31,6 +32,7 @@ type AboutSectionProps = {
 };
 
 export function AboutSection({ version }: AboutSectionProps) {
+  const t = useT();
   const stars = useQuery({
     queryKey: queryKeys.githubStars,
     queryFn: () =>
@@ -48,9 +50,9 @@ export function AboutSection({ version }: AboutSectionProps) {
   });
 
   const rows = [
-    { label: "GitHub", value: `${formatCount(stars.data?.stargazers_count)} stars`, href: REPO_URL },
-    { label: "Discord", value: "Join the community", href: DISCORD_URL },
-    { label: "Active servers", value: formatCount(stats.data?.activeNow), href: TELEMETRY_STATS_PAGE_URL },
+    { label: msg("GitHub"), value: t("{count} stars", { count: formatCount(stars.data?.stargazers_count) }), href: REPO_URL },
+    { label: msg("Discord"), value: t("Join the community"), href: DISCORD_URL },
+    { label: msg("Active servers"), value: formatCount(stats.data?.activeNow), href: TELEMETRY_STATS_PAGE_URL },
   ];
 
   return (
@@ -58,19 +60,18 @@ export function AboutSection({ version }: AboutSectionProps) {
       <div className={cn(SETTINGS_PANEL_INSET, "flex items-center gap-3 px-4 py-4")}>
         <img src="/icon.png" alt="" className="size-12 rounded-xl" />
         <div className="flex flex-col">
-          <span className="text-sm font-semibold text-foreground">Homeio</span>
+          <span className="text-sm font-semibold text-foreground">{t("Homeio")}</span>
           <a
             href={`${REPO_URL}/releases/tag/v${version}`}
             target="_blank"
             rel="noopener noreferrer"
             className="font-mono text-xs text-primary hover:underline"
           >
-            v{version} · release notes
-          </a>
+            {t("v")}{version} {t("· release notes")}</a>
         </div>
       </div>
 
-      <SectionDivider title="Community" />
+      <SectionDivider title={t("Community")} />
       <div className={cn(SETTINGS_PANEL_INSET, "divide-y divide-glass-border/50 px-4")}>
         {rows.map((row) => (
           <a
@@ -80,7 +81,7 @@ export function AboutSection({ version }: AboutSectionProps) {
             rel="noopener noreferrer"
             className="group flex items-center justify-between py-2.5"
           >
-            <span className="text-xs text-muted-foreground">{row.label}</span>
+            <span className="text-xs text-muted-foreground">{t(row.label)}</span>
             <span className="flex items-center gap-1.5 text-xs font-medium text-foreground group-hover:text-primary">
               {row.value}
               <ExternalLink className="size-3" />
@@ -89,7 +90,7 @@ export function AboutSection({ version }: AboutSectionProps) {
         ))}
       </div>
 
-      <SectionDivider title="Support Homeio" />
+      <SectionDivider title={t("Support Homeio")} />
       <div className="flex flex-wrap gap-2">
         <a
           href={SPONSOR_URL}
@@ -97,16 +98,14 @@ export function AboutSection({ version }: AboutSectionProps) {
           rel="noopener noreferrer"
           className="rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/25"
         >
-          Sponsor on GitHub
-        </a>
+          {t("Sponsor on GitHub")}</a>
         <a
           href={COFFEE_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="rounded-lg border border-glass-border bg-background/55 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
-          Buy me a coffee
-        </a>
+          {t("Buy me a coffee")}</a>
       </div>
     </div>
   );

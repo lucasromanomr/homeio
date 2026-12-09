@@ -13,6 +13,7 @@ import type {
 import type { SystemSecurityPolicy } from "@/lib/shared/contracts/system";
 import { Lock } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 type SecuritySectionProps = {
   data: SettingsBackend["security"];
@@ -33,12 +34,13 @@ function PreferenceRow({
   description?: string;
   children: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <div className={cn(SETTINGS_PANEL_INSET, "flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:gap-4")}>
       <div className="min-w-0">
-        <div className="text-sm text-foreground">{label}</div>
+        <div className="text-sm text-foreground">{t(label)}</div>
         {description && (
-          <div className="mt-0.5 text-[11px] text-muted-foreground/70">{description}</div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground/70">{t(description)}</div>
         )}
       </div>
       {children}
@@ -52,6 +54,7 @@ export function SecuritySection({
   isDemoMode = false,
   onChange,
 }: SecuritySectionProps) {
+  const t = useT();
   const isDisabled = isDemoMode || data.isLoading || data.isSaving;
 
   if (isDemoMode) {
@@ -62,10 +65,9 @@ export function SecuritySection({
             <Lock className="size-4 text-muted-foreground" />
           </div>
           <div>
-            <p className="text-sm font-medium text-foreground">Security settings are locked</p>
+            <p className="text-sm font-medium text-foreground">{t("Security settings are locked")}</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Firewall and intrusion prevention controls are disabled in demo mode.
-            </p>
+              {t("Firewall and intrusion prevention controls are disabled in demo mode.")}</p>
           </div>
         </div>
       </div>
@@ -79,19 +81,19 @@ export function SecuritySection({
       )}
 
       {/* ── Firewall ── */}
-      <SectionDivider title="Firewall" />
+      <SectionDivider title={t("Firewall")} />
       <div className="flex flex-col gap-1.5">
         <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-1")}>
           <Toggle
-            label="UFW Firewall"
-            description="Uncomplicated Firewall for managing inbound and outbound rules"
+            label={t("UFW Firewall")}
+            description={t("Uncomplicated Firewall for managing inbound and outbound rules")}
             enabled={draft.firewallEnabled}
             onToggle={() => onChange({ firewallEnabled: !draft.firewallEnabled })}
             disabled={isDisabled}
           />
         </div>
 
-        <PreferenceRow label="Default incoming policy" description="Action for unsolicited inbound connections">
+        <PreferenceRow label={t("Default incoming policy")} description={t("Action for unsolicited inbound connections")}>
           <select
             value={draft.firewallIncomingPolicy}
             onChange={(e) => onChange({ firewallIncomingPolicy: e.target.value as SystemSecurityPolicy })}
@@ -104,7 +106,7 @@ export function SecuritySection({
           </select>
         </PreferenceRow>
 
-        <PreferenceRow label="Default outgoing policy" description="Action for unsolicited outbound connections">
+        <PreferenceRow label={t("Default outgoing policy")} description={t("Action for unsolicited outbound connections")}>
           <select
             value={draft.firewallOutgoingPolicy}
             onChange={(e) => onChange({ firewallOutgoingPolicy: e.target.value as SystemSecurityPolicy })}
@@ -119,19 +121,19 @@ export function SecuritySection({
       </div>
 
       {/* ── Intrusion Prevention ── */}
-      <SectionDivider title="Intrusion Prevention" />
+      <SectionDivider title={t("Intrusion Prevention")} />
       <div className="flex flex-col gap-1.5">
         <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-1")}>
           <Toggle
-            label="Fail2Ban"
-            description="Automatically ban IPs with repeated failed login attempts"
+            label={t("Fail2Ban")}
+            description={t("Automatically ban IPs with repeated failed login attempts")}
             enabled={draft.fail2banEnabled}
             onToggle={() => onChange({ fail2banEnabled: !draft.fail2banEnabled })}
             disabled={isDisabled}
           />
         </div>
 
-        <PreferenceRow label="Max retries" description="Failed attempts before banning an IP">
+        <PreferenceRow label={t("Max retries")} description={t("Failed attempts before banning an IP")}>
           <input
             value={draft.fail2banMaxRetries}
             onChange={(e) => onChange({ fail2banMaxRetries: e.target.value })}
@@ -142,7 +144,7 @@ export function SecuritySection({
           />
         </PreferenceRow>
 
-        <PreferenceRow label="Ban duration" description="Seconds to keep the IP blocked (3600 = 1 hr)">
+        <PreferenceRow label={t("Ban duration")} description={t("Seconds to keep the IP blocked (3600 = 1 hr)")}>
           <input
             value={draft.fail2banBanDurationSeconds}
             onChange={(e) => onChange({ fail2banBanDurationSeconds: e.target.value })}

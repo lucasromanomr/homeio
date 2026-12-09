@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { Switch } from "@/components/ui/switch";
+import { useT } from "@/lib/i18n";
 
 type UninstallAppDialogProps = {
   open: boolean;
@@ -20,6 +21,7 @@ export function UninstallAppDialog({
   onOpenChange,
   onConfirm,
 }: UninstallAppDialogProps) {
+  const t = useT();
   const [deleteData, setDeleteData] = useState(false);
   const switchId = useId();
 
@@ -36,7 +38,7 @@ export function UninstallAppDialog({
         {/* Main row */}
         <div className="flex items-center gap-4 px-4 py-3">
           <p className="min-w-0 flex-1 truncate text-sm text-foreground/80">
-            Uninstall{" "}
+            {t("Uninstall")}{" "}
             <span className="font-medium text-foreground">{appName ?? "app"}</span>?
           </p>
 
@@ -49,11 +51,10 @@ export function UninstallAppDialog({
               checked={deleteData}
               onCheckedChange={setDeleteData}
               disabled={isSubmitting}
-              aria-label="Delete app data"
+              aria-label={t("Delete app data")}
               className="data-[state=unchecked]:border-white/20"
             />
-            Delete data
-          </label>
+            {t("Delete data")}</label>
 
           <div className="flex shrink-0 items-center gap-2">
             <button
@@ -62,15 +63,14 @@ export function UninstallAppDialog({
               disabled={isSubmitting}
               className="h-8 rounded-[var(--system-radius-control)] border border-glass-border/60 bg-white/5 px-3 text-xs font-medium text-foreground/70 transition-colors hover:bg-white/8 hover:text-foreground disabled:opacity-50"
             >
-              Cancel
-            </button>
+              {t("Cancel")}</button>
             <button
               type="button"
               onClick={() => void onConfirm({ deleteData })}
               disabled={isSubmitting || !appName}
               className="h-8 rounded-[var(--system-radius-control)] border border-status-red/20 bg-status-red/12 px-3 text-xs font-medium text-status-red transition-colors hover:bg-status-red/20 disabled:opacity-50"
             >
-              {isSubmitting ? "Uninstalling…" : "Uninstall"}
+              {isSubmitting ? t("Uninstalling…") : t("Uninstall")}
             </button>
           </div>
         </div>

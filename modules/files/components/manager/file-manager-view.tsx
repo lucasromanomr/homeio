@@ -12,6 +12,7 @@ import { useCallback, useState, type MouseEvent, type RefObject, type SetStateAc
 import type { FileEntry } from "@/modules/files/components/file-manager-presenters";
 import type { FileInfoResponse, FileReadResponse } from "@/lib/shared/contracts/files";
 import type { ClipboardState, CreateEntryDialogState, FileManagerAction, OpenFileState, PasteConflictState, RenameDialogState, ViewMode } from "@/modules/files/components/manager/file-manager-state";
+import { useT } from "@/lib/i18n";
 
 type FileManagerViewProps = {
   keyboardEnabled: boolean;
@@ -202,6 +203,7 @@ export function FileManagerView({
   unzipPending,
   viewMode,
 }: FileManagerViewProps) {
+  const t = useT();
   const [showLocations, setShowLocations] = useState(false);
   const [selectingFiles, setSelectingFiles] = useState(false);
   const goUp = useCallback(() => dispatch({ type: "NAVIGATE_UP" }), [dispatch]);
@@ -217,11 +219,11 @@ export function FileManagerView({
       }}
     >
       <div className="flex shrink-0 items-center gap-1 px-[var(--mobile-gutter)] pt-1 md:hidden handheld:flex">
-        <button type="button" onClick={() => setShowLocations((shown) => !shown)} aria-expanded={showLocations} aria-controls="file-locations" className="min-h-[var(--mobile-touch-target)] rounded-lg px-2.5 text-sm font-medium text-[var(--mobile-accent-text)] focus-visible:outline-2 focus-visible:outline-primary active:bg-primary/15">{showLocations ? "Close locations" : "Locations"}</button>
-        {!activeDriveConnection && !isTrashView && !isStarredView && <button type="button" onClick={onPositionBackgroundContextMenu} className="min-h-[var(--mobile-touch-target)] rounded-lg px-2.5 text-sm font-medium text-[var(--mobile-accent-text)] focus-visible:outline-2 focus-visible:outline-primary active:bg-primary/15">New / Paste</button>}
+        <button type="button" onClick={() => setShowLocations((shown) => !shown)} aria-expanded={showLocations} aria-controls="file-locations" className="min-h-[var(--mobile-touch-target)] rounded-lg px-2.5 text-sm font-medium text-[var(--mobile-accent-text)] focus-visible:outline-2 focus-visible:outline-primary active:bg-primary/15">{showLocations ? t("Close locations") : t("Locations")}</button>
+        {!activeDriveConnection && !isTrashView && !isStarredView && <button type="button" onClick={onPositionBackgroundContextMenu} className="min-h-[var(--mobile-touch-target)] rounded-lg px-2.5 text-sm font-medium text-[var(--mobile-accent-text)] focus-visible:outline-2 focus-visible:outline-primary active:bg-primary/15">{t("New / Paste")}</button>}
         {!activeDriveConnection && !showLocations && (sortedEntries.length > 0 || selectingFiles) && (
-          <button type="button" aria-label={selectingFiles ? "Done selecting" : "Select"} aria-pressed={selectingFiles} onClick={() => setSelectingFiles((value) => !value)} className="ml-auto min-h-[var(--mobile-touch-target)] min-w-[var(--mobile-touch-target)] shrink-0 rounded-lg px-2 text-sm font-medium text-[var(--mobile-accent-text)] active:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary">
-            {selectingFiles ? "Done" : "Select"}
+          <button type="button" aria-label={selectingFiles ? t("Done selecting") : t("Select")} aria-pressed={selectingFiles} onClick={() => setSelectingFiles((value) => !value)} className="ml-auto min-h-[var(--mobile-touch-target)] min-w-[var(--mobile-touch-target)] shrink-0 rounded-lg px-2 text-sm font-medium text-[var(--mobile-accent-text)] active:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary">
+            {selectingFiles ? t("Done") : t("Select")}
           </button>
         )}
       </div>

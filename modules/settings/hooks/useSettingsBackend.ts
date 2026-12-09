@@ -64,9 +64,12 @@ import { useNetworkStatus } from "@/modules/system/hooks/useNetworkStatus";
 import { useNetworkShares } from "@/modules/files/hooks/useNetworkShares";
 import { useSystemMetrics } from "@/modules/system/hooks/useSystemMetrics";
 import { useWifiNetworks } from "@/modules/system/hooks/useWifiNetworks";
+import { useT } from "@/lib/i18n";
 
 export function useSettingsBackend() {
   const queryClient = useQueryClient();
+  // Some labels below are translated here, so they must follow the UI language.
+  const t = useT();
   const { isUpdateRecoveryActive, setIsUpdateRecoveryActive } = useUpdateRecoveryState();
 
   const currentUserQuery = useCurrentUser();
@@ -304,7 +307,7 @@ export function useSettingsBackend() {
       isDemoMode: currentUserQuery.data?.isDemoMode ?? false,
       cpuSummary:
         metrics?.cpu.normalizedPercent !== undefined
-          ? `${metrics.cpu.normalizedPercent.toFixed(0)}% load`
+          ? t("{percent}% load", { percent: metrics.cpu.normalizedPercent.toFixed(0) })
           : "--",
       memorySummary:
         memory && memory.totalBytes > 0
@@ -330,6 +333,7 @@ export function useSettingsBackend() {
               : null,
     };
   }, [
+    t,
     currentUserQuery.data?.username,
     currentUserQuery.data?.twoFactor,
     currentUserQuery.data?.isDemoMode,
@@ -397,7 +401,7 @@ export function useSettingsBackend() {
       warning: dockerStatsSnapshot.error
         ? "Docker stats unavailable."
         : dockerInfoQuery.error
-          ? "Docker engine info unavailable."
+          ? t("Docker engine info unavailable.")
           : null,
       pruneImages: {
         isPending: pruneImagesMutation.isPending,
@@ -415,6 +419,7 @@ export function useSettingsBackend() {
       },
     };
   }, [
+    t,
     dockerInfoQuery.data,
     dockerInfoQuery.error,
     dockerInfoQuery.isLoading,
@@ -533,7 +538,7 @@ export function useSettingsBackend() {
         isUpdateRecoveryActive
           ? null
           : systemUpdatesQuery.error
-            ? "Homeio update status unavailable."
+            ? t("Homeio update status unavailable.")
             : null,
       isChecking: checkUpdatesMutation.isPending,
       isApplying: applySystemUpdateMutation.isPending,
@@ -548,6 +553,7 @@ export function useSettingsBackend() {
       isRecoveryActive: isUpdateRecoveryActive,
     };
   }, [
+    t,
     applySystemUpdateMutation.error,
     applySystemUpdateMutation.isPending,
     checkUpdatesMutation.error,

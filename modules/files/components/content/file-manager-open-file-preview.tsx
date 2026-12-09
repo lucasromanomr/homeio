@@ -9,6 +9,7 @@ import { MonacoEditorPane } from "@/modules/files/components/content/file-manage
 import type { FileEntry } from "@/modules/files/components/file-manager-presenters";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { SetStateAction } from "react";
+import { useT } from "@/lib/i18n";
 
 export type PreviewBodyProps = {
   fileContentErrorMessage: string;
@@ -37,13 +38,13 @@ export function PreviewBody({
   openFileLanguage,
   openFileViewer,
 }: PreviewBodyProps) {
+  const t = useT();
   const isViewerLoading = fileContentIsLoading || (!fileContentIsError && openFileViewer === null);
 
   if (isViewerLoading) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-        Loading file...
-      </div>
+        {t("Loading file...")}</div>
     );
   }
 
@@ -111,22 +112,21 @@ export function PreviewBody({
   if (openFileViewer?.mode === "too_large") {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1 p-6 text-center">
-        <p className="text-sm text-muted-foreground">This file is too large to open in the editor.</p>
+        <p className="text-sm text-muted-foreground">{t("This file is too large to open in the editor.")}</p>
         <p className="text-xs text-muted-foreground/60">
-          {formatBytesCompact(openFileViewer.sizeBytes)} — editor limit is 2 MB
-        </p>
+          {formatBytesCompact(openFileViewer.sizeBytes)} {t("— editor limit is 2 MB")}</p>
       </div>
     );
   }
 
   return (
     <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
-      This file type is not supported for in-app preview.
-    </div>
+      {t("This file type is not supported for in-app preview.")}</div>
   );
 }
 
 function AudioPlayer({ src, fileName }: { src: string; fileName: string }) {
+  const t = useT();
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -192,8 +192,7 @@ function AudioPlayer({ src, fileName }: { src: string; fileName: string }) {
           <div className="min-w-0 space-y-5 sm:space-y-6">
             <div className="space-y-2 text-center sm:text-left">
               <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-muted-foreground/80">
-                Audio Preview
-              </p>
+                {t("Audio Preview")}</p>
               <h3 className="truncate text-xl font-semibold text-foreground sm:text-2xl" title={fileName}>
                 {fileName}
               </h3>
@@ -201,12 +200,12 @@ function AudioPlayer({ src, fileName }: { src: string; fileName: string }) {
                 <span className="rounded-full border border-glass-border bg-background/60 px-2 py-0.5">
                   {formatTime(duration)}
                 </span>
-                <span>{audioError ? "Unavailable" : isPlaying ? "Now playing" : "Ready to play"}</span>
+                <span>{audioError ? t("Unavailable") : isPlaying ? t("Now playing") : t("Ready to play")}</span>
               </div>
             </div>
 
             {audioError ? (
-              <p className="text-sm text-status-red">Failed to load audio file.</p>
+              <p className="text-sm text-status-red">{t("Failed to load audio file.")}</p>
             ) : null}
 
             <div className="space-y-3">
@@ -216,7 +215,7 @@ function AudioPlayer({ src, fileName }: { src: string; fileName: string }) {
               </div>
               <div className="rounded-2xl border border-glass-border/70 bg-background/58 px-4 py-4 shadow-sm">
                 <Slider
-                  aria-label="Audio progress"
+                  aria-label={t("Audio progress")}
                   min={0}
                   max={duration || 1}
                   step={0.1}
@@ -235,7 +234,7 @@ function AudioPlayer({ src, fileName }: { src: string; fileName: string }) {
               <button
                 onClick={togglePlay}
                 className="inline-flex size-14 shrink-0 items-center justify-center self-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:scale-[1.03] hover:brightness-110 active:scale-95 sm:self-auto"
-                aria-label={isPlaying ? "Pause" : "Play"}
+                aria-label={isPlaying ? t("Pause") : t("Play")}
               >
                 {isPlaying ? <Pause className="size-5" /> : <Play className="ml-0.5 size-5" />}
               </button>
@@ -246,7 +245,7 @@ function AudioPlayer({ src, fileName }: { src: string; fileName: string }) {
                     <button
                       type="button"
                       className="inline-flex h-11 items-center gap-2 rounded-2xl border border-glass-border/70 bg-background/58 px-4 text-xs font-medium text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground"
-                      aria-label="Open volume control"
+                      aria-label={t("Open volume control")}
                     >
                       <MonitorSpeaker className="size-4 shrink-0" />
                       <span className="tabular-nums">{Math.round(volume * 100)}%</span>
@@ -262,7 +261,7 @@ function AudioPlayer({ src, fileName }: { src: string; fileName: string }) {
                         {Math.round(volume * 100)}%
                       </span>
                       <Slider
-                        aria-label="Audio volume"
+                        aria-label={t("Audio volume")}
                         orientation="vertical"
                         min={0}
                         max={1}

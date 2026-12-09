@@ -20,6 +20,7 @@ import {
 import { Check } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
 import { AUTO_ACCENT_VALUE } from "@/lib/desktop/appearance";
+import { useT, msg } from "@/lib/i18n";
 
 type AppearanceSectionProps = {
   appearance: AppearanceSettings;
@@ -40,6 +41,7 @@ function SegmentedControl<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  const t = useT();
   return (
     <div className="inline-flex rounded-lg border border-glass-border bg-background/40 p-0.5 handheld:flex handheld:w-full">
       {options.map((opt) => (
@@ -54,7 +56,7 @@ function SegmentedControl<T extends string>({
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          {opt.label}
+          {t(opt.label)}
         </button>
       ))}
     </div>
@@ -70,9 +72,10 @@ function ControlRow({
   label: string;
   children: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <div className={cn(SETTINGS_PANEL_INSET, "flex items-center justify-between gap-4 px-4 py-3 handheld:flex-col handheld:items-stretch handheld:gap-2")}>
-      <span className="text-sm text-foreground">{label}</span>
+      <span className="text-sm text-foreground">{t(label)}</span>
       {children}
     </div>
   );
@@ -139,19 +142,20 @@ export function AppearanceSection({
   onAppearanceChange,
   wallpaperAccentColor,
 }: AppearanceSectionProps) {
+  const t = useT();
   const radiusPresets: RadiusPreset[] = RADIUS_PRESETS;
 
   const themeOptions: { name: string; value: AppearanceSettings["theme"] }[] = [
-    { name: "Dark", value: "dark" },
-    { name: "Light", value: "light" },
-    { name: "System", value: "system" },
+    { name: msg("Dark"), value: "dark" },
+    { name: msg("Light"), value: "light" },
+    { name: msg("System"), value: "system" },
   ];
 
   return (
     <div className="flex flex-col gap-1">
 
       {/* ── Theme ── */}
-      <SectionDivider title="Theme" />
+      <SectionDivider title={t("Theme")} />
       <div
         data-testid="theme-scroller"
         className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-glass-border"
@@ -162,7 +166,7 @@ export function AppearanceSection({
             <button
               key={theme.value}
               type="button"
-              title={theme.name}
+              title={t(theme.name)}
               aria-pressed={active}
               onClick={() => onAppearanceChange({ theme: theme.value })}
               className={cn(
@@ -180,7 +184,7 @@ export function AppearanceSection({
               ) : <ThemePreview theme={theme.value} />}
               <div className="flex items-center justify-between gap-2 px-0.5">
                 <span className={cn("text-xs font-medium", active ? "text-primary" : "text-muted-foreground")}>
-                  {theme.name}
+                  {t(theme.name)}
                 </span>
                 {active && (
                   <span className="inline-flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -194,7 +198,7 @@ export function AppearanceSection({
       </div>
 
       {/* ── Accent Color ── */}
-      <SectionDivider title="Accent Color" />
+      <SectionDivider title={t("Accent Color")} />
       <div className={cn(SETTINGS_PANEL_INSET, "p-3")}>
         <div
           data-testid="accent-scroller"
@@ -207,8 +211,8 @@ export function AppearanceSection({
             return (
               <button
                 type="button"
-                title="Auto (from wallpaper)"
-                aria-label="Auto (from wallpaper)"
+                title={t("Auto (from wallpaper)")}
+                aria-label={t("Auto (from wallpaper)")}
                 aria-pressed={active}
                 onClick={() => onAppearanceChange({ accentColor: AUTO_ACCENT_VALUE })}
                 className={cn(
@@ -230,8 +234,8 @@ export function AppearanceSection({
               <button
                 key={color.name}
                 type="button"
-                title={color.name}
-                aria-label={color.name}
+                title={t(color.name)}
+                aria-label={t(color.name)}
                 aria-pressed={active}
                 onClick={() => onAppearanceChange({ accentColor: color.value })}
                 className={cn(
@@ -249,13 +253,13 @@ export function AppearanceSection({
         </div>
         <p className="mt-2.5 text-[11px] text-muted-foreground/60">
           {appearance.accentColor === AUTO_ACCENT_VALUE
-            ? "Auto — from wallpaper"
-            : (accentOptions.find((c) => c.value === appearance.accentColor)?.name ?? "Custom")}
+            ? t("Auto — from wallpaper")
+            : (accentOptions.find((c) => c.value === appearance.accentColor)?.name ? t(accentOptions.find((c) => c.value === appearance.accentColor)?.name) : t("Custom"))}
         </p>
       </div>
 
       {/* ── Wallpaper ── */}
-      <SectionDivider title="Wallpaper" />
+      <SectionDivider title={t("Wallpaper")} />
       <div
         data-testid="wallpaper-scroller"
         className="-mx-1 flex gap-2 overflow-x-auto px-1 py-2 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-glass-border"
@@ -266,8 +270,8 @@ export function AppearanceSection({
             <button
               key={wallpaper.id}
               type="button"
-              title={wallpaper.name}
-              aria-label={wallpaper.name}
+              title={wallpaper.name.startsWith("Wallpaper ") ? t("Wallpaper {n}", { n: wallpaper.name.slice(10) }) : t(wallpaper.name)}
+              aria-label={wallpaper.name.startsWith("Wallpaper ") ? t("Wallpaper {n}", { n: wallpaper.name.slice(10) }) : t(wallpaper.name)}
               aria-pressed={active}
               // The desktop waits for the image before it fades, so warming it
               // on hover turns the click from "nothing happened" into instant.
@@ -294,7 +298,7 @@ export function AppearanceSection({
       </div>
 
       {/* ── Shape ── */}
-      <SectionDivider title="Shape" />
+      <SectionDivider title={t("Shape")} />
       <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-3")}>
         <div className="flex items-center gap-3">
           {/* Live preview */}
@@ -306,7 +310,7 @@ export function AppearanceSection({
           <div className="flex flex-1 items-center gap-2">
             <div className="flex min-w-0 flex-1 items-center handheld:min-h-11">
               <Slider
-                aria-label="Corner radius"
+                aria-label={t("Corner radius")}
                 className="handheld:min-h-11"
                 min={APPEARANCE_RADIUS_MIN}
                 max={APPEARANCE_RADIUS_MAX}
@@ -320,8 +324,7 @@ export function AppearanceSection({
               />
             </div>
             <span className={cn(SETTINGS_BADGE_SURFACE, "inline-flex w-10 items-center justify-center px-2 py-1 text-xs font-medium text-primary")}>
-              {appearance.radius}px
-            </span>
+              {appearance.radius}{t("px")}</span>
           </div>
         </div>
         {/* Preset swatches */}
@@ -330,9 +333,9 @@ export function AppearanceSection({
             const active = appearance.radius === preset.value;
             return (
               <button
-                key={preset.name}
+                key={t(preset.name)}
                 type="button"
-                aria-label={`Set ${preset.name} radius`}
+                aria-label={t("Set {name} radius", { name: t(preset.name) })}
                 onClick={() => onAppearanceChange({ radius: preset.value })}
                 className={cn(
                   "flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 transition-all cursor-pointer handheld:min-h-11 handheld:gap-1 handheld:px-1",
@@ -346,7 +349,7 @@ export function AppearanceSection({
                   style={{ borderRadius: preset.value }}
                 />
                 <span className={cn("text-[11px] font-medium", active ? "text-primary" : "text-muted-foreground")}>
-                  {preset.name}
+                  {t(preset.name)}
                 </span>
               </button>
             );
@@ -355,11 +358,10 @@ export function AppearanceSection({
       </div>
 
       {/* ── Liquid Glass ── */}
-      <SectionDivider title="Liquid Glass" />
+      <SectionDivider title={t("Liquid Glass")} />
       <div className={cn(SETTINGS_PANEL_INSET, "p-4")}>
         <p className="mb-3 text-xs text-muted-foreground">
-          Choose the look of glass surfaces across the interface.
-        </p>
+          {t("Choose the look of glass surfaces across the interface.")}</p>
         <div className="grid grid-cols-2 gap-2.5">
           {(["clear", "tinted"] as const).map((style) => {
             const active = appearance.glassStyle === style;
@@ -403,7 +405,7 @@ export function AppearanceSection({
                 </div>
                 <div className="flex items-center justify-between gap-2 px-0.5">
                   <span className={cn("text-xs font-medium", active ? "text-primary" : "text-muted-foreground")}>
-                    {style === "clear" ? "Clear" : "Tinted"}
+                    {style === "clear" ? t("Clear") : t("Tinted")}
                   </span>
                   {active && (
                     <span className="inline-flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -418,40 +420,40 @@ export function AppearanceSection({
       </div>
 
       {/* ── Display ── */}
-      <SectionDivider title="Display" />
+      <SectionDivider title={t("Display")} />
       <div className="flex flex-col gap-1.5">
-        <ControlRow label="Icon size">
+        <ControlRow label={t("Icon size")}>
           <SegmentedControl
             value={appearance.iconSize}
             options={[
-              { label: "Small", value: "small" as const },
-              { label: "Medium", value: "medium" as const },
-              { label: "Large", value: "large" as const },
+              { label: msg("Small"), value: "small" as const },
+              { label: msg("Medium"), value: "medium" as const },
+              { label: msg("Large"), value: "large" as const },
             ]}
             onChange={(v) => onAppearanceChange({ iconSize: v })}
           />
         </ControlRow>
 
-        <ControlRow label="Font size">
+        <ControlRow label={t("Font size")}>
           <SegmentedControl
             value={appearance.fontSize}
             options={[
-              { label: "Compact", value: "compact" as const },
-              { label: "Default", value: "default" as const },
-              { label: "Large", value: "large" as const },
-              { label: "XL", value: "extra-large" as const },
+              { label: msg("Compact"), value: "compact" as const },
+              { label: msg("Default"), value: "default" as const },
+              { label: msg("Large"), value: "large" as const },
+              { label: msg("XL"), value: "extra-large" as const },
             ]}
             onChange={(v) => onAppearanceChange({ fontSize: v })}
           />
         </ControlRow>
 
-        <ControlRow label="Dock position">
+        <ControlRow label={t("Dock position")}>
           <SegmentedControl
             value={appearance.dockPosition}
             options={[
-              { label: "Bottom", value: "bottom" as const },
-              { label: "Left", value: "left" as const },
-              { label: "Right", value: "right" as const },
+              { label: msg("Bottom"), value: "bottom" as const },
+              { label: msg("Left"), value: "left" as const },
+              { label: msg("Right"), value: "right" as const },
             ]}
             onChange={(v) => onAppearanceChange({ dockPosition: v })}
           />
@@ -459,8 +461,8 @@ export function AppearanceSection({
 
         <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-1")}>
           <Toggle
-            label="Animations"
-            description="Enable smooth transitions and hover effects"
+            label={t("Animations")}
+            description={t("Enable smooth transitions and hover effects")}
             enabled={appearance.animationsEnabled}
             onToggle={() => onAppearanceChange({ animationsEnabled: !appearance.animationsEnabled })}
           />

@@ -27,6 +27,7 @@ import {
 import { Download, Upload } from "@/components/icons/platform-icons";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 type BackupSectionProps = {
   data: SettingsBackend["backup"];
@@ -48,12 +49,13 @@ function PreferenceRow({
   description?: string;
   children: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <div className={cn(SETTINGS_PANEL_INSET, "flex items-center justify-between gap-4 px-4 py-3")}>
       <div className="min-w-0">
-        <div className="text-sm text-foreground">{label}</div>
+        <div className="text-sm text-foreground">{t(label)}</div>
         {description && (
-          <div className="mt-0.5 text-[11px] text-muted-foreground/70">{description}</div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground/70">{t(description)}</div>
         )}
       </div>
       {children}
@@ -69,6 +71,7 @@ export function BackupSection({
   onRunBackupNow,
   onRestoreBackup,
 }: BackupSectionProps) {
+  const t = useT();
   const [restoreBackupId, setRestoreBackupId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -87,12 +90,12 @@ export function BackupSection({
       {data.restore.error && <InfoBanner text={data.restore.error} variant="warning" />}
 
       {/* ── Schedule ── */}
-      <SectionDivider title="Schedule" />
+      <SectionDivider title={t("Schedule")} />
       <div className="flex flex-col gap-1.5">
         <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-1")}>
           <Toggle
-            label="Automatic backups"
-            description="Run full local backups of Homeio-managed data on the schedule below."
+            label={t("Automatic backups")}
+            description={t("Run full local backups of Homeio-managed data on the schedule below.")}
             enabled={settingsDraft.enabled}
             onToggle={() => onSettingsChange({ enabled: !settingsDraft.enabled })}
             disabled={capabilities.schedule.disabled}
@@ -100,19 +103,19 @@ export function BackupSection({
           />
         </div>
 
-        <PreferenceRow label="Frequency">
+        <PreferenceRow label={t("Frequency")}>
           <select
             value={settingsDraft.frequency}
             onChange={(e) => onSettingsChange({ frequency: e.target.value as "daily" | "weekly" })}
             className={cn(selectCls, "w-36")}
           >
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
+            <option value="daily">{t("Daily")}</option>
+            <option value="weekly">{t("Weekly")}</option>
           </select>
         </PreferenceRow>
 
         {settingsDraft.frequency === "weekly" && (
-          <PreferenceRow label="Day of week">
+          <PreferenceRow label={t("Day of week")}>
             <select
               value={settingsDraft.dayOfWeek}
               onChange={(e) => onSettingsChange({ dayOfWeek: e.target.value as BackupSettingsDraft["dayOfWeek"] })}
@@ -125,7 +128,7 @@ export function BackupSection({
           </PreferenceRow>
         )}
 
-        <PreferenceRow label="Time" description="24-hour format">
+        <PreferenceRow label={t("Time")} description={t("24-hour format")}>
           <select
             value={settingsDraft.time}
             onChange={(e) => onSettingsChange({ time: e.target.value })}
@@ -137,7 +140,7 @@ export function BackupSection({
           </select>
         </PreferenceRow>
 
-        <PreferenceRow label="Retention" description="Backups to keep in /DATA/Backups/homeio">
+        <PreferenceRow label={t("Retention")} description={t("Backups to keep in /DATA/Backups/homeio")}>
           <input
             value={settingsDraft.retentionCount}
             onChange={(e) => onSettingsChange({ retentionCount: e.target.value })}
@@ -147,18 +150,18 @@ export function BackupSection({
           />
         </PreferenceRow>
 
-        <PreferenceRow label="Local path" description="Backups are stored locally only">
+        <PreferenceRow label={t("Local path")} description={t("Backups are stored locally only")}>
           <span className="font-mono text-xs text-muted-foreground">{data.backupRoot}</span>
         </PreferenceRow>
       </div>
 
       {/* ── Actions ── */}
-      <SectionDivider title="Backup & Restore" />
+      <SectionDivider title={t("Backup & Restore")} />
       <div className="flex flex-col gap-1.5">
         <div className={cn(SETTINGS_PANEL_INSET, "flex items-center justify-between gap-4 px-4 py-3")}>
           <div className="min-w-0">
-            <div className="text-sm text-foreground">Run backup now</div>
-            <div className="mt-0.5 text-[11px] text-muted-foreground/70">Creates a full archive immediately</div>
+            <div className="text-sm text-foreground">{t("Run backup now")}</div>
+            <div className="mt-0.5 text-[11px] text-muted-foreground/70">{t("Creates a full archive immediately")}</div>
           </div>
           <button
             onClick={() => void onRunBackupNow()}
@@ -167,17 +170,17 @@ export function BackupSection({
             className="inline-flex items-center gap-1.5 rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Upload className="size-3" />
-            {data.runNow.isPending ? "Running…" : "Run now"}
+            {data.runNow.isPending ? t("Running…") : t("Run now")}
           </button>
         </div>
 
         <div className={cn(SETTINGS_PANEL_INSET, "flex items-center justify-between gap-4 px-4 py-3")}>
           <div className="min-w-0">
-            <div className="text-sm text-foreground">Restore from backup</div>
+            <div className="text-sm text-foreground">{t("Restore from backup")}</div>
             <div className="mt-0.5 text-[11px] text-muted-foreground/70">
               {selectedBackup
                 ? `Selected: ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(selectedBackup.createdAt))}`
-                : "No backup selected"}
+                : t("No backup selected")}
             </div>
           </div>
           <AlertDialog>
@@ -188,20 +191,20 @@ export function BackupSection({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-glass-border bg-background/55 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Download className="size-3" />
-                {data.restore.isPending ? "Restoring…" : "Restore"}
+                {data.restore.isPending ? t("Restoring…") : t("Restore")}
               </button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Restore full system backup?</AlertDialogTitle>
+                <AlertDialogTitle>{t("Restore full system backup?")}</AlertDialogTitle>
                 <AlertDialogDescription>
                   {selectedBackup
                     ? `This will fully replace the current database and /DATA contents with ${selectedBackup.id}, then reboot the server.`
-                    : "Select a backup first."}
+                    : t("Select a backup first.")}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={(e) => {
                     e.preventDefault();
@@ -210,7 +213,7 @@ export function BackupSection({
                   }}
                   disabled={!selectedBackup || data.restore.isPending}
                 >
-                  {data.restore.isPending ? "Restoring…" : "Restore Backup"}
+                  {data.restore.isPending ? t("Restoring…") : t("Restore Backup")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -219,11 +222,10 @@ export function BackupSection({
       </div>
 
       {/* ── Recent Backups ── */}
-      <SectionDivider title="Recent Backups" />
+      <SectionDivider title={t("Recent Backups")} />
       {data.backups.length === 0 ? (
         <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-3 text-xs text-muted-foreground")}>
-          No completed backups yet.
-        </div>
+          {t("No completed backups yet.")}</div>
       ) : (
         <div className={cn(SETTINGS_PANEL_INSET, "divide-y divide-glass-border/50 overflow-hidden")}>
           {data.backups.map((backup) => {
@@ -251,7 +253,7 @@ export function BackupSection({
                   </div>
                 </div>
                 {isSelected && (
-                  <span className="text-[11px] font-medium text-primary">Selected</span>
+                  <span className="text-[11px] font-medium text-primary">{t("Selected")}</span>
                 )}
               </button>
             );
