@@ -72,7 +72,7 @@ export function WifiPopover({ metrics, networkStatus, isDemoMode = false, onClos
       setPendingSsid(network.ssid);
       const password =
         network.security && network.security.length > 0
-          ? window.prompt(`Password for ${network.ssid}`) ?? ""
+          ? window.prompt(t("Password for {name}", { name: network.ssid })) ?? ""
           : undefined;
 
       if (network.security && (!password || password.trim().length === 0)) {

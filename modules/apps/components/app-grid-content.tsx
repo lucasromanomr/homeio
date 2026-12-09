@@ -150,7 +150,7 @@ export function AppGridContent({
                 }`}
                 aria-label={t("Open {name}", { name: app.name })}
                 data-app-status={app.status}
-                title={t(visualState.title)}
+                title={visualState.title}
               >
                 <div className="relative">
                   <div

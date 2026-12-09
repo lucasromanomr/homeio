@@ -58,7 +58,6 @@ function formatTimestamp(ts?: string) {
 }
 
 function HomeioLogRow({ entry }: { entry: RawLogEntry }) {
-  const t = useT();
   const [expanded, setExpanded] = useState(false);
   const ts = formatTimestamp(entry.timestamp);
   const hasDetail = Boolean(entry.error || entry.message);
@@ -83,8 +82,8 @@ function HomeioLogRow({ entry }: { entry: RawLogEntry }) {
       </div>
       {expanded && hasDetail && (
         <div className={cn("ml-18 mt-1.5 rounded-lg p-2", SETTINGS_PANEL_INSET)}>
-          {entry.message && <p className="break-all font-mono text-2xs text-foreground/80">{t(entry.message)}</p>}
-          {entry.error && <p className="mt-0.5 break-all font-mono text-2xs text-status-red">{t(entry.error.message)}</p>}
+          {entry.message && <p className="break-all font-mono text-2xs text-foreground/80">{entry.message}</p>}
+          {entry.error && <p className="mt-0.5 break-all font-mono text-2xs text-status-red">{entry.error.message}</p>}
         </div>
       )}
     </div>

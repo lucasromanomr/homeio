@@ -29,7 +29,7 @@ import { useSharedStoreActions } from "@/modules/apps/hooks/StoreActionsContext"
 import { useStoreApp } from "@/modules/apps/hooks/useStoreApp";
 import { Loader2 } from "@/components/icons/platform-icons";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useT } from "@/lib/i18n";
+import { useT, type Translate } from "@/lib/i18n";
 
 export type AppConfiguratorContext =
   | "installed_edit"
@@ -90,10 +90,12 @@ function defaultViewForContext(
 function titleForContext(
   context: AppConfiguratorContext,
   currentTitle: string,
+  t: Translate,
 ) {
-  if (context === "installed_edit") return `${currentTitle || "App"} Settings`;
-  if (context === "catalog_install") return `Install ${currentTitle || "App"}`;
-  return "Install Custom App";
+  const name = currentTitle || t("App");
+  if (context === "installed_edit") return t("{name} Settings", { name });
+  if (context === "catalog_install") return t("Install {name}", { name });
+  return t("Install Custom App");
 }
 
 export function AppConfiguratorPanel({
@@ -338,7 +340,7 @@ export function AppConfiguratorPanel({
     setComposeParseError(parsed.error);
   }
 
-  const title = titleForContext(context, classicState.title || seedTitle);
+  const title = titleForContext(context, classicState.title || seedTitle, t);
   const buttonLabel =
     context === "installed_edit"
       ? isSaving
@@ -440,7 +442,7 @@ export function AppConfiguratorPanel({
   return (
     <div className="flex h-full min-h-0 flex-col bg-card/90 handheld:bg-[var(--mobile-canvas)] handheld:[&_:is(input:not([type=checkbox]):not([type=radio]),select)]:min-h-11 handheld:[&_:is(input:not([type=checkbox]):not([type=radio]),select,textarea)]:text-base">
       <ConfiguratorHeader
-        title={t(title)}
+        title={title}
         activeView={activeView}
         views={availableViews}
         onViewChange={setActiveView}

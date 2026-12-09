@@ -38,7 +38,7 @@ export function NetworkCard({ network }: NetworkCardProps) {
 
         <div className="h-px bg-white/[0.07]" />
 
-        <DetailRow label={t("SSID")} value={t(network.ssid)} />
+        <DetailRow label={t("SSID")} value={network.ssid ?? t("offline")} />
         <DetailRow label={t("Interface")} value={network.interfaceName} />
         {!network.isDemoMode && (
           <DetailRow label={t("Local IP")} value={network.ipAddress} />

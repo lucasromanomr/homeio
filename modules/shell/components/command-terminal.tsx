@@ -743,7 +743,7 @@ Shortcuts: Ctrl+C interrupt  Ctrl+L clear  Ctrl+F search  Ctrl+W delete word`,
                 : "text-status-green/70"
           }
         >
-          {isExecuting ? t("running…") : readOnly ? "read-only" : "ready"}
+          {isExecuting ? t("running…") : readOnly ? t("read-only") : t("ready")}
         </span>
         <span>{toPromptPath(cwd)}</span>
         <span>{commandHistory.length} {t("cmds")}</span>

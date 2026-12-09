@@ -15,3 +15,6 @@ const DAY_PICKER_LOCALES: Record<DesktopLanguageCode, Locale> = {
 export function dayPickerLocale(language: DesktopLanguageCode) {
   return DAY_PICKER_LOCALES[language];
 }
+
+/** The same locales are date-fns locales, for relative times such as "3 minutes ago". */
+export const dateFnsLocale = dayPickerLocale;

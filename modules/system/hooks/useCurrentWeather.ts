@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { WeatherSnapshot } from "@/lib/shared/contracts/weather";
 import { queryKeys } from "@/lib/shared/query-keys";
+import { msg } from "@/lib/i18n/core";
 import { useUserLocation } from "@/modules/system/hooks/useUserLocation";
 
 type Coordinates = {
@@ -36,20 +37,20 @@ function toRounded(value: number | null, precision = 1) {
 }
 
 function mapWeatherCodeToCondition(code: number | null) {
-  if (code === null) return "Unknown";
-  if (code === 0) return "Clear sky";
-  if (code === 1) return "Mainly clear";
-  if (code === 2) return "Partly cloudy";
-  if (code === 3) return "Overcast";
-  if (code === 45 || code === 48) return "Fog";
-  if (code >= 51 && code <= 57) return "Drizzle";
-  if (code >= 61 && code <= 67) return "Rain";
-  if (code >= 71 && code <= 77) return "Snow";
-  if (code >= 80 && code <= 82) return "Rain showers";
-  if (code === 85 || code === 86) return "Snow showers";
-  if (code === 95) return "Thunderstorm";
-  if (code === 96 || code === 99) return "Thunderstorm with hail";
-  return "Unknown";
+  if (code === null) return msg("Unknown");
+  if (code === 0) return msg("Clear sky");
+  if (code === 1) return msg("Mainly clear");
+  if (code === 2) return msg("Partly cloudy");
+  if (code === 3) return msg("Overcast");
+  if (code === 45 || code === 48) return msg("Fog");
+  if (code >= 51 && code <= 57) return msg("Drizzle");
+  if (code >= 61 && code <= 67) return msg("Rain");
+  if (code >= 71 && code <= 77) return msg("Snow");
+  if (code >= 80 && code <= 82) return msg("Rain showers");
+  if (code === 85 || code === 86) return msg("Snow showers");
+  if (code === 95) return msg("Thunderstorm");
+  if (code === 96 || code === 99) return msg("Thunderstorm with hail");
+  return msg("Unknown");
 }
 
 function buildDailyForecast(daily: OpenMeteoResponse["daily"]) {

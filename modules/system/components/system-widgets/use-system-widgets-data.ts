@@ -110,7 +110,7 @@ export function useSystemWidgetsData(): SystemWidgetsViewModel {
         ipAddress: metrics?.wifi.ipv4 ?? "--",
         hostname: isDemoMode ? "homeio.app" : (metrics?.hostname ?? "--"),
         interfaceName: metrics?.wifi.iface ?? "--",
-        ssid: metrics?.wifi.ssid ?? msg("offline"),
+        ssid: metrics?.wifi.ssid ?? null,
         isDemoMode,
       },
       quickStats,

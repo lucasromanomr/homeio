@@ -232,7 +232,7 @@ function MobileApp({ app, active, index = 0, list = false, onOpenApp, onAppConte
     <li className={list ? "flex min-w-0 items-center" : "springboard-app relative flex min-w-0 flex-col items-center justify-start px-0.5"} style={list ? undefined : { "--i": index } as CSSProperties}>
       <button
         type="button"
-        aria-label={t("Open {name} ({status})", { name: app.name, status: t(visual.title) })}
+        aria-label={t("Open {name} ({status})", { name: app.name, status: visual.title })}
         data-app-status={app.status}
         onPointerDown={pointerDown}
         onPointerMove={pointerMove}
@@ -262,7 +262,7 @@ function MobileApp({ app, active, index = 0, list = false, onOpenApp, onAppConte
         {icon}
         <span className={list ? "min-w-0 flex-1" : "w-full min-w-0 text-center"}>
           <span className={list ? "block [overflow-wrap:anywhere] text-sm font-medium text-foreground" : "springboard-label block truncate text-[length:var(--mobile-app-label)] font-medium leading-tight"}>{app.name}</span>
-          {list && <span className="block text-xs text-muted-foreground">{t(visual.title)}{app.updateAvailable && app.status === "running" ? t(" · Update available") : ""}</span>}
+          {list && <span className="block text-xs text-muted-foreground">{visual.title}{app.updateAvailable && app.status === "running" ? t(" · Update available") : ""}</span>}
         </span>
       </button>
       <button

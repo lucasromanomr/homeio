@@ -63,7 +63,7 @@ export function NotificationPopover({
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
-                  {t(item.message)}
+                  {t(item.message, item.messageVars)}
                 </p>
               </div>
             </div>

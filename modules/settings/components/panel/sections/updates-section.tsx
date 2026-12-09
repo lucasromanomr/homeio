@@ -89,7 +89,7 @@ export function UpdatesSection({
               hasUpdate ? "bg-status-amber" : "bg-status-green",
             )} />
             <span className="text-sm font-medium text-foreground">
-              {hasUpdate ? `v${data.latestVersion} available` : t("Up to date")}
+              {hasUpdate ? t("v{version} available", { version: data.latestVersion ?? "" }) : t("Up to date")}
             </span>
           </div>
           <div className="flex items-center gap-1.5">

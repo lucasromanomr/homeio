@@ -64,7 +64,7 @@ import {
   initialState,
 } from "@/modules/files/components/manager/file-manager-state";
 import { FileManagerView } from "@/modules/files/components/manager/file-manager-view";
-import { useT } from "@/lib/i18n";
+import { useLanguage, useT } from "@/lib/i18n";
 
 export function FileManager({ keyboardEnabled = true }: { keyboardEnabled?: boolean } = {}) {
   const t = useT();
@@ -119,6 +119,8 @@ export function FileManager({ keyboardEnabled = true }: { keyboardEnabled?: bool
     return () => clearTimeout(timeoutId);
   }, [state.searchQuery]);
 
+  // Entries carry formatted dates, so they are rebuilt when the language changes.
+  const language = useLanguage();
   const currentEntries = useMemo(
     () =>
       getCurrentEntries({
@@ -132,6 +134,7 @@ export function FileManager({ keyboardEnabled = true }: { keyboardEnabled?: bool
       directoryQuery.data?.entries,
       globalSearchQuery.data?.entries,
       isGlobalSearchActive,
+      language,
       starredFilesQuery.data?.entries,
       viewFlags.isStarredView,
     ],

@@ -50,6 +50,11 @@ describe("i18n", () => {
     expect(interpolate("{count} apps on {host}", { count: 3 })).toBe("3 apps on {host}");
   });
 
+  it("ignores inherited object keys such as constructor", () => {
+    expect(translate("pt-BR", "constructor")).toBe("constructor");
+    expect(translate("pt-BR", "__proto__", { name: "x" })).toBe("__proto__");
+  });
+
   it("passes optional texts through untouched", () => {
     const t = createTranslator("pt-BR");
     expect(t(undefined)).toBeUndefined();

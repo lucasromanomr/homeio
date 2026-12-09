@@ -5,7 +5,8 @@ import { useNotifications } from "@/modules/system/hooks/useNotifications";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import { useState } from "react";
-import { useT } from "@/lib/i18n";
+import { useLanguage, useT } from "@/lib/i18n";
+import { dateFnsLocale } from "@/lib/i18n/day-picker";
 
 const KIND_DOT: Record<string, string> = {
   error: "bg-status-red",
@@ -18,6 +19,7 @@ type Filter = "all" | "unread";
 
 export function NotificationsPanel() {
   const t = useT();
+  const language = useLanguage();
   const { notifications, unreadCount, markAllRead, clearAll } = useNotifications();
   const [filter, setFilter] = useState<Filter>("all");
   const [confirmClear, setConfirmClear] = useState(false);
@@ -107,7 +109,7 @@ export function NotificationsPanel() {
                       {t(n.title)}
                     </span>
                     <span className="shrink-0 text-xs text-muted-foreground/60">
-                      {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}
+                      {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true, locale: dateFnsLocale(language) })}
                     </span>
                   </div>
                   <p className="mt-0.5 [overflow-wrap:anywhere] text-sm text-muted-foreground">{n.body}</p>
