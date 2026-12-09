@@ -37,3 +37,13 @@ export function applyTerminalModifiers(data: string, modifiers: TerminalModifier
   if (modifiers.alt) result = `\x1b${result}`;
   return result;
 }
+
+/**
+ * Arrow keys as the running program expects them: CSI (ESC [) normally, SS3
+ * (ESC O) once it turns on application cursor mode, as vim and less do.
+ */
+export function cursorKeyData(data: string, applicationCursorMode: boolean): string {
+  if (!applicationCursorMode) return data;
+  const match = /^\x1b\[([ABCD])$/.exec(data);
+  return match ? `\x1bO${match[1]}` : data;
+}

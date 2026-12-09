@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyTerminalModifiers, TERMINAL_KEYS } from "@/modules/shell/lib/terminal-keys";
+import { applyTerminalModifiers, cursorKeyData, TERMINAL_KEYS } from "@/modules/shell/lib/terminal-keys";
 
 describe("terminal key bar", () => {
   it("turns letters into control characters while Ctrl is on", () => {
@@ -21,5 +21,11 @@ describe("terminal key bar", () => {
     expect(data.esc).toBe("\x1b");
     expect(data.up).toBe("\x1b[A");
     expect(data.left).toBe("\x1b[D");
+  });
+
+  it("switches arrows to SS3 in application cursor mode", () => {
+    expect(cursorKeyData("\x1b[A", true)).toBe("\x1bOA");
+    expect(cursorKeyData("\x1b[D", false)).toBe("\x1b[D");
+    expect(cursorKeyData("\t", true)).toBe("\t");
   });
 });

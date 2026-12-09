@@ -113,6 +113,7 @@ function DesktopShellInner() {
   // On a handheld, the window each window was opened from: Back returns
   // there. null marks a tab or sidebar destination opened from navigation.
   const [mobileParents, setMobileParents] = useState<Record<string, string | null>>({});
+  const [mobileResetRequests, setMobileResetRequests] = useState<Record<string, number>>({});
   const [isLocked, setIsLocked] = useState(false);
   const [isLockStateHydrated, setIsLockStateHydrated] = useState(false);
   const [isLogoutPending, setIsLogoutPending] = useState(false);
@@ -519,7 +520,7 @@ function DesktopShellInner() {
     }
     if (id === activeDestination && openWindows.includes(id)) {
       // Choosing the current tab again returns to its first screen.
-      if (id === "settings") setSettingsSectionRequest({ id: "index" });
+      setMobileResetRequests((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
       setFocusedWindow(id);
       return;
     }
@@ -835,6 +836,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             mobileRoot={isMobileRoot("files")}
+            mobileResetRequest={mobileResetRequests["files"]}
             inactive={isMobile && focusedWindow !== "files"}
             title="Files"
             icon={<FolderOpen className="size-4 text-sky-400" />}
@@ -863,6 +865,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             mobileRoot={isMobileRoot("settings")}
+            mobileResetRequest={mobileResetRequests["settings"]}
             inactive={isMobile && focusedWindow !== "settings"}
             title="Settings"
             icon={<Settings className="size-4 text-muted-foreground" />}
@@ -906,6 +909,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             mobileRoot={isMobileRoot("monitor")}
+            mobileResetRequest={mobileResetRequests["monitor"]}
             inactive={isMobile && focusedWindow !== "monitor"}
             title="Monitor"
             icon={<Activity className="size-4 text-primary" />}
@@ -928,6 +932,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             mobileRoot={isMobileRoot("notifications")}
+            mobileResetRequest={mobileResetRequests["notifications"]}
             inactive={isMobile && focusedWindow !== "notifications"}
             title="Notifications"
             icon={<Bell className="size-4 text-primary" />}
@@ -950,6 +955,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             mobileRoot={isMobileRoot("app-store")}
+            mobileResetRequest={mobileResetRequests["app-store"]}
             inactive={isMobile && focusedWindow !== "app-store"}
             title={isMobile ? "Store" : "App Store"}
             icon={<ShoppingBag className="size-4 text-sky-400" />}
@@ -975,6 +981,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             mobileRoot={isMobileRoot("custom-install")}
+            mobileResetRequest={mobileResetRequests["custom-install"]}
             inactive={isMobile && focusedWindow !== "custom-install"}
             title="Install Custom App"
             icon={<Package className="size-4 text-primary" />}
@@ -1001,6 +1008,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             mobileRoot={isMobileRoot("app-settings")}
+            mobileResetRequest={mobileResetRequests["app-settings"]}
             inactive={isMobile && focusedWindow !== "app-settings"}
             title={`${appSettingsTarget.appName} Settings`}
             icon={<Settings className="size-4 text-primary" />}
@@ -1046,6 +1054,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             mobileRoot={isMobileRoot("terminal")}
+            mobileResetRequest={mobileResetRequests["terminal"]}
             inactive={isMobile && focusedWindow !== "terminal"}
             title="Terminal"
             icon={<TerminalSquare className="size-4 text-emerald-400" />}
@@ -1071,6 +1080,7 @@ function DesktopShellInner() {
           <Window
             mobile={isMobile}
             mobileRoot={isMobileRoot("disk-manager")}
+            mobileResetRequest={mobileResetRequests["disk-manager"]}
             inactive={isMobile && focusedWindow !== "disk-manager"}
             title={isMobile ? "Disks" : "Disk Manager"}
             icon={<HardDrive className="size-4 text-amber-400" />}
