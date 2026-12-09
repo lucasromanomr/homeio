@@ -179,7 +179,6 @@ export function FileGrid({
   onToggleSelection: (entry: FileEntry) => void;
   onOpenEntry: (entry: FileEntry) => void;
 }) {
-  const t = useT();
   const [limit, sentinelRef] = useVirtualLimit(entries.length);
   const visible = entries.slice(0, limit);
   const longPress = useLongPress(onEntryContextMenu);

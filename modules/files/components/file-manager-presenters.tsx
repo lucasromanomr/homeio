@@ -79,7 +79,7 @@ export function normalizePathForDisplay(pathSegments: string[]) {
   );
 }
 
-export function toUiFileEntry(entry: FileListEntry): FileEntry {
+export function toUiFileEntry(entry: FileListEntry, locale: string = getLanguage()): FileEntry {
   const modifiedDate = new Date(entry.modifiedAt);
 
   return {
@@ -94,7 +94,7 @@ export function toUiFileEntry(entry: FileListEntry): FileEntry {
     sizeBytes: entry.sizeBytes,
     modified: Number.isNaN(modifiedDate.getTime())
       ? "--"
-      : modifiedDate.toLocaleDateString(getLanguage(), {
+      : modifiedDate.toLocaleDateString(locale, {
           month: "short",
           day: "numeric",
           year: "numeric",
