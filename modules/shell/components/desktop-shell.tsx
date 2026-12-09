@@ -1121,7 +1121,7 @@ function DesktopShellInner() {
             mobileRoot={isMobileRoot("app-settings")}
             mobileResetRequest={mobileResetRequests["app-settings"]}
             inactive={isMobile && focusedWindow !== "app-settings"}
-            title={`${appSettingsTarget.appName} Settings`}
+            title={t("{name} Settings", { name: appSettingsTarget.appName })}
             icon={<Settings className="size-4 text-primary" />}
             onClose={() => {
               closeWindow("app-settings");

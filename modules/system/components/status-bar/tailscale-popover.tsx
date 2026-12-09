@@ -9,7 +9,7 @@ import type {
 } from "@/lib/shared/contracts/tailscale";
 import { PopoverShell } from "@/modules/system/components/status-bar/popover-shell";
 import { cn } from "@/lib/utils";
-import { useT } from "@/lib/i18n";
+import { msg, useT } from "@/lib/i18n";
 
 type TailscalePopoverProps = {
   onClose: () => void;
@@ -46,12 +46,12 @@ export function TailscalePopover({ onClose }: TailscalePopoverProps) {
   const installed = Boolean(status?.installed);
   const missingTun = status?.issue === "missing_tun";
   const title = connected
-    ? "Tailscale Connected"
+    ? msg("Tailscale Connected")
     : missingTun
-      ? "Tailscale Needs TUN"
+      ? msg("Tailscale Needs TUN")
       : installed
-      ? "Tailscale Not Connected"
-      : "Tailscale Not Installed";
+      ? msg("Tailscale Not Connected")
+      : msg("Tailscale Not Installed");
 
   return (
     <PopoverShell onClose={onClose} className="w-72">
