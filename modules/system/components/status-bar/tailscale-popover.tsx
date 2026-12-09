@@ -9,6 +9,7 @@ import type {
 } from "@/lib/shared/contracts/tailscale";
 import { PopoverShell } from "@/modules/system/components/status-bar/popover-shell";
 import { cn } from "@/lib/utils";
+import { msg, useT } from "@/lib/i18n";
 
 type TailscalePopoverProps = {
   onClose: () => void;
@@ -29,6 +30,7 @@ async function fetchTailscaleStatus(): Promise<TailscaleStatusPublic> {
 }
 
 export function TailscalePopover({ onClose }: TailscalePopoverProps) {
+  const t = useT();
   const { data: config } = useQuery({
     queryKey: queryKeys.tailscaleConfig,
     queryFn: fetchTailscaleConfig,
@@ -44,12 +46,12 @@ export function TailscalePopover({ onClose }: TailscalePopoverProps) {
   const installed = Boolean(status?.installed);
   const missingTun = status?.issue === "missing_tun";
   const title = connected
-    ? "Tailscale Connected"
+    ? msg("Tailscale Connected")
     : missingTun
-      ? "Tailscale Needs TUN"
+      ? msg("Tailscale Needs TUN")
       : installed
-      ? "Tailscale Not Connected"
-      : "Tailscale Not Installed";
+      ? msg("Tailscale Not Connected")
+      : msg("Tailscale Not Installed");
 
   return (
     <PopoverShell onClose={onClose} className="w-72">
@@ -69,52 +71,50 @@ export function TailscalePopover({ onClose }: TailscalePopoverProps) {
             />
           </div>
           <div>
-            <p className="text-sm font-semibold text-foreground">{title}</p>
+            <p className="text-sm font-semibold text-foreground">{t(title)}</p>
             <p className="text-xs text-muted-foreground">
-              {configured ? "Credentials configured" : "Credentials not configured"}
+              {configured ? t("Credentials configured") : t("Credentials not configured")}
             </p>
           </div>
         </div>
 
         <div className="space-y-2.5">
-          <StatusRow label="Tailnet" value={config?.tailnet || "--"} />
+          <StatusRow label={t("Tailnet")} value={config?.tailnet || "--"} />
           <StatusRow
-            label="Service"
-            value={isLoading ? "Checking..." : installed ? "Installed" : "Not installed"}
+            label={t("Service")}
+            value={isLoading ? t("Checking...") : installed ? t("Installed") : t("Not installed")}
             ok={installed}
           />
           <StatusRow
-            label="Connection"
-            value={isLoading ? "Checking..." : connected ? "Connected" : "Disconnected"}
+            label={t("Connection")}
+            value={isLoading ? t("Checking...") : connected ? t("Connected") : t("Disconnected")}
             ok={connected}
           />
           <StatusRow
-            label="TUN"
+            label={t("TUN")}
             value={status?.tunAvailable ? "Available" : "Missing"}
             ok={status?.tunAvailable}
           />
-          <StatusRow label="State" value={status?.backendState ?? "--"} />
-          <StatusRow label="Machine" value={status?.hostname ?? "--"} />
-          <StatusRow label="DNS" value={status?.dnsName ?? "--"} />
-          <StatusRow label="IP" value={status?.tailscaleIps[0] ?? "--"} />
+          <StatusRow label={t("State")} value={status?.backendState ?? "--"} />
+          <StatusRow label={t("Machine")} value={status?.hostname ?? "--"} />
+          <StatusRow label={t("DNS")} value={status?.dnsName ?? "--"} />
+          <StatusRow label={t("IP")} value={status?.tailscaleIps[0] ?? "--"} />
         </div>
 
         {missingTun && (
           <div className="mt-4 rounded-lg border border-status-amber/25 bg-status-amber/10 px-3 py-2 text-xs text-status-amber">
-            Proxmox LXC must expose dev/net/tun before Tailscale can start.
-          </div>
+            {t("Proxmox LXC must expose dev/net/tun before Tailscale can start.")}</div>
         )}
 
         {(status?.error || error) && !missingTun && (
           <div className="mt-4 rounded-lg border border-status-amber/25 bg-status-amber/10 px-3 py-2 text-xs text-status-amber">
-            {status?.error ?? (error instanceof Error ? error.message : "Unable to read Tailscale status.")}
+            {status?.error ?? (error instanceof Error ? error.message : t("Unable to read Tailscale status."))}
           </div>
         )}
 
         {!installed && (
           <div className="mt-3 rounded-lg bg-secondary/30 px-3 py-2 text-xs text-muted-foreground">
-            Install support will use the official Tailscale Linux installer and then connect this server to your tailnet.
-          </div>
+            {t("Install support will use the official Tailscale Linux installer and then connect this server to your tailnet.")}</div>
         )}
       </div>
     </PopoverShell>
@@ -122,9 +122,10 @@ export function TailscalePopover({ onClose }: TailscalePopoverProps) {
 }
 
 function StatusRow({ label, value, ok }: { label: string; value: string; ok?: boolean }) {
+  const t = useT();
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-xs text-muted-foreground/70">{label}</span>
+      <span className="text-xs text-muted-foreground/70">{t(label)}</span>
       <span className="flex min-w-0 items-center gap-1.5 text-right font-mono text-xs text-foreground/80">
         {typeof ok === "boolean" && (
           ok ? (

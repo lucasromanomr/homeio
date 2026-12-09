@@ -8,6 +8,7 @@ import {
 } from "@/lib/desktop/notification-events";
 import type { DesktopNotificationPreferences } from "@/lib/desktop/preferences";
 import type { Notification } from "@/modules/system/components/status-bar/types";
+import { msg } from "@/lib/i18n";
 
 const ALERT_COOLDOWN_MS = 60_000;
 const MAX_NOTIFICATIONS = 12;
@@ -97,8 +98,9 @@ export function useStatusNotifications({
           next,
           {
             id: "system-snapshot",
-            title: "System Snapshot",
-            message: `${hostname} · uptime ${formatDuration(uptimeSeconds)}`,
+            title: msg("System Snapshot"),
+            message: msg("{host} · uptime {duration}"),
+            messageVars: { host: hostname, duration: formatDuration(uptimeSeconds) },
             read: true,
             createdAt: eventTimestamp,
           },
@@ -113,8 +115,9 @@ export function useStatusNotifications({
           next,
           {
             id: "apps-stopped",
-            title: "Apps Attention",
-            message: `${stoppedAppsCount} app(s) are stopped`,
+            title: msg("Apps Attention"),
+            message: msg("{count} app(s) are stopped"),
+            messageVars: { count: stoppedAppsCount },
             read: false,
             createdAt: eventTimestamp,
           },
@@ -132,8 +135,9 @@ export function useStatusNotifications({
           next,
           {
             id: "session",
-            title: "Active Session",
-            message: `Signed in as ${username}`,
+            title: msg("Active Session"),
+            message: msg("Signed in as {name}"),
+            messageVars: { name: username },
             read: true,
             createdAt: eventTimestamp,
           },
@@ -148,6 +152,7 @@ export function useStatusNotifications({
         isActive: boolean,
         title: string,
         message: string,
+        messageVars: Record<string, string | number>,
       ) => {
         if (!isActive || Number.isNaN(eventTimeMs)) return;
 
@@ -159,6 +164,7 @@ export function useStatusNotifications({
           id: `${type}-${eventTimeMs}`,
           title,
           message,
+          messageVars,
           read: false,
           createdAt: eventTimestamp,
         });
@@ -168,22 +174,25 @@ export function useStatusNotifications({
         "memory-warning",
         preferences.systemAlertsEnabled &&
           memoryPercent >= preferences.memoryAlertThresholdPercent,
-        "Memory Warning",
-        `Memory usage is high at ${memoryPercent}%`,
+        msg("Memory Warning"),
+        msg("Memory usage is high at {percent}%"),
+        { percent: memoryPercent },
       );
 
       maybeCreateAlert(
         "cpu-warning",
         preferences.systemAlertsEnabled && cpuPercent >= preferences.cpuAlertThresholdPercent,
-        "CPU Warning",
-        `CPU load peaked at ${cpuPercent}%`,
+        msg("CPU Warning"),
+        msg("CPU load peaked at {percent}%"),
+        { percent: cpuPercent },
       );
 
       maybeCreateAlert(
         "disk-warning",
         preferences.systemAlertsEnabled && diskPercent >= preferences.diskAlertThresholdPercent,
-        "Disk Warning",
-        `Disk usage is high at ${diskPercent}%`,
+        msg("Disk Warning"),
+        msg("Disk usage is high at {percent}%"),
+        { percent: diskPercent },
       );
 
       maybeCreateAlert(
@@ -191,8 +200,9 @@ export function useStatusNotifications({
         preferences.systemAlertsEnabled &&
           temperatureCelsius !== null &&
           temperatureCelsius >= preferences.temperatureAlertThresholdCelsius,
-        "Temperature Warning",
-        `System temperature reached ${temperatureCelsius?.toFixed(1)} C`,
+        msg("Temperature Warning"),
+        msg("System temperature reached {temperature} C"),
+        { temperature: temperatureCelsius?.toFixed(1) ?? "" },
       );
 
       if (preferences.updateNotificationsEnabled && updateAvailable && latestVersion) {
@@ -200,8 +210,9 @@ export function useStatusNotifications({
           next,
           {
             id: `homeio-update-${latestVersion}`,
-            title: "Homeio Update Available",
-            message: `Homeio ${latestVersion} is ready to install`,
+            title: msg("Homeio Update Available"),
+            message: msg("Homeio {version} is ready to install"),
+            messageVars: { version: latestVersion },
             read: false,
             createdAt: eventTimestamp,
           },
@@ -287,6 +298,7 @@ export function useStatusNotifications({
         id: item.id,
         title: item.title,
         message: item.message,
+        messageVars: item.messageVars,
         read: item.read,
         time: formatRelativeTime(item.createdAt),
         createdAt: item.createdAt,

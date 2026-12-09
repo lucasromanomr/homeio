@@ -10,6 +10,7 @@ import type { SettingsBackend } from "@/modules/settings/components/panel/types"
 import { HardDrive, Thermometer } from "@/components/icons/platform-icons";
 import { HardDrive as HardDriveRegular, ChevronRight as ChevronRightRegular } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
+import { getLanguage, useT, msg } from "@/lib/i18n";
 
 type StorageSectionProps = {
   data: SettingsBackend["storage"];
@@ -42,10 +43,11 @@ function StatusDot({ status }: { status: string }) {
 }
 
 export function StorageSection({ data, onOpenDiskManager }: StorageSectionProps) {
+  const t = useT();
   const rootUsedPct = data.usedPercent != null ? Number(data.usedPercent.toFixed(1)) : 0;
   const smartData = data.smart;
   const smartCheckedLabel = smartData?.checkedAt
-    ? new Date(smartData.checkedAt).toLocaleString()
+    ? new Date(smartData.checkedAt).toLocaleString(getLanguage())
     : null;
 
   return (
@@ -68,37 +70,34 @@ export function StorageSection({ data, onOpenDiskManager }: StorageSectionProps)
           </div>
           <div className="flex-1">
             <p className="flex items-center gap-2 text-sm font-medium text-foreground">
-              Disk & Partition Manager
-              <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-400">
-                Experimental
-              </span>
+              {t("Disk & Partition Manager")}<span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-400">
+                {t("Experimental")}</span>
             </p>
             <p className="text-[11px] text-muted-foreground/70">
-              Format, mount, and manage partitions
-            </p>
+              {t("Format, mount, and manage partitions")}</p>
           </div>
           <ChevronRightRegular className="size-4 text-muted-foreground/40" />
         </button>
       )}
 
       {/* ── Files root ── */}
-      <SectionDivider title="Files Root" />
+      <SectionDivider title={t("Files Root")} />
       <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-3")}>
         <div className="mb-2 flex items-center justify-between gap-2">
           <span className="font-mono text-xs text-muted-foreground">{data.mountPath}</span>
           <span className="text-xs font-medium text-foreground">
-            {data.summary !== "--" ? `${data.summary} · ${Math.round(rootUsedPct)}%` : "Unavailable"}
+            {data.summary !== "--" ? `${data.summary} · ${Math.round(rootUsedPct)}%` : t("Unavailable")}
           </span>
         </div>
         <UsageBar pct={rootUsedPct} color={DISK_COLORS[0]!} />
         <div className="mt-3 flex gap-6">
           {[
-            { label: "Used", value: formatStorageSize(data.usedBytes) },
-            { label: "Available", value: formatStorageSize(data.availableBytes) },
-            { label: "Total", value: formatStorageSize(data.totalBytes) },
+            { label: msg("Used"), value: formatStorageSize(data.usedBytes) },
+            { label: msg("Available"), value: formatStorageSize(data.availableBytes) },
+            { label: msg("Total"), value: formatStorageSize(data.totalBytes) },
           ].map(({ label, value }) => (
             <div key={label}>
-              <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground/60">{label}</div>
+              <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground/60">{t(label)}</div>
               <div className="mt-0.5 text-xs font-medium text-foreground">{value}</div>
             </div>
           ))}
@@ -106,17 +105,16 @@ export function StorageSection({ data, onOpenDiskManager }: StorageSectionProps)
       </div>
 
       {/* ── Disks ── */}
-      <SectionDivider title="Disks" />
+      <SectionDivider title={t("Disks")} />
       {data.disks.length === 0 ? (
         <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-3 text-xs text-muted-foreground")}>
-          No disk metrics available.
-        </div>
+          {t("No disk metrics available.")}</div>
       ) : (
         <div className={cn(SETTINGS_PANEL_INSET, "divide-y divide-glass-border/50 px-4")}>
           {data.disks.map((disk, i) => (
             <div key={disk.id} className="py-3">
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-foreground">{disk.label}</span>
+                <span className="text-xs font-medium text-foreground">{t(disk.label)}</span>
                 <span className="text-xs text-muted-foreground">
                   {formatStorageSize(disk.usedBytes)} / {formatStorageSize(disk.totalBytes)} · {Math.round(disk.usedPercent)}%
                 </span>
@@ -128,7 +126,7 @@ export function StorageSection({ data, onOpenDiskManager }: StorageSectionProps)
       )}
 
       {/* ── RAID ── */}
-      <SectionDivider title="RAID" />
+      <SectionDivider title={t("RAID")} />
       {data.raid ? (
         <div className={cn(SETTINGS_PANEL_INSET, "overflow-hidden")}>
           <div className="flex items-center justify-between px-4 py-3">
@@ -140,7 +138,7 @@ export function StorageSection({ data, onOpenDiskManager }: StorageSectionProps)
           </div>
           <div className="divide-y divide-glass-border/50 border-t border-glass-border/50 px-4">
             <div className="flex items-center justify-between py-2.5">
-              <span className="text-xs text-muted-foreground">Status</span>
+              <span className="text-xs text-muted-foreground">{t("Status")}</span>
               <span className={cn(
                 "text-xs font-medium",
                 data.raid.status === "healthy" ? "text-status-green" : data.raid.status === "degraded" ? "text-status-amber" : "text-muted-foreground",
@@ -149,26 +147,25 @@ export function StorageSection({ data, onOpenDiskManager }: StorageSectionProps)
               </span>
             </div>
             <div className="flex items-center justify-between py-2.5">
-              <span className="text-xs text-muted-foreground">Total size</span>
+              <span className="text-xs text-muted-foreground">{t("Total size")}</span>
               <span className="text-xs font-medium text-foreground">{formatStorageSize(data.raid.totalBytes)}</span>
             </div>
             <div className="flex items-center justify-between py-2.5">
-              <span className="text-xs text-muted-foreground">Redundancy</span>
-              <span className="text-xs font-medium text-foreground">{data.raid.redundancy ?? "Not reported"}</span>
+              <span className="text-xs text-muted-foreground">{t("Redundancy")}</span>
+              <span className="text-xs font-medium text-foreground">{data.raid.redundancy ?? t("Not reported")}</span>
             </div>
           </div>
         </div>
       ) : (
         <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-3 text-xs text-muted-foreground")}>
-          No RAID pool detected on this host.
-        </div>
+          {t("No RAID pool detected on this host.")}</div>
       )}
 
       {/* ── Shared Folders ── */}
-      <SectionDivider title="Shared Folders" />
+      <SectionDivider title={t("Shared Folders")} />
       <div className={cn(SETTINGS_PANEL_INSET, "overflow-hidden")}>
         {data.shares.length === 0 ? (
-          <div className="px-4 py-3 text-xs text-muted-foreground">No shared folders configured.</div>
+          <div className="px-4 py-3 text-xs text-muted-foreground">{t("No shared folders configured.")}</div>
         ) : (
           <div className="divide-y divide-glass-border/50">
             {data.shares.map((share) => (
@@ -192,22 +189,21 @@ export function StorageSection({ data, onOpenDiskManager }: StorageSectionProps)
           </div>
         )}
         <div className="flex items-center justify-between border-t border-glass-border/50 px-4 py-2">
-          <span className="text-[11px] text-muted-foreground/60">{data.localShareCount} local · {data.networkShareCount} network</span>
+          <span className="text-[11px] text-muted-foreground/60">{data.localShareCount} {t("local ·")}{" "}{data.networkShareCount} {t("network")}</span>
         </div>
       </div>
 
       {/* ── S.M.A.R.T. ── */}
-      <SectionDivider title="S.M.A.R.T. Health" />
+      <SectionDivider title={t("S.M.A.R.T. Health")} />
       {!smartData ? (
         <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-3 text-xs text-muted-foreground")}>
-          S.M.A.R.T. status unavailable on this host.
-        </div>
+          {t("S.M.A.R.T. status unavailable on this host.")}</div>
       ) : (
         <div className={cn(SETTINGS_PANEL_INSET, "overflow-hidden")}>
           <div className="flex items-center justify-between px-4 py-3">
             <div className="flex items-center gap-2.5">
               <StatusDot status={smartData.status} />
-              <span className="text-sm font-medium text-foreground">{smartData.message}</span>
+              <span className="text-sm font-medium text-foreground">{t(smartData.message)}</span>
             </div>
             {smartCheckedLabel && (
               <span className="text-[11px] text-muted-foreground/60">{smartCheckedLabel}</span>
@@ -229,8 +225,7 @@ export function StorageSection({ data, onOpenDiskManager }: StorageSectionProps)
                     {disk.sizeBytes != null && <span>{formatStorageSize(disk.sizeBytes)}</span>}
                     {disk.temperatureCelsius != null && (
                       <span className="flex items-center gap-0.5">
-                        <Thermometer className="size-3" />{disk.temperatureCelsius}°C
-                      </span>
+                        <Thermometer className="size-3" />{disk.temperatureCelsius}{t("°C")}</span>
                     )}
                     {disk.powerOnHours != null && (
                       <span>

@@ -10,6 +10,7 @@ import { MoreHorizontal } from "@/components/icons/platform-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState, type MouseEvent } from "react";
 import { MobileAppLauncher } from "@/modules/apps/components/mobile-app-launcher";
+import { useT } from "@/lib/i18n";
 
 type AppGridContentProps = {
   mobile?: boolean;
@@ -40,6 +41,7 @@ export function AppGridContent({
   onOpenApp,
   primaryOperation,
 }: AppGridContentProps) {
+  const t = useT();
   const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
   const iconContainerClass =
     iconSize === "small"
@@ -102,8 +104,7 @@ export function AppGridContent({
               <div className="absolute inset-0 animate-grid-scan rounded-full bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
             </div>
             <p className="mt-4 text-2xs uppercase tracking-[0.2em] font-mono text-muted-foreground">
-              Syncing containers
-            </p>
+              {t("Syncing containers")}</p>
           </div>
           {/* Skeleton placeholder icons that match the real grid layout */}
           <div
@@ -121,8 +122,7 @@ export function AppGridContent({
       ) : isAppsError && apps.length === 0 ? (
         <div className="mt-24 text-center">
           <p className="text-2xs uppercase tracking-[0.2em] font-mono text-status-red">
-            Connection failed
-          </p>
+            {t("Connection failed")}</p>
         </div>
       ) : apps.length === 0 ? (
         <div className="mt-24 min-h-[12rem]" aria-hidden="true" />
@@ -144,7 +144,7 @@ export function AppGridContent({
                 } ${animationsEnabled ? "transition-all duration-200" : ""} ${
                   animationsEnabled ? "group-active:scale-95" : ""
                 }`}
-                aria-label={`Open ${app.name}`}
+                aria-label={t("Open {name}", { name: app.name })}
                 data-app-status={app.status}
                 title={visualState.title}
               >
@@ -216,7 +216,7 @@ export function AppGridContent({
                   {app.updateAvailable && app.status === "running" ? (
                     <span
                       className="pointer-events-none absolute -top-0.5 -right-0.5 size-2.5 rounded-full border border-background bg-primary"
-                      title="Update available"
+                      title={t("Update available")}
                     />
                   ) : null}
                 </div>
@@ -233,7 +233,7 @@ export function AppGridContent({
               </button>
               <button
                 type="button"
-                aria-label={`Actions for ${app.name}`}
+                aria-label={t("Actions for {name}", { name: app.name })}
                 aria-expanded={activeAppId === app.id}
                 onClick={(event) => {
                   event.stopPropagation();

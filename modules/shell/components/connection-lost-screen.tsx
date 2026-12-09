@@ -5,14 +5,15 @@ import type {
   ServerConnectionPhase,
   ServerRuntime,
 } from "@/modules/shell/hooks/useServerConnection";
+import { useT, msg } from "@/lib/i18n";
 
 // After this long, restarting Homeio by hand is worth mentioning. Earlier it
 // would only worry people during an ordinary restart.
 const LONG_WAIT_MS = 45_000;
 
 const RESTART_COMMANDS: Record<Exclude<ServerRuntime, null>, { label: string; command: string }> = {
-  host: { label: "Installed with the install script", command: "sudo systemctl restart home-server" },
-  docker: { label: "Running in Docker", command: "docker restart homeio" },
+  host: { label: msg("Installed with the install script"), command: "sudo systemctl restart home-server" },
+  docker: { label: msg("Running in Docker"), command: "docker restart homeio" },
 };
 
 type ConnectionLostScreenProps = {
@@ -93,6 +94,7 @@ async function copyText(text: string) {
 }
 
 function RestartCommand({ label, command }: { label: string; command: string }) {
+  const t = useT();
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   const commandRef = useRef<HTMLSpanElement>(null);
 
@@ -121,7 +123,7 @@ function RestartCommand({ label, command }: { label: string; command: string }) 
 
   return (
     <div className="text-left">
-      <p className="mb-1.5 text-[11px] tracking-[0.08em] text-foreground/48 uppercase">{label}</p>
+      <p className="mb-1.5 text-[11px] tracking-[0.08em] text-foreground/48 uppercase">{t(label)}</p>
       <div className="flex items-center gap-2 rounded-[var(--system-radius-control)] border border-white/8 bg-black/30 py-1.5 pl-3 pr-1.5">
         <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-foreground/88">
           <span className="select-none text-foreground/38">$ </span>
@@ -138,13 +140,12 @@ function RestartCommand({ label, command }: { label: string; command: string }) 
           ) : (
             <CopyGlyph className="size-3.5" />
           )}
-          {copyState === "copied" ? "Copied" : "Copy"}
+          {copyState === "copied" ? t("Copied") : t("Copy")}
         </button>
       </div>
       {copyState === "manual" ? (
         <p className="mt-1.5 text-[11px] text-foreground/50" role="status">
-          Your browser blocked copying. The command is selected — press Ctrl+C (⌘C on a Mac).
-        </p>
+          {t("Your browser blocked copying. The command is selected — press Ctrl+C (⌘C on a Mac).")}</p>
       ) : null}
     </div>
   );
@@ -158,23 +159,23 @@ function getCopy(
 ) {
   if (phase === "restored") {
     return serverRestarted
-      ? { title: "Homeio is back", body: "The server restarted. Loading the latest version for you…" }
-      : { title: "Back online", body: "Reconnected to Homeio. Everything is where you left it." };
+      ? { title: msg("Homeio is back"), body: "The server restarted. Loading the latest version for you…" }
+      : { title: msg("Back online"), body: "Reconnected to Homeio. Everything is where you left it." };
   }
   if (isBrowserOffline) {
     return {
-      title: "You're offline",
+      title: msg("You're offline"),
       body: "This device lost its network connection. Homeio will pick up where you left off as soon as you're back online.",
     };
   }
   if (isLongWait) {
     return {
-      title: "Homeio is still unreachable",
+      title: msg("Homeio is still unreachable"),
       body: "This is taking longer than a normal restart. Homeio keeps trying in the background, and you can also restart it yourself.",
     };
   }
   return {
-    title: "Reconnecting to Homeio…",
+    title: msg("Reconnecting to Homeio…"),
     body: "The server stopped answering — it may be restarting or updating. Your apps and files are safe, and this page reconnects on its own.",
   };
 }
@@ -188,6 +189,7 @@ export function ConnectionLostScreen({
   logoSrc,
   onCheckNow,
 }: ConnectionLostScreenProps) {
+  const t = useT();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -241,7 +243,7 @@ export function ConnectionLostScreen({
               {/* eslint-disable-next-line @next/next/no-img-element -- a blob URL, fetched before the server went away */}
               <img
                 src={logoSrc}
-                alt="Homeio"
+                alt={t("Homeio")}
                 width={64}
                 height={64}
                 className={`relative z-10 size-[3.65rem] transition-[filter,opacity] duration-700 ${
@@ -262,7 +264,7 @@ export function ConnectionLostScreen({
           </div>
 
           <div className="system-pill-surface mx-auto mb-4 w-fit px-3 py-1 text-[10px] tracking-[0.24em] text-foreground/58 uppercase">
-            {restored ? "Connected" : isBrowserOffline ? "No network" : "Connection lost"}
+            {restored ? t("Connected") : isBrowserOffline ? t("No network") : t("Connection lost")}
           </div>
 
           <p
@@ -270,7 +272,7 @@ export function ConnectionLostScreen({
             className="text-[1.48rem] font-medium tracking-[-0.03em] text-foreground"
             aria-live="polite"
           >
-            {copy.title}
+            {t(copy.title)}
           </p>
           <p id="connection-lost-body" className="mx-auto mt-1 max-w-sm text-sm leading-6 text-muted-foreground/78">
             {copy.body}
@@ -294,30 +296,27 @@ export function ConnectionLostScreen({
                 {/* No countdown to the next check: with a try every two
                     seconds it only loops 3, 2, 1 and reads as a glitch. */}
                 <span className="tabular-nums">
-                  {lostSince ? `Offline for ${formatDuration(elapsedMs)}` : "Offline"}
-                  {" · reconnecting automatically"}
+                  {lostSince ? `Offline for ${formatDuration(elapsedMs)}` : t("Offline")}
+                  {t(" · reconnecting automatically")}
                 </span>
                 <button
                   type="button"
                   onClick={onCheckNow}
                   className="rounded-full bg-white/8 px-2.5 py-1 text-[11px] font-medium text-foreground/85 transition hover:bg-white/14"
                 >
-                  Try now
-                </button>
+                  {t("Try now")}</button>
               </div>
             </div>
           ) : null}
 
           {isLongWait ? (
             <div className="system-floating-surface animate-homeio-connection-rise mt-6 space-y-3 p-4 text-left">
-              <p className="text-sm font-medium text-foreground/90">Restart Homeio on the server</p>
+              <p className="text-sm font-medium text-foreground/90">{t("Restart Homeio on the server")}</p>
               {commands.map((entry) => (
-                <RestartCommand key={entry.command} label={entry.label} command={entry.command} />
+                <RestartCommand key={entry.command} label={t(entry.label)} command={entry.command} />
               ))}
               <p className="text-xs leading-5 text-foreground/50">
-                If the server itself doesn&apos;t respond, check that the machine is powered on
-                and connected to your network.
-              </p>
+                {t("If the server itself doesn't respond, check that the machine is powered on and connected to your network.")}</p>
             </div>
           ) : null}
         </div>

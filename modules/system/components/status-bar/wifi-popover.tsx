@@ -15,6 +15,7 @@ import {
   Lock,
 } from "@/components/icons/platform-icons";
 import type { WifiAccessPoint } from "@/lib/shared/contracts/network";
+import { useT } from "@/lib/i18n";
 
 function WifiStrengthIcon({ quality }: { quality: number | null }) {
   if (quality === null) {
@@ -29,6 +30,7 @@ function WifiStrengthIcon({ quality }: { quality: number | null }) {
 }
 
 export function WifiPopover({ metrics, networkStatus, isDemoMode = false, onClose }: WifiPopoverProps) {
+  const t = useT();
   const { data: networksFromApi } = useWifiNetworks();
   const {
     connectNetwork,
@@ -70,7 +72,7 @@ export function WifiPopover({ metrics, networkStatus, isDemoMode = false, onClos
       setPendingSsid(network.ssid);
       const password =
         network.security && network.security.length > 0
-          ? window.prompt(`Password for ${network.ssid}`) ?? ""
+          ? window.prompt(t("Password for {name}", { name: network.ssid })) ?? ""
           : undefined;
 
       if (network.security && (!password || password.trim().length === 0)) {
@@ -107,11 +109,11 @@ export function WifiPopover({ metrics, networkStatus, isDemoMode = false, onClos
             />
           )}
           <span className="text-sm font-semibold text-foreground">
-            {isEthernet ? "Ethernet" : "Wi-Fi"}
+            {isEthernet ? t("Ethernet") : t("Wi-Fi")}
           </span>
         </div>
         <span className="text-xs text-muted-foreground">
-          {status.connected ? "Connected" : "Disconnected"}
+          {status.connected ? t("Connected") : t("Disconnected")}
         </span>
       </div>
 
@@ -128,15 +130,15 @@ export function WifiPopover({ metrics, networkStatus, isDemoMode = false, onClos
               <div className="min-w-0">
                 <p className="text-sm text-foreground truncate">
                   {isEthernet
-                    ? (status.iface ?? "Ethernet")
-                    : (status.ssid ?? "No active Wi-Fi network")}
+                    ? (status.iface ?? t("Ethernet"))
+                    : (status.ssid ?? t("No active Wi-Fi network"))}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {isEthernet
-                    ? "Wired connection"
+                    ? t("Wired connection")
                     : status.iface
                       ? `Interface ${status.iface}`
-                      : "Interface unavailable"}
+                      : t("Interface unavailable")}
                 </p>
               </div>
               {status.connected && (
@@ -144,18 +146,16 @@ export function WifiPopover({ metrics, networkStatus, isDemoMode = false, onClos
               )}
             </div>
             <div className="grid grid-cols-2 gap-2 mt-3 text-xs text-muted-foreground">
-              {!isDemoMode && <span className="truncate">IPv4: {status.ipv4 ?? "--"}</span>}
+              {!isDemoMode && <span className="truncate">{t("IPv4:")}{" "}{status.ipv4 ?? "--"}</span>}
               {!isEthernet && (
                 <span className="truncate">
-                  Signal: {status.signalPercent ?? "--"}%
+                  {t("Signal:")}{" "}{status.signalPercent ?? "--"}%
                 </span>
               )}
               <span className="truncate">
-                Download: {metrics?.wifi.downloadMbps ?? "--"} Mbps
-              </span>
+                {t("Download:")}{" "}{metrics?.wifi.downloadMbps ?? "--"} {t("Mbps")}</span>
               <span className="truncate">
-                Upload: {metrics?.wifi.uploadMbps ?? "--"} Mbps
-              </span>
+                {t("Upload:")}{" "}{metrics?.wifi.uploadMbps ?? "--"} {t("Mbps")}</span>
             </div>
             {!isEthernet && (
               <div className="mt-3 flex items-center gap-2">
@@ -165,18 +165,17 @@ export function WifiPopover({ metrics, networkStatus, isDemoMode = false, onClos
                   disabled={!status.connected || isDisconnecting}
                   className="text-xs px-2.5 py-1.5 rounded-md border border-glass-border text-foreground disabled:opacity-50 disabled:cursor-not-allowed hover:bg-secondary/50 transition-colors"
                 >
-                  {isDisconnecting ? "Disconnecting..." : "Disconnect"}
+                  {isDisconnecting ? t("Disconnecting...") : t("Disconnect")}
                 </button>
               </div>
             )}
           </>
         ) : (
           <p className="text-xs text-muted-foreground">
-            Loading network details...
-          </p>
+            {t("Loading network details...")}</p>
         )}
         {actionError ? (
-          <p className="text-xs text-status-red mt-2">{actionError.message}</p>
+          <p className="text-xs text-status-red mt-2">{t(actionError.message)}</p>
         ) : null}
       </div>
 
@@ -184,8 +183,7 @@ export function WifiPopover({ metrics, networkStatus, isDemoMode = false, onClos
       {!isEthernet && (
         <div className="py-1 max-h-64 overflow-y-auto">
           <p className="px-3 pt-1 pb-1 text-xs text-muted-foreground uppercase tracking-wider">
-            Nearby Networks
-          </p>
+            {t("Nearby Networks")}</p>
           {hasNetworks ? (
             networks.map((network, idx) => (
               <div
@@ -203,7 +201,7 @@ export function WifiPopover({ metrics, networkStatus, isDemoMode = false, onClos
                     ) : null}
                   </div>
                   <span className="text-xs text-muted-foreground">
-                    Ch {network.channel ?? "--"} ·{" "}
+                    {t("Ch")}{" "}{network.channel ?? "--"} ·{" "}
                     {network.signalPercent ?? "--"}%
                   </span>
                 </div>
@@ -216,17 +214,16 @@ export function WifiPopover({ metrics, networkStatus, isDemoMode = false, onClos
                   className="text-2xs px-2 py-1 rounded-md border border-glass-border text-foreground hover:bg-secondary/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isConnecting && pendingSsid === network.ssid
-                    ? "Connecting..."
+                    ? t("Connecting...")
                     : status.ssid === network.ssid && status.connected
-                      ? "Connected"
-                      : "Connect"}
+                      ? t("Connected")
+                      : t("Connect")}
                 </button>
               </div>
             ))
           ) : (
             <div className="px-3 py-5 text-center text-xs text-muted-foreground">
-              No Wi-Fi scan data available
-            </div>
+              {t("No Wi-Fi scan data available")}</div>
           )}
         </div>
       )}

@@ -29,6 +29,7 @@ import { useSharedStoreActions } from "@/modules/apps/hooks/StoreActionsContext"
 import { useStoreApp } from "@/modules/apps/hooks/useStoreApp";
 import { Loader2 } from "@/components/icons/platform-icons";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useT, type Translate } from "@/lib/i18n";
 
 export type AppConfiguratorContext =
   | "installed_edit"
@@ -89,10 +90,12 @@ function defaultViewForContext(
 function titleForContext(
   context: AppConfiguratorContext,
   currentTitle: string,
+  t: Translate,
 ) {
-  if (context === "installed_edit") return `${currentTitle || "App"} Settings`;
-  if (context === "catalog_install") return `Install ${currentTitle || "App"}`;
-  return "Install Custom App";
+  const name = currentTitle || t("App");
+  if (context === "installed_edit") return t("{name} Settings", { name });
+  if (context === "catalog_install") return t("Install {name}", { name });
+  return t("Install Custom App");
 }
 
 export function AppConfiguratorPanel({
@@ -104,6 +107,7 @@ export function AppConfiguratorPanel({
   onClose,
   withinMobileWindow,
 }: AppConfiguratorPanelProps) {
+  const t = useT();
   const derivedTargetAppId = target
     ? target.appId || toAppId(target.appName)
     : undefined;
@@ -336,7 +340,7 @@ export function AppConfiguratorPanel({
     setComposeParseError(parsed.error);
   }
 
-  const title = titleForContext(context, classicState.title || seedTitle);
+  const title = titleForContext(context, classicState.title || seedTitle, t);
   const buttonLabel =
     context === "installed_edit"
       ? isSaving
@@ -448,23 +452,20 @@ export function AppConfiguratorPanel({
 
       {shouldBlockOnTemplateLoading ? (
         <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-          Loading app configuration...
-        </div>
+          {t("Loading app configuration...")}</div>
       ) : (
         <>
           {context === "installed_edit" && composeQuery.isError ? (
             <div className="mx-3 mt-2 rounded-lg border border-status-red/40 bg-status-red/10 px-2 py-1 text-2xs text-status-red">
               {String(composeQuery.error).includes("installed_compose_missing")
-                ? "Installed compose file is unavailable for this app."
-                : "Unable to load compose source for this app."}
+                ? t("Installed compose file is unavailable for this app.")
+                : t("Unable to load compose source for this app.")}
             </div>
           ) : null}
 
           {context !== "custom_install" && !effectiveTemplate ? (
             <div className="mx-3 mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-2xs text-amber-200">
-              App template metadata is unavailable. You can still edit and
-              submit manually.
-            </div>
+              {t("App template metadata is unavailable. You can still edit and submit manually.")}</div>
           ) : null}
 
           {activeView === "classic" ? (
@@ -502,10 +503,10 @@ export function AppConfiguratorPanel({
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-medium text-foreground">
                 {installingOperation.status === "success"
-                  ? "Installation complete"
+                  ? t("Installation complete")
                   : installingOperation.status === "error"
-                    ? "Installation failed"
-                    : installingOperation.step || "Installing…"}
+                    ? t("Installation failed")
+                    : installingOperation.step || t("Installing…")}
               </span>
               <span className="text-2xs tabular-nums text-muted-foreground shrink-0">
                 {installingOperation.progressPercent}%
@@ -525,8 +526,7 @@ export function AppConfiguratorPanel({
             </div>
             {installingOperation.status === "success" ? (
               <span className="text-2xs text-status-green">
-                Installed successfully — closing window…
-              </span>
+                {t("Installed successfully — closing window…")}</span>
             ) : null}
           </div>
         ) : (
@@ -536,11 +536,11 @@ export function AppConfiguratorPanel({
                 <span className="truncate text-xs text-status-red handheld:whitespace-normal handheld:[overflow-wrap:anywhere]">{saveError}</span>
               ) : context === "installed_edit" ? (
                 <span className="text-xs text-muted-foreground">
-                  {isSaving ? "Applying changes…" : "Edit and save to redeploy"}
+                  {isSaving ? t("Applying changes…") : t("Edit and save to redeploy")}
                 </span>
               ) : (
                 <span className="text-xs text-muted-foreground">
-                  {didSave ? "Installation started" : "Configure settings before installing"}
+                  {didSave ? t("Installation started") : t("Configure settings before installing")}
                 </span>
               )}
             </div>

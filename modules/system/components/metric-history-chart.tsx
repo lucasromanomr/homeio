@@ -5,6 +5,7 @@ import type { HistoryMetricKey } from "@/lib/client/metrics-history";
 import type { MetricsHistoryPoint } from "@/lib/shared/contracts/system";
 import { PANEL_INSET } from "@/lib/ui/surface-tokens";
 import { cn } from "@/lib/utils";
+import { msg, useT } from "@/lib/i18n";
 
 const WIDTH = 300;
 const HEIGHT = 64;
@@ -155,8 +156,9 @@ export function MetricHistoryChart({
   formatTime,
   rangeLabel,
   fitToData = false,
-  emptyLabel = "Collecting…",
+  emptyLabel = msg("Collecting…"),
 }: MetricHistoryChartProps) {
+  const t = useT();
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const firstT = points[0]?.t;
   // The right edge is the latest sample, not the clock: a 24 h point is the
@@ -206,7 +208,7 @@ export function MetricHistoryChart({
       >
         {scale === null ? (
           <span className="absolute inset-0 m-auto flex items-center justify-center text-xs text-muted-foreground/50">
-            {emptyLabel}
+            {t(emptyLabel)}
           </span>
         ) : (
           <>
@@ -216,7 +218,7 @@ export function MetricHistoryChart({
                 style={{ width: `${(toX(firstT) / WIDTH) * 100}%` }}
               >
                 {toX(firstT) > WIDTH * 0.25 ? (
-                  <span className="whitespace-nowrap text-[10px] text-muted-foreground/50">No data yet</span>
+                  <span className="whitespace-nowrap text-[10px] text-muted-foreground/50">{t("No data yet")}</span>
                 ) : null}
               </div>
             ) : null}
@@ -225,7 +227,7 @@ export function MetricHistoryChart({
               preserveAspectRatio="none"
               className="absolute inset-0 size-full"
               role="img"
-              aria-label={`${series.map((s) => s.label).join(" and ")} over the last ${rangeLabel}`}
+              aria-label={t("{series} over the last {range}", { series: series.map((s) => t(s.label)).join(t(" and ")), range: rangeLabel })}
             >
               {series.map((s) => {
                 const segments = buildSegments(points, s.key, toX, toY, gapMs);
@@ -274,7 +276,7 @@ export function MetricHistoryChart({
               return (
                 <div key={s.key} className="flex items-center gap-1.5 whitespace-nowrap font-mono">
                   <span className={cn("size-1.5 rounded-full bg-current", s.className)} />
-                  {series.length > 1 ? <span className="text-muted-foreground">{s.label}</span> : null}
+                  {series.length > 1 ? <span className="text-muted-foreground">{t(s.label)}</span> : null}
                   <span className="text-foreground">{value === null ? "--" : formatValue(value)}</span>
                 </div>
               );
@@ -287,11 +289,11 @@ export function MetricHistoryChart({
         <span>
           {partial && firstT !== undefined
             ? fitToData
-              ? `Since ${formatTime(firstT)}`
-              : `${rangeLabel} ago · data since ${formatTime(firstT)}`
-            : `${rangeLabel} ago`}
+              ? t("Since {time}", { time: formatTime(firstT) })
+              : t("{range} ago · data since {time}", { range: rangeLabel, time: formatTime(firstT) })
+            : t("{range} ago", { range: rangeLabel })}
         </span>
-        <span>Now</span>
+        <span>{t("Now")}</span>
       </div>
     </div>
   );

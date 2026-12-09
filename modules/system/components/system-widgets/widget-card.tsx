@@ -1,6 +1,7 @@
 import type { LucideIcon } from "@/components/icons/platform-icons";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 type WidgetCardProps = {
   title?: string;
@@ -15,6 +16,7 @@ export function WidgetCard({
   children,
   className,
 }: WidgetCardProps) {
+  const t = useT();
   return (
     <section
       className={cn(
@@ -38,7 +40,7 @@ export function WidgetCard({
             </div>
           ) : null}
           <h3 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-foreground/55">
-            {title}
+            {t(title)}
           </h3>
         </header>
       ) : null}

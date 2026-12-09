@@ -8,6 +8,7 @@ import type {
     PortRow,
     VolumeRow,
 } from "@/modules/apps/components/configurator/configurator-mapper";
+import { useT } from "@/lib/i18n";
 
 const NETWORK_OPTIONS = ["bridge", "host"] as const;
 const PORT_PROTOCOL_OPTIONS = ["TCP", "UDP", "TCP + UDP"] as const;
@@ -27,6 +28,7 @@ export function ClassicFormView({
   state,
   onChange,
 }: ClassicFormViewProps) {
+  const t = useT();
   const update = (patch: Partial<ClassicConfigState>) => {
     onChange({ ...state, ...patch });
   };
@@ -42,27 +44,27 @@ export function ClassicFormView({
       ) : null}
 
       <div className="space-y-3">
-        <Field label="Docker Image *">
+        <Field label={t("Docker Image *")}>
           <Input
-            ariaLabel="Docker Image"
+            ariaLabel={t("Docker Image")}
             value={state.dockerImage}
             onChange={(value) => update({ dockerImage: value })}
-            placeholder="e.g. nginx:latest"
+            placeholder={t("e.g. nginx:latest")}
             success
           />
         </Field>
 
-        <Field label="Title *">
+        <Field label={t("Title *")}>
           <Input
-            ariaLabel="Title"
+            ariaLabel={t("Title")}
             value={state.title}
             onChange={(value) => update({ title: value })}
-            placeholder="e.g. Your App Name"
+            placeholder={t("e.g. Your App Name")}
             success
           />
         </Field>
 
-        <Field label="Icon URL">
+        <Field label={t("Icon URL")}>
           <div className="flex items-center gap-2">
             <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-glass-border bg-secondary/30">
               {state.iconUrl ? (
@@ -73,11 +75,11 @@ export function ClassicFormView({
                   className="size-full object-cover"
                 />
               ) : (
-                <span className="text-xs text-muted-foreground">N/A</span>
+                <span className="text-xs text-muted-foreground">{t("N/A")}</span>
               )}
             </div>
             <Input
-              ariaLabel="Icon URL"
+              ariaLabel={t("Icon URL")}
               value={state.iconUrl}
               onChange={(value) => update({ iconUrl: value })}
               placeholder="https://..."
@@ -85,11 +87,11 @@ export function ClassicFormView({
           </div>
         </Field>
 
-        <Field label="Web UI">
+        <Field label={t("Web UI")}>
           <div className="grid grid-cols-1 gap-1.5 md:grid-cols-12">
             <div className="md:col-span-2">
               <Select
-                ariaLabel="Web UI protocol"
+                ariaLabel={t("Web UI protocol")}
                 value={state.webUi.protocol}
                 options={[
                   { value: "http", label: "http://" },
@@ -107,7 +109,7 @@ export function ClassicFormView({
             </div>
             <div className="md:col-span-5">
               <Input
-                ariaLabel="Web UI host"
+                ariaLabel={t("Web UI host")}
                 value={state.webUi.host}
                 onChange={(value) =>
                   update({
@@ -122,7 +124,7 @@ export function ClassicFormView({
             </div>
             <div className="md:col-span-2">
               <Input
-                ariaLabel="Web UI port"
+                ariaLabel={t("Web UI port")}
                 value={state.webUi.port}
                 onChange={(value) =>
                   update({
@@ -137,7 +139,7 @@ export function ClassicFormView({
             </div>
             <div className="md:col-span-3">
               <Input
-                ariaLabel="Web UI path"
+                ariaLabel={t("Web UI path")}
                 value={state.webUi.path}
                 onChange={(value) =>
                   update({
@@ -153,23 +155,20 @@ export function ClassicFormView({
           </div>
         </Field>
 
-        <Field label="Link">
+        <Field label={t("Link")}>
           <Input
-            ariaLabel="Custom link"
+            ariaLabel={t("Custom link")}
             value={state.webUiLink}
             onChange={(value) => update({ webUiLink: value })}
             placeholder="https://myapp.example.com"
           />
           <p className="mt-1 text-xs text-muted-foreground">
-            Where the Open button sends you. Leave empty to use this server&apos;s
-            address. Set it when the app is published through a tunnel or reverse
-            proxy.
-          </p>
+            {t("Where the Open button sends you. Leave empty to use this server's address. Set it when the app is published through a tunnel or reverse proxy.")}</p>
         </Field>
 
-        <Field label="Network">
+        <Field label={t("Network")}>
           <Select
-            ariaLabel="Network"
+            ariaLabel={t("Network")}
             value={state.network}
             options={NETWORK_OPTIONS.map((option) => ({
               value: option,
@@ -180,7 +179,7 @@ export function ClassicFormView({
         </Field>
 
         <Field
-          label="Port"
+          label={t("Port")}
           withAdd
           onAdd={() =>
             update({
@@ -223,7 +222,7 @@ export function ClassicFormView({
         </Field>
 
         <Field
-          label="Volumes"
+          label={t("Volumes")}
           withAdd
           onAdd={() =>
             update({
@@ -267,7 +266,7 @@ export function ClassicFormView({
         </Field>
 
         <Field
-          label="Environment Variables"
+          label={t("Environment Variables")}
           withAdd
           onAdd={() =>
             update({
@@ -311,7 +310,7 @@ export function ClassicFormView({
         </Field>
 
         <Field
-          label="Devices"
+          label={t("Devices")}
           withAdd
           onAdd={() => update({ devices: [...state.devices, ""] })}
         >
@@ -323,7 +322,7 @@ export function ClassicFormView({
         </Field>
 
         <Field
-          label="Container Command"
+          label={t("Container Command")}
           withAdd
           onAdd={() =>
             update({ containerCommands: [...state.containerCommands, ""] })
@@ -331,15 +330,15 @@ export function ClassicFormView({
         >
           <StringListEditor
             values={state.containerCommands}
-            placeholder="--config /app/config.yaml"
+            placeholder={t("--config /app/config.yaml")}
             onChange={(values) => update({ containerCommands: values })}
           />
         </Field>
 
-        <Field label="Privileges">
+        <Field label={t("Privileges")}>
           <Toggle
             type="button"
-            aria-label="Privileges"
+            aria-label={t("Privileges")}
             aria-pressed={state.privileged}
             pressed={state.privileged}
             variant="outline"
@@ -351,34 +350,34 @@ export function ClassicFormView({
                 state.privileged ? "bg-primary" : "bg-muted-foreground/50"
               }`}
             />
-            {state.privileged ? "Enabled" : "Disabled"}
+            {state.privileged ? t("Enabled") : t("Disabled")}
           </Toggle>
         </Field>
 
-        <Field label="Restart Policy">
+        <Field label={t("Restart Policy")}>
           <Input
-            ariaLabel="Restart Policy"
+            ariaLabel={t("Restart Policy")}
             value={state.restartPolicy}
             onChange={(value) => update({ restartPolicy: value })}
             placeholder="always"
           />
         </Field>
 
-        <Field label="Container Capabilities (cap-add)">
+        <Field label={t("Container Capabilities (cap-add)")}>
           <Input
-            ariaLabel="Container Capabilities (cap-add)"
+            ariaLabel={t("Container Capabilities (cap-add)")}
             value={state.capabilities}
             onChange={(value) => update({ capabilities: value })}
-            placeholder="NET_ADMIN,SYS_TIME"
+            placeholder={t("NET_ADMIN,SYS_TIME")}
           />
         </Field>
 
-        <Field label="Container Hostname">
+        <Field label={t("Container Hostname")}>
           <Input
-            ariaLabel="Container Hostname"
+            ariaLabel={t("Container Hostname")}
             value={state.hostname}
             onChange={(value) => update({ hostname: value })}
-            placeholder="Hostname of app container"
+            placeholder={t("Hostname of app container")}
             success
           />
         </Field>
@@ -398,18 +397,18 @@ function Field({
   withAdd?: boolean;
   onAdd?: () => void;
 }) {
+  const t = useT();
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <label className="text-xs font-semibold text-foreground">{label}</label>
+        <label className="text-xs font-semibold text-foreground">{t(label)}</label>
         {withAdd && (
           <button
             type="button"
             onClick={onAdd}
             className="cursor-pointer rounded-[var(--radius)] border border-glass-border bg-secondary/40 px-2.5 py-0.5 text-2xs font-medium text-foreground transition-colors hover:bg-secondary/60"
           >
-            + Add
-          </button>
+            {t("+ Add")}</button>
         )}
       </div>
       {children}
@@ -432,6 +431,7 @@ function Input({
   readOnly?: boolean;
   success?: boolean;
 }) {
+  const t = useT();
   return (
     <div className="relative">
       <input
@@ -439,7 +439,7 @@ function Input({
         aria-label={ariaLabel}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
+        placeholder={t(placeholder)}
         readOnly={readOnly}
         className={`h-9 w-full rounded-lg border bg-secondary/35 px-2.5 pr-8 text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none ${
           success
@@ -465,6 +465,7 @@ function Select({
   onChange: (value: string) => void;
   ariaLabel: string;
 }) {
+  const t = useT();
   return (
     <select
       aria-label={ariaLabel}
@@ -474,7 +475,7 @@ function Select({
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>
-          {option.label}
+          {t(option.label)}
         </option>
       ))}
     </select>
@@ -482,11 +483,11 @@ function Select({
 }
 
 function HintText() {
+  const t = useT();
   return (
     <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
       <Info className="size-3.5" />
-      Click &quot;+&quot; to add one.
-    </p>
+      {t("Click \"+\" to add one.")}</p>
   );
 }
 
@@ -499,6 +500,7 @@ function PortEditor({
   onRemove: () => void;
   onChange: (row: PortRow) => void;
 }) {
+  const t = useT();
   return (
     <div className="rounded-lg border border-glass-border bg-secondary/20 p-1.5">
       <div className="mb-1 flex justify-end">
@@ -507,8 +509,7 @@ function PortEditor({
           onClick={onRemove}
           className="cursor-pointer text-2xs text-muted-foreground hover:text-status-red"
         >
-          Remove
-        </button>
+          {t("Remove")}</button>
       </div>
       <div className="grid grid-cols-1 gap-1.5 md:grid-cols-3">
         <Input
@@ -516,17 +517,17 @@ function PortEditor({
           onChange={(value) =>
             onChange({ ...row, host: value.replace(/[^0-9]/g, "") })
           }
-          placeholder="Host"
+          placeholder={t("Host")}
         />
         <Input
           value={row.container}
           onChange={(value) =>
             onChange({ ...row, container: value.replace(/[^0-9]/g, "") })
           }
-          placeholder="Container"
+          placeholder={t("Container")}
         />
         <Select
-          ariaLabel="Protocol"
+          ariaLabel={t("Protocol")}
           value={row.protocol}
           options={PORT_PROTOCOL_OPTIONS.map((option) => ({
             value: option,
@@ -550,6 +551,7 @@ function VolumeEditor({
   onRemove: () => void;
   onChange: (row: VolumeRow) => void;
 }) {
+  const t = useT();
   return (
     <div className="rounded-lg border border-glass-border bg-secondary/20 p-1.5">
       <div className="mb-1 flex justify-end">
@@ -558,19 +560,18 @@ function VolumeEditor({
           onClick={onRemove}
           className="cursor-pointer text-2xs text-muted-foreground hover:text-status-red"
         >
-          Remove
-        </button>
+          {t("Remove")}</button>
       </div>
       <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
         <Input
           value={row.host}
           onChange={(value) => onChange({ ...row, host: value })}
-          placeholder="Host"
+          placeholder={t("Host")}
         />
         <Input
           value={row.container}
           onChange={(value) => onChange({ ...row, container: value })}
-          placeholder="Container"
+          placeholder={t("Container")}
         />
       </div>
     </div>
@@ -586,6 +587,7 @@ function EnvEditor({
   onRemove: () => void;
   onChange: (row: EnvRow) => void;
 }) {
+  const t = useT();
   return (
     <div className="rounded-lg border border-glass-border bg-secondary/20 p-1.5">
       <div className="mb-1 flex justify-end">
@@ -594,19 +596,18 @@ function EnvEditor({
           onClick={onRemove}
           className="cursor-pointer text-2xs text-muted-foreground hover:text-status-red"
         >
-          Remove
-        </button>
+          {t("Remove")}</button>
       </div>
       <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
         <Input
           value={row.key}
           onChange={(value) => onChange({ ...row, key: value })}
-          placeholder="KEY"
+          placeholder={t("KEY")}
         />
         <Input
           value={row.value}
           onChange={(value) => onChange({ ...row, value })}
-          placeholder="VALUE"
+          placeholder={t("VALUE")}
         />
       </div>
     </div>
@@ -622,6 +623,7 @@ function StringListEditor({
   placeholder: string;
   onChange: (values: string[]) => void;
 }) {
+  const t = useT();
   if (values.length === 0) {
     return <HintText />;
   }
@@ -643,8 +645,7 @@ function StringListEditor({
               }
               className="cursor-pointer text-2xs text-muted-foreground hover:text-status-red"
             >
-              Remove
-            </button>
+              {t("Remove")}</button>
           </div>
           <Input
             value={value}
@@ -655,7 +656,7 @@ function StringListEditor({
                 ),
               )
             }
-            placeholder={placeholder}
+            placeholder={t(placeholder)}
           />
         </div>
       ))}

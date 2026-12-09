@@ -1,6 +1,7 @@
 "use client";
 
 import { Globe, Loader2, Plug, Trash2 } from "@/components/icons/platform-icons";
+import { useT } from "@/lib/i18n";
 
 type ConfiguredShare = {
   id: string;
@@ -33,14 +34,14 @@ export function NetworkStorageGrid({
   onSelectServer,
   onUnmount,
 }: NetworkStorageGridProps) {
+  const t = useT();
   const hasContent = discoveredServers.length > 0 || configuredShares.length > 0;
 
   if (isDiscovering && !hasContent) {
     return (
       <div className="flex min-h-52 items-center justify-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="size-4 animate-spin" />
-        Scanning network...
-      </div>
+        {t("Scanning network...")}</div>
     );
   }
 
@@ -48,8 +49,8 @@ export function NetworkStorageGrid({
     return (
       <div className="flex min-h-52 flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
         <Globe className="size-8 opacity-25" />
-        <span>No servers or shares found.</span>
-        <span className="text-xs opacity-60">Try rescanning the network.</span>
+        <span>{t("No servers or shares found.")}</span>
+        <span className="text-xs opacity-60">{t("Try rescanning the network.")}</span>
       </div>
     );
   }
@@ -62,8 +63,7 @@ export function NetworkStorageGrid({
       {hasDiscovered && (
         <div>
           <p className="mb-2 text-[10px] uppercase tracking-[0.18em] text-muted-foreground/50">
-            Discovered on network
-          </p>
+            {t("Discovered on network")}</p>
           <div className="flex flex-col gap-1.5">
             {discoveredServers.map((server) => (
               <div
@@ -79,7 +79,7 @@ export function NetworkStorageGrid({
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium text-foreground">{server}</div>
-                  <div className="text-[10px] text-muted-foreground/60">SMB server</div>
+                  <div className="text-[10px] text-muted-foreground/60">{t("SMB server")}</div>
                 </div>
                 <button
                   type="button"
@@ -87,8 +87,7 @@ export function NetworkStorageGrid({
                   disabled={isBusy}
                   className="shrink-0 rounded-lg bg-sky-500/15 px-3 py-1.5 text-xs font-medium text-sky-400 transition-colors hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Use
-                </button>
+                  {t("Use")}</button>
               </div>
             ))}
           </div>
@@ -98,8 +97,7 @@ export function NetworkStorageGrid({
       {hasConfigured && (
         <div>
           <p className="mb-2 text-[10px] uppercase tracking-[0.18em] text-muted-foreground/50">
-            Configured shares
-          </p>
+            {t("Configured shares")}</p>
           <div className="flex flex-col gap-1.5">
             {configuredShares.map((share) => (
               <div
@@ -118,7 +116,7 @@ export function NetworkStorageGrid({
                     {share.host}/{share.share}
                   </div>
                   <div className="truncate text-[10px] text-muted-foreground/60">
-                    Mounted at /{share.mountPath}
+                    {t("Mounted at /")}{share.mountPath}
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -129,8 +127,7 @@ export function NetworkStorageGrid({
                       disabled={isBusy}
                       className="rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-400 transition-colors hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      Unmount
-                    </button>
+                      {t("Unmount")}</button>
                   ) : (
                     <button
                       type="button"
@@ -138,15 +135,14 @@ export function NetworkStorageGrid({
                       disabled={isBusy}
                       className="rounded-lg bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-400 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      Mount
-                    </button>
+                      {t("Mount")}</button>
                   )}
                   <button
                     type="button"
                     onClick={() => onRemove(share.id)}
                     disabled={isBusy}
                     className="flex size-7 items-center justify-center rounded-lg text-muted-foreground/40 transition-colors hover:bg-status-red/10 hover:text-status-red disabled:cursor-not-allowed disabled:opacity-50"
-                    aria-label="Remove share"
+                    aria-label={t("Remove share")}
                   >
                     <Trash2 className="size-3.5" />
                   </button>

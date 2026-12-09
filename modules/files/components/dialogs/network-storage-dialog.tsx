@@ -24,6 +24,7 @@ import {
 } from "@/modules/files/components/dialogs/network-storage/add-network-share-dialog";
 import { NetworkStorageGrid } from "@/modules/files/components/dialogs/network-storage/network-storage-grid";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useT } from "@/lib/i18n";
 
 type NetworkStorageDialogProps = {
   isOpen: boolean;
@@ -43,6 +44,7 @@ export function NetworkStorageDialog({
   onClose,
   onNavigateToNetwork,
 }: NetworkStorageDialogProps) {
+  const t = useT();
   const currentUserQuery = useCurrentUser();
   const autoDiscoverRanRef = useRef(false);
   const [isAddFormOpen, setIsAddFormOpen] = useState(false);
@@ -160,8 +162,8 @@ export function NetworkStorageDialog({
           className="max-w-[min(96vw,60rem)] gap-0 overflow-hidden rounded-[calc(var(--radius)+0.75rem)] border-glass-border bg-popover/96 p-0 shadow-2xl shadow-black/45 backdrop-blur-2xl handheld:grid-rows-[auto_minmax(0,1fr)_auto]"
         >
           <DialogHeader className="sr-only">
-            <DialogTitle>Network Storage</DialogTitle>
-            <DialogDescription>Discover, mount, and manage SMB shares.</DialogDescription>
+            <DialogTitle>{t("Network Storage")}</DialogTitle>
+            <DialogDescription>{t("Discover, mount, and manage SMB shares.")}</DialogDescription>
           </DialogHeader>
 
           {/* Window chrome title bar */}
@@ -171,7 +173,7 @@ export function NetworkStorageDialog({
               <button
                 onClick={onClose}
                 className="group flex size-3 cursor-pointer items-center justify-center rounded-full bg-[#ff5f57] transition-all hover:brightness-110 handheld:size-[var(--mobile-touch-target)] handheld:bg-transparent handheld:text-muted-foreground"
-                aria-label="Close"
+                aria-label={t("Close")}
               >
                 <X className="size-[7px] text-[#6a0002] opacity-0 transition-opacity group-hover:opacity-100 handheld:size-4 handheld:text-current handheld:opacity-100" />
               </button>
@@ -181,7 +183,7 @@ export function NetworkStorageDialog({
 
             {/* Centered title */}
             <div className="flex flex-1 items-center justify-center">
-              <span className="text-xs font-medium text-foreground/80 handheld:text-center handheld:text-sm handheld:font-semibold">Network Storage</span>
+              <span className="text-xs font-medium text-foreground/80 handheld:text-center handheld:text-sm handheld:font-semibold">{t("Network Storage")}</span>
             </div>
 
             {/* Right actions */}
@@ -197,8 +199,7 @@ export function NetworkStorageDialog({
                 ) : (
                   <RefreshCw className="size-3" />
                 )}
-                Rescan
-              </button>
+                {t("Rescan")}</button>
             </div>
           </div>
 
@@ -226,8 +227,8 @@ export function NetworkStorageDialog({
               }}
               disabled={isBusy}
               className="absolute bottom-5 right-5 flex size-11 items-center justify-center rounded-full bg-primary/20 text-primary shadow-lg shadow-primary/10 transition-colors hover:bg-primary/30 disabled:cursor-not-allowed disabled:opacity-50"
-              aria-label="Add network share"
-              title="Add network share"
+              aria-label={t("Add network share")}
+              title={t("Add network share")}
             >
               <Plus className="size-5" />
             </button>

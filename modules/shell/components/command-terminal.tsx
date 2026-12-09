@@ -16,6 +16,7 @@ import {
     useState,
     type FocusEvent,
 } from "react";
+import { useT } from "@/lib/i18n";
 
 type TermLine = {
   type: "input" | "output" | "error" | "info" | "welcome";
@@ -99,6 +100,7 @@ export function CommandTerminal({
   commandRequest?: TerminalCommandRequest;
   readOnly?: boolean;
 }) {
+  const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
 
   const [lines, setLines] = useState<TermLine[]>([
@@ -548,36 +550,36 @@ Shortcuts: Ctrl+C interrupt  Ctrl+L clear  Ctrl+F search  Ctrl+W delete word`,
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
-                aria-label="Search terminal output"
+                aria-label={t("Search terminal output")}
               >
                 <Search className="size-3.5" />
               </button>
             </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={6}>Search output (Ctrl+F)</TooltipContent>
+            <TooltipContent side="bottom" sideOffset={6}>{t("Search output (Ctrl+F)")}</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
               <button
                 onClick={handleCopyAll}
                 className="rounded p-1 text-muted-foreground transition-colors hover:text-foreground cursor-pointer handheld:grid handheld:size-11 handheld:place-items-center"
-                aria-label="Copy all terminal output"
+                aria-label={t("Copy all terminal output")}
               >
                 <Copy className="size-3.5" />
               </button>
             </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={6}>Copy all output</TooltipContent>
+            <TooltipContent side="bottom" sideOffset={6}>{t("Copy all output")}</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
               <button
                 onClick={handleDownloadTranscript}
                 className="rounded p-1 text-muted-foreground transition-colors hover:text-foreground cursor-pointer handheld:grid handheld:size-11 handheld:place-items-center"
-                aria-label="Download terminal transcript"
+                aria-label={t("Download terminal transcript")}
               >
                 <Download className="size-3.5" />
               </button>
             </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={6}>Download transcript</TooltipContent>
+            <TooltipContent side="bottom" sideOffset={6}>{t("Download transcript")}</TooltipContent>
           </Tooltip>
         </div>
       </div>
@@ -608,8 +610,8 @@ Shortcuts: Ctrl+C interrupt  Ctrl+L clear  Ctrl+F search  Ctrl+W delete word`,
                 scheduleFocusInput();
               }
             }}
-            placeholder="Search output…"
-            aria-label="Search output"
+            placeholder={t("Search output…")}
+            aria-label={t("Search output")}
             className="min-w-0 flex-1 bg-transparent font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground handheld:min-h-11 handheld:text-base"
             spellCheck={false}
           />
@@ -618,7 +620,7 @@ Shortcuts: Ctrl+C interrupt  Ctrl+L clear  Ctrl+F search  Ctrl+W delete word`,
             <span className="shrink-0 font-mono text-xs text-muted-foreground handheld:sr-only" role="status">
               {searchMatchLineIndices.length > 0
                 ? `${searchMatchIndex + 1}/${searchMatchLineIndices.length}`
-                : "no matches"}
+                : t("no matches")}
             </span>
           )}
 
@@ -626,14 +628,14 @@ Shortcuts: Ctrl+C interrupt  Ctrl+L clear  Ctrl+F search  Ctrl+W delete word`,
             <button
               onClick={() => navigateSearchMatch("prev")}
               className="rounded px-1 py-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground cursor-pointer handheld:size-11"
-              title="Previous match (Shift+Enter)"
+              title={t("Previous match (Shift+Enter)")}
             >
               ↑
             </button>
             <button
               onClick={() => navigateSearchMatch("next")}
               className="rounded px-1 py-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground cursor-pointer handheld:size-11"
-              title="Next match (Enter)"
+              title={t("Next match (Enter)")}
             >
               ↓
             </button>
@@ -646,7 +648,7 @@ Shortcuts: Ctrl+C interrupt  Ctrl+L clear  Ctrl+F search  Ctrl+W delete word`,
               scheduleFocusInput();
             }}
             className="rounded p-1 text-muted-foreground transition-colors hover:text-foreground cursor-pointer handheld:grid handheld:size-11 handheld:place-items-center"
-            aria-label="Close search"
+            aria-label={t("Close search")}
           >
             <X className="size-3.5" />
           </button>
@@ -702,12 +704,11 @@ Shortcuts: Ctrl+C interrupt  Ctrl+L clear  Ctrl+F search  Ctrl+W delete word`,
 
         {readOnly ? (
           <div className="pt-2 text-xs text-muted-foreground">
-            Read-only mode. Command input is disabled.
-          </div>
+            {t("Read-only mode. Command input is disabled.")}</div>
         ) : (
           <form onSubmit={handleSubmit} className="flex items-center">
             <span className="text-status-green shrink-0 handheld:max-w-[45%] handheld:truncate">{getPrompt(cwd)}</span>
-            <span>&nbsp;</span>
+            <span>{t(" ")}</span>
             <input
               ref={inputRef}
               type="text"
@@ -720,7 +721,7 @@ Shortcuts: Ctrl+C interrupt  Ctrl+L clear  Ctrl+F search  Ctrl+W delete word`,
               onFocus={() => setIsFocused(true)}
               onBlur={handleInputBlur}
               className="min-w-0 flex-1 bg-transparent text-foreground outline-none font-mono text-sm caret-primary handheld:min-h-11 handheld:text-base"
-              aria-label="Terminal command"
+              aria-label={t("Terminal command")}
               enterKeyHint="send"
               autoFocus
               spellCheck={false}
@@ -742,10 +743,10 @@ Shortcuts: Ctrl+C interrupt  Ctrl+L clear  Ctrl+F search  Ctrl+W delete word`,
                 : "text-status-green/70"
           }
         >
-          {isExecuting ? "running…" : readOnly ? "read-only" : "ready"}
+          {isExecuting ? t("running…") : readOnly ? t("read-only") : t("ready")}
         </span>
         <span>{toPromptPath(cwd)}</span>
-        <span>{commandHistory.length} cmds</span>
+        <span>{commandHistory.length} {t("cmds")}</span>
       </div>
     </div>
   );

@@ -16,6 +16,7 @@ import {
 import { OsIcon } from "@/components/icons/OsIcon";
 import { APP_ICONS } from "@/components/icons/icon-assets";
 import { useRef, useState } from "react";
+import { msg, useT } from "@/lib/i18n";
 
 export type DockItemDef = {
   id: string;
@@ -25,12 +26,12 @@ export type DockItemDef = {
 };
 
 export const dockItemDefs: DockItemDef[] = [
-  { id: "apps",      name: "Home",      icon: GridDotsRegular,      iconBg: "bg-blue-500/80" },
-  { id: "terminal",  name: "Terminal",  icon: WindowConsoleRegular, iconBg: "bg-slate-700/90" },
-  { id: "files",     name: "Files",     icon: OpenFolderRegular,    iconBg: "bg-amber-500/80" },
-  { id: "monitor",   name: "Monitor",   icon: PulseRegular,         iconBg: "bg-emerald-600/80" },
-  { id: "app-store", name: "App Store", icon: AppStore24Regular,    iconBg: "bg-purple-600/80" },
-  { id: "settings",  name: "Settings",  icon: SettingsRegular,      iconBg: "bg-zinc-600/80" },
+  { id: "apps",      name: msg("Home"),      icon: GridDotsRegular,      iconBg: "bg-blue-500/80" },
+  { id: "terminal",  name: msg("Terminal"),  icon: WindowConsoleRegular, iconBg: "bg-slate-700/90" },
+  { id: "files",     name: msg("Files"),     icon: OpenFolderRegular,    iconBg: "bg-amber-500/80" },
+  { id: "monitor",   name: msg("Monitor"),   icon: PulseRegular,         iconBg: "bg-emerald-600/80" },
+  { id: "app-store", name: msg("App Store"), icon: AppStore24Regular,    iconBg: "bg-purple-600/80" },
+  { id: "settings",  name: msg("Settings"),  icon: SettingsRegular,      iconBg: "bg-zinc-600/80" },
 ];
 
 type DockProps = {
@@ -48,6 +49,7 @@ export function Dock({
   position = "bottom",
   animationsEnabled = true,
 }: DockProps) {
+  const t = useT();
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const dockRef = useRef<HTMLDivElement>(null);
   const isVertical = position === "left" || position === "right";
@@ -78,7 +80,7 @@ export function Dock({
           boxShadow: "var(--system-shadow-dock), inset 0 1px 0 rgba(255,255,255,0.12), inset 0 -1px 0 rgba(0,0,0,0.07)",
         }}
         onMouseLeave={() => setHoveredIndex(null)}
-        aria-label="Quick launch dock"
+        aria-label={t("Quick launch dock")}
       >
         {dockItemDefs.map((item, index) => {
           const scale = animationsEnabled ? getScale(index) : 1;
@@ -108,12 +110,12 @@ export function Dock({
                         : "none",
                     }}
                     className="relative size-11 rounded-2xl overflow-hidden cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-                    aria-label={item.name}
+                    aria-label={t(item.name)}
                     aria-pressed={isFocused}
                   >
                     <OsIcon
                       src={osSrc}
-                      alt={item.name}
+                      alt={t(item.name)}
                       className={`size-full rounded-2xl object-contain transition-[box-shadow] duration-150 ${
                         isFocused
                           ? "shadow-[0_0_0_2px_hsl(var(--primary)/0.5),0_2px_8px_rgba(0,0,0,0.3)]"
@@ -126,7 +128,7 @@ export function Dock({
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side={isVertical ? (position === "left" ? "right" : "left") : "top"} sideOffset={8}>
-                  {item.name}
+                  {t(item.name)}
                 </TooltipContent>
               </Tooltip>
               {/* Always rendered to reserve space — invisible when not running */}

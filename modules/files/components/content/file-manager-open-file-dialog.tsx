@@ -11,6 +11,7 @@ import {
 import { getFileIcon, type FileEntry } from "@/modules/files/components/file-manager-presenters";
 import React, { useState } from "react";
 import type { SetStateAction } from "react";
+import { useT } from "@/lib/i18n";
 
 type OpenFileDialogProps = {
   active: boolean;
@@ -53,6 +54,7 @@ export function OpenFileDialog({
   openFileViewer,
   showSaveOpenFile,
 }: OpenFileDialogProps) {
+  const t = useT();
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
   const headerEntry =
@@ -79,7 +81,7 @@ export function OpenFileDialog({
           {/* Accessible title/description (visually hidden) */}
           <DialogTitle className="sr-only">{openFile.entry.name}</DialogTitle>
           <DialogDescription className="sr-only">
-            File editor — {openFileBadgeLabel}
+            {t("File editor —")}{" "}{openFileBadgeLabel}
           </DialogDescription>
 
           {/* Window chrome title bar */}
@@ -89,7 +91,7 @@ export function OpenFileDialog({
               <button
                 onClick={handleCloseRequest}
                 className="group flex size-3 cursor-pointer items-center justify-center rounded-full bg-[#ff5f57] transition-all hover:brightness-110 handheld:size-11 handheld:rounded-xl handheld:bg-[var(--mobile-canvas)] handheld:text-foreground handheld:active:bg-primary/15"
-                aria-label="Close"
+                aria-label={t("Close")}
               >
                 <X className="size-[7px] text-[#6a0002] opacity-0 transition-opacity group-hover:opacity-100 handheld:size-5 handheld:text-foreground handheld:opacity-100" />
               </button>
@@ -109,7 +111,7 @@ export function OpenFileDialog({
                 {hasUnsavedChanges ? (
                   <span
                     className="size-1.5 shrink-0 rounded-full bg-status-amber"
-                    title="Unsaved changes"
+                    title={t("Unsaved changes")}
                   />
                 ) : null}
                 <span className={`${FILES_BADGE_SURFACE} px-1.5 py-px text-[10px] uppercase tracking-wider text-primary/70`}>
@@ -121,7 +123,7 @@ export function OpenFileDialog({
             {/* Right gutter — balances traffic lights */}
             <div className="hidden w-[76px] items-center justify-end px-4 sm:flex">
               {hasUnsavedChanges ? (
-                <span className="text-[11px] tabular-nums text-muted-foreground/40">⌘S</span>
+                <span className="text-[11px] tabular-nums text-muted-foreground/40">{t("⌘S")}</span>
               ) : null}
             </div>
           </div>
@@ -151,8 +153,7 @@ export function OpenFileDialog({
                   className="system-primary-action pointer-events-auto inline-flex h-9 items-center gap-1.5 px-4 text-sm font-medium transition-all hover:brightness-110 disabled:pointer-events-none disabled:opacity-0 handheld:h-11"
                 >
                   <Save className="size-3.5" />
-                  Save
-                </button>
+                  {t("Save")}</button>
               </div>
             ) : null}
 
@@ -160,7 +161,7 @@ export function OpenFileDialog({
             {showDiscardConfirm ? (
               <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-4 border-t border-glass-border/50 bg-popover/90 px-5 py-3 backdrop-blur-xl">
                 <p className="text-sm text-foreground/75">
-                  Discard changes to{" "}
+                  {t("Discard changes to")}{" "}
                   <span className="font-medium text-foreground">{openFile.entry.name}</span>?
                 </p>
                 <div className="flex items-center gap-2">
@@ -168,14 +169,12 @@ export function OpenFileDialog({
                     onClick={() => setShowDiscardConfirm(false)}
                     className="h-8 rounded-[var(--system-radius-control)] border border-glass-border/60 bg-white/5 px-3 text-xs font-medium text-foreground/70 transition-colors hover:bg-white/8 hover:text-foreground handheld:h-11"
                   >
-                    Keep editing
-                  </button>
+                    {t("Keep editing")}</button>
                   <button
                     onClick={() => { setShowDiscardConfirm(false); onClose(); }}
                     className="h-8 rounded-[var(--system-radius-control)] border border-status-red/20 bg-status-red/12 px-3 text-xs font-medium text-status-red transition-colors hover:bg-status-red/20 handheld:h-11"
                   >
-                    Discard
-                  </button>
+                    {t("Discard")}</button>
                 </div>
               </div>
             ) : null}

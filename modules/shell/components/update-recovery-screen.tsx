@@ -10,6 +10,7 @@ import {
 import { StatusScreen } from "@/modules/shell/components/status-screen";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { msg, useT } from "@/lib/i18n";
 
 const HEALTH_POLL_MS = 2_000;
 const STARTING_PHASE_MS = 4_000;
@@ -24,7 +25,7 @@ type UpdateRecoveryScreenProps = {
 function getUpdateRecoveryCopy(phase: UpdateRecoveryPhase, fatalError: string | null) {
   if (phase === "failed") {
     return {
-      title: "Homeio update could not start",
+      title: msg("Homeio update could not start"),
       body:
         fatalError ??
         "The update request failed before the service restart began. Return to Homeio and try again.",
@@ -33,20 +34,20 @@ function getUpdateRecoveryCopy(phase: UpdateRecoveryPhase, fatalError: string | 
 
   if (phase === "reconnecting") {
     return {
-      title: "Reconnecting to Homeio...",
+      title: msg("Reconnecting to Homeio..."),
       body: "The update completed and Homeio is coming back. This page will refresh automatically when the new build is ready.",
     };
   }
 
   if (phase === "waiting") {
     return {
-      title: "Applying Homeio update...",
+      title: msg("Applying Homeio update..."),
       body: "The updater is rebuilding and restarting Homeio now. This page will reconnect automatically when the updated service is available again.",
     };
   }
 
   return {
-    title: "Starting Homeio update...",
+    title: msg("Starting Homeio update..."),
     body: "Preparing the updater now. This page will stay in recovery mode until Homeio finishes restarting.",
   };
 }
@@ -55,6 +56,7 @@ export function UpdateRecoveryScreen({
   manageRecovery = true,
   phaseOverride,
 }: UpdateRecoveryScreenProps) {
+  const t = useT();
   const router = useRouter();
   const [phase, setPhase] = useState<UpdateRecoveryPhase>("starting");
   const [fatalError, setFatalError] = useState<string | null>(null);
@@ -169,7 +171,7 @@ export function UpdateRecoveryScreen({
 
   return (
     <StatusScreen
-      title={phaseCopy.title}
+      title={t(phaseCopy.title)}
       body={phaseCopy.body}
       failed={phase === "failed"}
       action={

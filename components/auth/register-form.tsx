@@ -10,6 +10,7 @@ import {
 } from "@/components/icons/platform-icons";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useT, msg } from "@/lib/i18n";
 
 type WizardStep = "welcome" | "account" | "setup" | "done";
 
@@ -17,20 +18,21 @@ const WIZARD_STEPS: WizardStep[] = ["welcome", "account", "setup", "done"];
 
 const setupSteps = [
   {
-    title: "Creating your account",
-    description: "Saving credentials and creating the first session.",
+    title: msg("Creating your account"),
+    description: msg("Saving credentials and creating the first session."),
   },
   {
-    title: "Preparing storage",
-    description: "Creating required folders and workspace paths.",
+    title: msg("Preparing storage"),
+    description: msg("Creating required folders and workspace paths."),
   },
   {
-    title: "Setting up the App Store",
-    description: "Downloading and indexing the default catalog.",
+    title: msg("Setting up the App Store"),
+    description: msg("Downloading and indexing the default catalog."),
   },
 ] as const;
 
 export function RegisterForm() {
+  const t = useT();
   const router = useRouter();
   const [step, setStep] = useState<WizardStep>("welcome");
   const [username, setUsername] = useState("");
@@ -123,32 +125,27 @@ export function RegisterForm() {
             <div className="system-hero-surface flex size-[5.5rem] items-center justify-center handheld:size-14 handheld:bg-[var(--mobile-panel)] handheld:shadow-none">
               <Image
                 src="/icon.png"
-                alt="Homeio"
+                alt={t("Homeio")}
                 width={64}
                 height={64}
                 className="relative z-10 size-[3.4rem] blur-[0.12px] handheld:size-10 handheld:blur-none"
               />
             </div>
             <div className="system-pill-surface mt-2 px-3 py-1 text-[10px] tracking-[0.22em] text-foreground/54 uppercase handheld:hidden">
-              Home server
-            </div>
+              {t("Home server")}</div>
           </div>
 
           <h1 className="text-[1.6rem] font-medium leading-[1.2] tracking-[-0.03em] text-foreground handheld:text-left handheld:text-3xl">
-            Welcome to your<br />Home Server
-          </h1>
+            {t("Welcome to your")}<br />{t("Home Server")}</h1>
           <p className="mx-auto mb-7 mt-2.5 max-w-[22rem] text-[12px] leading-relaxed text-muted-foreground/72 handheld:mx-0 handheld:text-left handheld:text-sm">
-            Set up your private home server in minutes. All your files, apps,
-            and settings — in one place.
-          </p>
+            {t("Set up your private home server in minutes. All your files, apps, and settings — in one place.")}</p>
 
           <button
             type="button"
             onClick={() => setStep("account")}
             className="system-primary-action inline-flex cursor-pointer items-center gap-2 rounded-full px-8 py-2.5 text-sm font-medium transition-all hover:brightness-110 handheld:min-h-11 handheld:w-full handheld:justify-center"
           >
-            Get Started
-            <ArrowRight className="size-4" />
+            {t("Get Started")}<ArrowRight className="size-4" />
           </button>
         </div>
       )}
@@ -159,23 +156,20 @@ export function RegisterForm() {
             <div className="system-hero-surface flex size-22 items-center justify-center handheld:size-14 handheld:bg-[var(--mobile-panel)] handheld:shadow-none">
               <Image
                 src="/icon.png"
-                alt="Homeio"
+                alt={t("Homeio")}
                 width={64}
                 height={64}
                 className="relative z-10 size-[3.2rem] blur-[0.12px] handheld:size-10 handheld:blur-none"
               />
             </div>
             <div className="system-pill-surface mt-2 px-3 py-1 text-[10px] tracking-[0.22em] text-foreground/54 uppercase handheld:hidden">
-              Home server
-            </div>
+              {t("Home server")}</div>
           </div>
 
           <p className="text-[1.48rem] font-medium tracking-[-0.03em] text-foreground">
-            Create admin account
-          </p>
+            {t("Create admin account")}</p>
           <p className="mb-5 mt-1 text-[11px] tracking-[0.18em] text-muted-foreground/78 uppercase">
-            Configure local access
-          </p>
+            {t("Configure local access")}</p>
 
           <form className="space-y-3 text-left" onSubmit={handleAccountSubmit}>
             <div className="system-soft-surface px-2.5 py-2">
@@ -187,13 +181,13 @@ export function RegisterForm() {
                   </div>
                   <input
                     id="username"
-                    aria-label="Admin username"
+                    aria-label={t("Admin username")}
                     name="username"
                     type="text"
                     autoComplete="username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Admin username"
+                    placeholder={t("Admin username")}
                     className="h-11 min-w-0 w-full border-0 bg-transparent px-1 text-base sm:h-10 sm:text-[15px] handheld:h-11 handheld:text-base text-foreground outline-none placeholder:text-muted-foreground/52"
                     required
                     autoFocus
@@ -206,20 +200,20 @@ export function RegisterForm() {
                   </div>
                   <input
                     id="password"
-                    aria-label="New password"
+                    aria-label={t("New password")}
                     name="password"
                     type={isPasswordVisible ? "text" : "password"}
                     autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="New password"
+                    placeholder={t("New password")}
                     className="h-11 min-w-0 w-full border-0 bg-transparent px-1 text-base sm:h-10 sm:text-[15px] handheld:h-11 handheld:text-base text-foreground outline-none placeholder:text-muted-foreground/52"
                     required
                   />
                   <button
                     type="button"
                     className="flex size-9 shrink-0 cursor-pointer handheld:size-11 items-center justify-center rounded-[var(--system-radius-icon)] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                    aria-label={isPasswordVisible ? "Hide password" : "Show password"}
+                    aria-label={isPasswordVisible ? t("Hide password") : t("Show password")}
                     onClick={() => setIsPasswordVisible((v) => !v)}
                   >
                     {isPasswordVisible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -232,20 +226,20 @@ export function RegisterForm() {
                   </div>
                   <input
                     id="confirmPassword"
-                    aria-label="Confirm new password"
+                    aria-label={t("Confirm new password")}
                     name="confirmPassword"
                     type={isConfirmPasswordVisible ? "text" : "password"}
                     autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Confirm new password"
+                    placeholder={t("Confirm new password")}
                     className="h-11 min-w-0 w-full border-0 bg-transparent px-1 text-base sm:h-10 sm:text-[15px] handheld:h-11 handheld:text-base text-foreground outline-none placeholder:text-muted-foreground/52"
                     required
                   />
                   <button
                     type="button"
                     className="flex size-9 shrink-0 cursor-pointer handheld:size-11 items-center justify-center rounded-[var(--system-radius-icon)] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                    aria-label={isConfirmPasswordVisible ? "Hide confirm password" : "Show confirm password"}
+                    aria-label={isConfirmPasswordVisible ? t("Hide confirm password") : t("Show confirm password")}
                     onClick={() => setIsConfirmPasswordVisible((v) => !v)}
                   >
                     {isConfirmPasswordVisible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -273,8 +267,7 @@ export function RegisterForm() {
               }
               className="system-primary-action w-full cursor-pointer rounded-full py-2.5 text-sm font-medium transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Continue
-            </button>
+              {t("Continue")}</button>
           </form>
 
           <button
@@ -282,8 +275,7 @@ export function RegisterForm() {
             onClick={() => { setError(null); setStep("welcome"); }}
             className="mt-4 text-xs text-muted-foreground/50 transition-colors hover:text-muted-foreground/80"
           >
-            ← Back
-          </button>
+            {t("← Back")}</button>
         </div>
       )}
 
@@ -293,23 +285,21 @@ export function RegisterForm() {
             <div className="system-hero-surface flex size-22 items-center justify-center handheld:size-14 handheld:bg-[var(--mobile-panel)] handheld:shadow-none">
               <Image
                 src="/icon.png"
-                alt="Homeio"
+                alt={t("Homeio")}
                 width={64}
                 height={64}
                 className="relative z-10 size-[3.2rem] blur-[0.12px] handheld:size-10 handheld:blur-none"
               />
             </div>
             <div className="system-pill-surface mt-2 px-3 py-1 text-[10px] tracking-[0.22em] text-foreground/54 uppercase handheld:hidden">
-              Home server
-            </div>
+              {t("Home server")}</div>
           </div>
 
           <p className="text-[1.4rem] font-medium tracking-[-0.03em] text-foreground">
-            {currentSetupStep?.title}
+            {t(currentSetupStep?.title)}
           </p>
           <p className="mb-4 mt-1 text-[11px] tracking-[0.18em] text-muted-foreground/80 uppercase">
-            Setup in progress
-          </p>
+            {t("Setup in progress")}</p>
 
           <div className="system-soft-surface px-2.5 py-2">
             <div className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/10" />
@@ -326,18 +316,15 @@ export function RegisterForm() {
               </div>
 
               <p className="text-sm font-medium text-foreground">
-                {currentSetupStep?.description}
+                {t(currentSetupStep?.description)}
               </p>
               <p className="mt-2 text-xs leading-5 text-muted-foreground/92">
-                First launch may take longer while background services finish
-                initialization.
-              </p>
+                {t("First launch may take longer while background services finish initialization.")}</p>
 
               <div className="mt-3.5 flex items-center gap-3">
                 <span className="inline-flex size-8 shrink-0 animate-spin rounded-full border border-white/18 border-t-white" />
                 <span className="text-xs tracking-[0.18em] text-foreground/62 uppercase">
-                  Working
-                </span>
+                  {t("Working")}</span>
               </div>
             </div>
           </div>
@@ -350,23 +337,20 @@ export function RegisterForm() {
             <div className="system-hero-surface flex size-[5.5rem] items-center justify-center handheld:size-14 handheld:bg-[var(--mobile-panel)] handheld:shadow-none">
               <Image
                 src="/icon.png"
-                alt="Homeio"
+                alt={t("Homeio")}
                 width={64}
                 height={64}
                 className="relative z-10 size-[3.4rem] blur-[0.12px] handheld:size-10 handheld:blur-none"
               />
             </div>
             <div className="system-pill-surface mt-2 px-3 py-1 text-[10px] tracking-[0.22em] text-foreground/54 uppercase handheld:hidden">
-              Home server
-            </div>
+              {t("Home server")}</div>
           </div>
 
           <p className="text-[1.6rem] font-medium leading-[1.2] tracking-[-0.03em] text-foreground">
-            You&apos;re all set
-          </p>
+            {t("You're all set")}</p>
           <p className="mx-auto mb-7 mt-2.5 max-w-[22rem] text-[12px] leading-relaxed text-muted-foreground/72">
-            Your home server is ready. Sign in to access your dashboard.
-          </p>
+            {t("Your home server is ready. Sign in to access your dashboard.")}</p>
 
           <button
             type="button"
@@ -376,8 +360,7 @@ export function RegisterForm() {
             }}
             className="system-primary-action inline-flex cursor-pointer items-center gap-2 rounded-full px-8 py-2.5 text-sm font-medium transition-all hover:brightness-110"
           >
-            Open Dashboard
-            <ArrowRight className="size-4" />
+            {t("Open Dashboard")}<ArrowRight className="size-4" />
           </button>
         </div>
       )}

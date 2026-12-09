@@ -21,6 +21,7 @@ import {
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowClockwise24Regular, ArrowRepeatAll24Regular, Code24Regular, Copy24Regular, DocumentText24Regular, Open24Regular, Play24Regular, Settings24Regular, Stop24Regular, Delete24Regular } from "@fluentui/react-icons";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { useT } from "@/lib/i18n";
 
 type AppGridAction =
   | "open"
@@ -55,6 +56,7 @@ export function AppGridContextMenu({
   onAction: (action: AppGridAction) => void;
   onClose?: () => void;
 }) {
+  const t = useT();
   const mobile = Boolean(onClose);
   const mobileIcon = (Icon: typeof Open24Regular, desktopIcon: ReactNode) =>
     mobile ? <Icon className="size-5 shrink-0" aria-hidden="true" /> : desktopIcon;
@@ -62,65 +64,65 @@ export function AppGridContextMenu({
     <>
       <AppGridContextMenuItem
         icon={mobileIcon(Open24Regular, <ExternalLink className="size-3.5" />)}
-        label="Open Dashboard"
+        label={t("Open Dashboard")}
         disabled={!hasDashboardUrl}
-        title={!hasDashboardUrl ? "No web port configured for this app." : undefined}
+        title={!hasDashboardUrl ? t("No web port configured for this app.") : undefined}
         onClick={() => onAction("open")}
       />
       {app.status === "running" || app.status === "partial" ? (
         <AppGridContextMenuItem
           icon={mobileIcon(Stop24Regular, <Square className="size-3.5" />)}
-          label="Stop Container"
+          label={t("Stop Container")}
           disabled={isBusy}
           onClick={() => onAction("stop")}
         />
       ) : (
         <AppGridContextMenuItem
           icon={mobileIcon(Play24Regular, <Play className="size-3.5" />)}
-          label="Start Container"
+          label={t("Start Container")}
           disabled={isBusy}
           onClick={() => onAction("start")}
         />
       )}
       <AppGridContextMenuItem
         icon={mobileIcon(ArrowRepeatAll24Regular, <RotateCcw className="size-3.5" />)}
-        label="Restart Container"
+        label={t("Restart Container")}
         disabled={isBusy}
         onClick={() => onAction("restart")}
       />
       <AppGridContextMenuItem
         icon={mobileIcon(DocumentText24Regular, <ScrollText className="size-3.5" />)}
-        label="View Logs"
+        label={t("View Logs")}
         onClick={() => onAction("logs")}
       />
       <AppGridContextMenuItem
         icon={mobileIcon(Code24Regular, <TerminalSquare className="size-3.5" />)}
-        label="Open in Terminal"
+        label={t("Open in Terminal")}
         onClick={() => onAction("terminal")}
       />
       <div className="mx-2 my-1 h-px bg-border" />
       <AppGridContextMenuItem
         icon={mobileIcon(Settings24Regular, <Settings2 className="size-3.5" />)}
-        label="App Settings"
+        label={t("App Settings")}
         onClick={() => onAction("settings")}
       />
       <AppGridContextMenuItem
         icon={mobileIcon(ArrowClockwise24Regular, <RefreshCw className="size-3.5" />)}
-        label="Check Updates"
+        label={t("Check Updates")}
         disabled={isBusy}
         onClick={() => onAction("update")}
       />
       <AppGridContextMenuItem
         icon={mobileIcon(Copy24Regular, <Copy className="size-3.5" />)}
-        label="Copy URL"
+        label={t("Copy URL")}
         disabled={!hasDashboardUrl}
-        title={!hasDashboardUrl ? "No web port configured for this app." : undefined}
+        title={!hasDashboardUrl ? t("No web port configured for this app.") : undefined}
         onClick={() => onAction("copy-url")}
       />
       <div className="mx-2 my-1 h-px bg-border" />
       <AppGridContextMenuItem
         icon={mobileIcon(Delete24Regular, <Trash2 className="size-3.5 text-status-red" />)}
-        label="Remove App"
+        label={t("Remove App")}
         danger
         disabled={isBusy}
         onClick={() => onAction("remove")}
@@ -159,7 +161,7 @@ export function AppGridContextMenu({
         >
           <div className="flex shrink-0 items-center gap-2 border-b border-[var(--mobile-divider)] px-4">
             <DialogTitle className="min-w-0 flex-1 truncate text-sm font-semibold">{app.name}</DialogTitle>
-            <DialogClose className="min-h-11 rounded-full px-3 text-sm font-semibold text-[var(--mobile-accent-text)] hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-primary">Done</DialogClose>
+            <DialogClose className="min-h-11 rounded-full px-3 text-sm font-semibold text-[var(--mobile-accent-text)] hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-primary">{t("Done")}</DialogClose>
           </div>
           <div className="min-h-0 overflow-y-auto overscroll-contain py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:min-h-11 [&_button]:px-4 [&_button]:text-sm [&_button]:active:bg-foreground/10">
             {actions}
@@ -195,6 +197,7 @@ function AppGridContextMenuItem({
   onClick: () => void;
   title?: string;
 }) {
+  const t = useT();
   const button = (
     <button
       onClick={onClick}
@@ -206,7 +209,7 @@ function AppGridContextMenuItem({
       } disabled:cursor-not-allowed disabled:opacity-40`}
     >
       {icon}
-      {label}
+      {t(label)}
     </button>
   );
 
@@ -216,7 +219,7 @@ function AppGridContextMenuItem({
         <TooltipTrigger asChild>
           <span className="block">{button}</span>
         </TooltipTrigger>
-        <TooltipContent side="right" sideOffset={8}>{title}</TooltipContent>
+        <TooltipContent side="right" sideOffset={8}>{t(title)}</TooltipContent>
       </Tooltip>
     );
   }

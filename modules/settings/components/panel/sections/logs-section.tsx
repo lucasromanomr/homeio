@@ -6,6 +6,7 @@ import { SETTINGS_PANEL_INSET, SETTINGS_PANEL_SHELL } from "@/modules/settings/c
 import { queryKeys } from "@/lib/shared/query-keys";
 import type { RawLogEntry, LogSource } from "@/lib/server/modules/logs/service";
 import { cn } from "@/lib/utils";
+import { getLanguage, useT, msg } from "@/lib/i18n";
 
 type LogsApiResponse = {
   data: {
@@ -24,9 +25,9 @@ async function fetchLogs(source: LogSource): Promise<LogsApiResponse["data"]> {
 }
 
 const TABS: { id: LogSource; label: string }[] = [
-  { id: "homeio", label: "Homeio" },
-  { id: "system", label: "System" },
-  { id: "docker", label: "Docker" },
+  { id: "homeio", label: msg("Homeio") },
+  { id: "system", label: msg("System") },
+  { id: "docker", label: msg("Docker") },
 ];
 
 function levelColor(level?: string) {
@@ -50,7 +51,7 @@ function levelBadgeColor(level?: string) {
 function formatTimestamp(ts?: string) {
   if (!ts) return null;
   try {
-    return new Date(ts).toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    return new Date(ts).toLocaleTimeString(getLanguage(), { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
   } catch {
     return ts.slice(11, 19) || null;
   }
@@ -104,6 +105,7 @@ function RawLogRow({ entry }: { entry: RawLogEntry }) {
 const REFETCH_INTERVAL = 8_000;
 
 export function LogsSection() {
+  const t = useT();
   const [activeSource, setActiveSource] = useState<LogSource>("homeio");
   const [autoScroll, setAutoScroll] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -140,11 +142,11 @@ export function LogsSection() {
   }
 
   const lastUpdated = dataUpdatedAt
-    ? new Date(dataUpdatedAt).toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    ? new Date(dataUpdatedAt).toLocaleTimeString(getLanguage(), { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" })
     : null;
 
   const sourceLabel =
-    activeSource === "homeio" ? "Homeio Application Logs" :
+    activeSource === "homeio" ? t("Homeio Application Logs") :
     activeSource === "system" ? "System Journal" :
     "Docker Daemon Journal";
 
@@ -161,13 +163,13 @@ export function LogsSection() {
               activeSource === tab.id ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
             )}
           >
-            {tab.label}
+            {t(tab.label)}
           </button>
         ))}
         <div className="ml-auto flex items-center gap-2">
           {lastUpdated && (
             <span className="text-2xs text-muted-foreground/60">
-              {isFetching ? "Refreshing…" : `Updated ${lastUpdated}`}
+              {isFetching ? t("Refreshing…") : t("Updated {time}", { time: lastUpdated })}
             </span>
           )}
           <button
@@ -175,15 +177,13 @@ export function LogsSection() {
             disabled={isFetching}
             className="rounded-lg px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Refresh
-          </button>
+            {t("Refresh")}</button>
           <button
             onClick={handleDownload}
             disabled={!data?.entries?.length}
             className="rounded-lg px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Download
-          </button>
+            {t("Download")}</button>
         </div>
       </div>
 
@@ -194,9 +194,9 @@ export function LogsSection() {
           <span className="text-2xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{sourceLabel}</span>
           <div className="flex items-center gap-2">
             {data?.truncated ? (
-              <span className="text-2xs text-status-amber">Showing last 500 lines</span>
+              <span className="text-2xs text-status-amber">{t("Showing last 500 lines")}</span>
             ) : data?.entries?.length ? (
-              <span className="text-2xs text-muted-foreground/50">{data.entries.length} entries</span>
+              <span className="text-2xs text-muted-foreground/50">{data.entries.length} {t("entries")}</span>
             ) : null}
             <button
               onClick={() => setAutoScroll((p) => !p)}
@@ -205,7 +205,7 @@ export function LogsSection() {
                 autoScroll ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {autoScroll ? "Auto-scroll on" : "Auto-scroll off"}
+              {autoScroll ? t("Auto-scroll on") : t("Auto-scroll off")}
             </button>
           </div>
         </div>
@@ -218,7 +218,7 @@ export function LogsSection() {
             </div>
           ) : !data || data.entries.length === 0 ? (
             <div className="flex h-full items-center justify-center">
-              <span className="text-xs text-muted-foreground">{isFetching ? "Loading logs…" : "No log entries found"}</span>
+              <span className="text-xs text-muted-foreground">{isFetching ? t("Loading logs…") : t("No log entries found")}</span>
             </div>
           ) : activeSource === "homeio" ? (
             data.entries.map((entry, i) => <HomeioLogRow key={i} entry={entry} />)

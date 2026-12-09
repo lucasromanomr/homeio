@@ -13,6 +13,7 @@ import {
 import { PopoverShell } from "@/modules/system/components/status-bar/popover-shell";
 import { formatTemperature } from "@/modules/system/components/status-bar/utils";
 import type { WeatherSnapshot } from "@/lib/shared/contracts/weather";
+import { getLanguage, useT } from "@/lib/i18n";
 
 type WeatherPopoverProps = {
   weather: WeatherSnapshot | undefined;
@@ -23,6 +24,7 @@ type WeatherPopoverProps = {
 };
 
 export function WeatherPopover({ weather, onClose, problem, onSetLocation }: WeatherPopoverProps) {
+  const t = useT();
   if (!weather && problem && onSetLocation) {
     return (
       <PopoverShell onClose={onClose} className="w-72">
@@ -30,12 +32,12 @@ export function WeatherPopover({ weather, onClose, problem, onSetLocation }: Wea
           <CloudSun className="size-8 text-status-amber" />
           <div>
             <p className="text-sm font-medium text-foreground">
-              {problem === "failed" ? "Weather unavailable" : "No weather yet"}
+              {problem === "failed" ? t("Weather unavailable") : t("No weather yet")}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               {problem === "failed"
-                ? "This browser could not reach the weather service. Check its internet connection, or pick another location."
-                : "Choose a city in Settings. It works on every device, without asking the browser for its location."}
+                ? t("This browser could not reach the weather service. Check its internet connection, or pick another location.")
+                : t("Choose a city in Settings. It works on every device, without asking the browser for its location.")}
             </p>
           </div>
           <button
@@ -43,8 +45,7 @@ export function WeatherPopover({ weather, onClose, problem, onSetLocation }: Wea
             onClick={onSetLocation}
             className="h-8 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
           >
-            Set a location
-          </button>
+            {t("Set a location")}</button>
         </div>
       </PopoverShell>
     );
@@ -63,18 +64,18 @@ export function WeatherPopover({ weather, onClose, problem, onSetLocation }: Wea
         <div className="flex items-start justify-between mb-3">
           <div>
             <p className="text-xs text-muted-foreground mb-0.5">
-              {weather?.location.label ?? "Unknown location"}
+              {weather?.location.label ?? t("Unknown location")}
             </p>
             <div className="flex items-end gap-1">
               <span className="text-3xl font-light text-foreground">
                 {mainTemperature}
               </span>
               <span className="text-lg text-muted-foreground mb-0.5">
-                {hasMainTemperature ? "C" : ""}
+                {hasMainTemperature ? t("C") : ""}
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              {weather?.current.condition ?? "Unknown"}
+              {t(weather?.current.condition ?? "Unknown")}
             </p>
           </div>
           <Thermometer className="size-10 text-status-amber" />
@@ -82,21 +83,19 @@ export function WeatherPopover({ weather, onClose, problem, onSetLocation }: Wea
 
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
-            <Droplets className="size-3" /> Hum {weather?.current.humidityPercent ?? "--"}%
+            <Droplets className="size-3" /> {t("Hum")}{" "}{weather?.current.humidityPercent ?? "--"}%
           </span>
           <span className="flex items-center gap-1">
-            <Wind className="size-3" /> Wind {weather?.current.windSpeedKph ?? "--"} km/h
-          </span>
+            <Wind className="size-3" /> {t("Wind")}{" "}{weather?.current.windSpeedKph ?? "--"} {t("km/h")}</span>
           <span className="flex items-center gap-1">
-            <Sun className="size-3" /> Feels {feelsLike}
-            {hasFeelsLike ? "C" : ""}
+            <Sun className="size-3" /> {t("Feels")}{" "}{feelsLike}
+            {hasFeelsLike ? t("C") : ""}
           </span>
         </div>
 
         <div className="mt-4 border-t border-glass-border pt-3">
           <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">
-            Next 5 Days
-          </p>
+            {t("Next 5 Days")}</p>
           <div className="flex items-stretch gap-1.5">
             {dailyForecast.length > 0 ? (
               dailyForecast.map((day) => (
@@ -105,19 +104,19 @@ export function WeatherPopover({ weather, onClose, problem, onSetLocation }: Wea
                   className="flex flex-1 min-w-0 flex-col items-center gap-1 rounded-lg bg-secondary/25 px-1.5 py-2 text-xs text-muted-foreground"
                 >
                   <span className="text-2xs font-medium text-foreground">
-                    {new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, {
+                    {new Date(`${day.date}T00:00:00`).toLocaleDateString(getLanguage(), {
                       weekday: "short",
                     })}
                   </span>
                   <ForecastIcon weatherCode={day.weatherCode} />
-                  <span className="max-w-full truncate text-2xs">{day.condition}</span>
+                  <span className="max-w-full truncate text-2xs">{t(day.condition)}</span>
                   <span className="font-mono text-2xs text-foreground">
                     {formatTemperature(day.tempMaxC)}/{formatTemperature(day.tempMinC)}
                   </span>
                 </div>
               ))
             ) : (
-              <span className="text-xs text-muted-foreground">No forecast available</span>
+              <span className="text-xs text-muted-foreground">{t("No forecast available")}</span>
             )}
           </div>
         </div>

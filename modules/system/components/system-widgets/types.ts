@@ -20,7 +20,8 @@ export type NetworkWidgetData = {
   ipAddress: string;
   hostname: string;
   interfaceName: string;
-  ssid: string;
+  /** null when there is no network; the card shows a translated fallback. */
+  ssid: string | null;
   isDemoMode?: boolean;
 };
 

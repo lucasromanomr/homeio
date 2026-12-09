@@ -1,5 +1,6 @@
 import { formatBytesCompact } from "@/lib/client/format";
 import type { FileListEntry } from "@/lib/shared/contracts/files";
+import { getLanguage } from "@/lib/i18n";
 import {
   ArchiveFileIcon,
   AudioFileIcon,
@@ -78,7 +79,7 @@ export function normalizePathForDisplay(pathSegments: string[]) {
   );
 }
 
-export function toUiFileEntry(entry: FileListEntry): FileEntry {
+export function toUiFileEntry(entry: FileListEntry, locale: string = getLanguage()): FileEntry {
   const modifiedDate = new Date(entry.modifiedAt);
 
   return {
@@ -93,7 +94,7 @@ export function toUiFileEntry(entry: FileListEntry): FileEntry {
     sizeBytes: entry.sizeBytes,
     modified: Number.isNaN(modifiedDate.getTime())
       ? "--"
-      : modifiedDate.toLocaleDateString("en-US", {
+      : modifiedDate.toLocaleDateString(locale, {
           month: "short",
           day: "numeric",
           year: "numeric",
