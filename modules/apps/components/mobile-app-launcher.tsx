@@ -11,6 +11,7 @@ import {
   Pause16Filled,
 } from "@fluentui/react-icons";
 import { getAppVisualState, type AppItem, type AppStatusMark } from "@/modules/apps/components/app-grid-presenters";
+import { tapFeedback } from "@/lib/client/haptics";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 
 type Props = {
@@ -188,8 +189,9 @@ function MobileApp({ app, active, list = false, onOpenApp, onAppContextMenu }: {
     timer.current = setTimeout(() => {
       held.current = true;
       suppressClick.current = true;
+      tapFeedback();
       onAppContextMenu(event, app);
-    }, 550);
+    }, 500);
   }
   function pointerMove(event: PointerEvent<HTMLButtonElement>) {
     if (touch.current && Math.hypot(event.clientX - touch.current.x, event.clientY - touch.current.y) > 10) {
