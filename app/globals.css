@@ -1381,3 +1381,203 @@
   40% { opacity: 1; }
   to { opacity: 1; transform: none; }
 }
+
+/* Motion for the handheld shell. Springs for things that appear or are
+   pressed, View Transitions for moving between Home and a tool and between
+   app pages, @starting-style for first values. Reduced motion turns all of it
+   off (see the end of this block). */
+@property --ring {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.springboard-ring {
+  background: conic-gradient(var(--ring-color) calc(var(--ring) * 1turn), var(--springboard-ring-track) 0);
+  transition: --ring 900ms var(--ease-spring);
+}
+
+.springboard-meter {
+  transition: width 800ms var(--ease-spring);
+}
+
+@starting-style {
+  .springboard-ring { --ring: 0 !important; }
+  .springboard-meter { width: 0 !important; }
+}
+
+/* Icons sink under the finger and spring back. */
+.springboard-app .springboard-tile,
+.springboard-dock-item .springboard-tile {
+  transition: transform 420ms var(--ease-spring), filter 200ms ease-out;
+}
+
+.springboard-app button:active .springboard-tile,
+.springboard-dock-item:active .springboard-tile {
+  transform: scale(0.88);
+  filter: brightness(0.86);
+  transition-duration: 140ms;
+}
+
+.springboard-round,
+.mobile-close > span,
+.launcher-toolbar button {
+  transition: transform 380ms var(--ease-spring), background-color 160ms;
+}
+
+.springboard-round:active,
+.launcher-toolbar button:active {
+  transform: scale(0.88);
+  transition-duration: 120ms;
+}
+
+/* Home comes in: widgets rise, icons pop in one after another. */
+.springboard-widget {
+  animation: springboard-rise 560ms var(--ease-spring) backwards;
+}
+
+.springboard-widget:nth-child(2) { animation-delay: 40ms; }
+.springboard-widget:nth-child(3) { animation-delay: 80ms; }
+
+.springboard-app {
+  animation: springboard-pop 520ms var(--ease-spring) backwards;
+  animation-delay: calc(min(var(--i, 0), 30) * 14ms + 60ms);
+}
+
+html[data-vt] .springboard-app {
+  animation: none;
+}
+
+[data-status-mark],
+.springboard-badge,
+.springboard-open-mark {
+  animation: springboard-mark 480ms var(--ease-spring) backwards;
+}
+
+[data-status-mark] {
+  animation-delay: 380ms;
+}
+
+@keyframes springboard-rise {
+  from { opacity: 0; transform: translateY(0.75rem); }
+}
+
+@keyframes springboard-pop {
+  from { opacity: 0; transform: scale(0.6); }
+}
+
+@keyframes springboard-mark {
+  from { opacity: 0; transform: scale(0); }
+}
+
+/* Pull-down for search: Home follows the finger, then springs back. */
+.springboard > :not(.springboard-wallpaper) {
+  transition: transform 480ms var(--ease-spring);
+}
+
+.springboard[data-pulling] > :not(.springboard-wallpaper) {
+  transform: translateY(var(--pull, 0px));
+  transition: none;
+}
+
+/* The large title shrinks into the bar once content scrolls under it. */
+.mobile-window-header-large {
+  transition: min-height 260ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 200ms;
+}
+
+.mobile-window-header-large .mobile-large-title {
+  transform-origin: left bottom;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.mobile-window-header-large[data-scrolled] {
+  min-height: calc(var(--mobile-safe-top) + 2.75rem);
+  box-shadow: inset 0 -0.5px var(--mobile-divider);
+}
+
+.mobile-window-header-large[data-scrolled] .mobile-large-title {
+  transform: scale(0.55);
+}
+
+/* Home ↔ tool and page ↔ page, with View Transitions. */
+.mobile-window {
+  view-transition-name: mobile-window;
+}
+
+.springboard-page {
+  view-transition-name: app-page;
+}
+
+@supports (view-transition-name: none) {
+  :root .mobile-window-opening {
+    animation: none;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(mobile-window),
+::view-transition-group(app-page) {
+  animation: none;
+}
+
+html[data-vt="open"]::view-transition-new(mobile-window) {
+  animation: vt-window-in 520ms var(--ease-spring) both;
+}
+
+html[data-vt="open"]::view-transition-old(mobile-window) {
+  animation: vt-fade-out 200ms ease-out both;
+}
+
+html[data-vt="close"]::view-transition-old(mobile-window) {
+  animation: vt-window-out 320ms cubic-bezier(0.4, 0, 0.7, 0.2) both;
+}
+
+html[data-vt="close"]::view-transition-new(mobile-window) {
+  animation: vt-fade-in 240ms ease-out both;
+}
+
+html[data-vt="page-next"]::view-transition-old(app-page) { animation: vt-page-out-left 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+html[data-vt="page-next"]::view-transition-new(app-page) { animation: vt-page-in-right 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+html[data-vt="page-prev"]::view-transition-old(app-page) { animation: vt-page-out-right 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+html[data-vt="page-prev"]::view-transition-new(app-page) { animation: vt-page-in-left 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@keyframes vt-window-in {
+  from { opacity: 0; transform: translateY(8%) scale(0.88); border-radius: 2.5rem; }
+}
+
+@keyframes vt-window-out {
+  to { opacity: 0; transform: translateY(6%) scale(0.86); }
+}
+
+@keyframes vt-fade-in { from { opacity: 0; } }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-page-out-left { to { opacity: 0; transform: translateX(-30%); } }
+@keyframes vt-page-in-right { from { opacity: 0; transform: translateX(30%); } }
+@keyframes vt-page-out-right { to { opacity: 0; transform: translateX(30%); } }
+@keyframes vt-page-in-left { from { opacity: 0; transform: translateX(-30%); } }
+
+/* Content above the on-screen keyboard (iOS app and Android). */
+[data-keyboard-open] .mobile-window {
+  padding-block-end: var(--keyboard-inset, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .springboard-ring,
+  .springboard-meter,
+  .springboard-app .springboard-tile,
+  .springboard-dock-item .springboard-tile,
+  .springboard > :not(.springboard-wallpaper),
+  .mobile-window-header-large,
+  .mobile-window-header-large .mobile-large-title {
+    transition: none;
+  }
+
+  .springboard-widget,
+  .springboard-app,
+  [data-status-mark],
+  .springboard-badge,
+  .springboard-open-mark {
+    animation: none;
+  }
+}

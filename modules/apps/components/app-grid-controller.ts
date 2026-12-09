@@ -1,5 +1,6 @@
 "use client";
 
+import { share } from "@/lib/client/native";
 import {
   buildActiveAppOperations,
   buildAppItems,
@@ -36,6 +37,7 @@ type AppGridMenuAction =
   | "settings"
   | "update"
   | "copy-url"
+  | "share"
   | "remove";
 
 type UseAppGridControllerOptions = {
@@ -309,6 +311,16 @@ export function useAppGridController({
           return;
         }
         onOpenSettings?.(resolvedTarget);
+      } else if (action === "share") {
+        const resolvedTarget = requireAppActionTarget(menuApp, {
+          requireDashboardUrl: true,
+        });
+        if (!resolvedTarget) {
+          setActionError("No web port configured for this app.");
+          closeContextMenu();
+          return;
+        }
+        await share({ title: resolvedTarget.appName, url: resolvedTarget.dashboardUrl });
       } else if (action === "copy-url") {
         const resolvedTarget = requireAppActionTarget(menuApp, {
           requireDashboardUrl: true,

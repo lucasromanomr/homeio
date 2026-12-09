@@ -2,6 +2,7 @@
 
 import { Maximize2, Minimize2, Minus, X } from "@/components/icons/platform-icons";
 import { Dismiss16Filled } from "@fluentui/react-icons";
+import { haptic } from "@/lib/client/native";
 import { ChevronLeftRegular } from "@fluentui/react-icons";
 import { OverlayActivityContext } from "@/components/ui/overlay-activity";
 import { MobileWindowPageContext, type MobileWindowPage } from "@/components/ui/mobile-window-page";
@@ -204,6 +205,8 @@ export function Window({
   const hidden = inactive || (isMinimized && !mobile);
   const back = mobilePage?.onBack ?? onClose;
   const largeTitle = mobile && mobileRoot && !mobilePage;
+  // The large title shrinks once the content scrolls under it, as on iOS.
+  const [scrolled, setScrolled] = useState(false);
 
   // Each Back registers the parent page, if any, so keep stepping until the
   // tool reports none. The cap guards against a tool that never stops.
@@ -250,10 +253,14 @@ export function Window({
         left: position.x, top: position.y, width: size.w, height: size.h, zIndex,
       }}
       onMouseDown={mobile ? undefined : () => onFocus?.()}
+      onScrollCapture={largeTitle ? (event) => {
+        const next = (event.target as HTMLElement).scrollTop > 12;
+        if (next !== scrolled) setScrolled(next);
+      } : undefined}
     >
       {mobile ? (
         largeTitle ? (
-        <header className="mobile-window-header mobile-window-header-large flex shrink-0 items-end">
+        <header className="mobile-window-header mobile-window-header-large flex shrink-0 items-end" data-scrolled={scrolled || undefined}>
           <h1 className="mobile-large-title min-w-0 flex-1 truncate">{title}</h1>
           <MobileCloseButton title={title} onClose={onClose} />
         </header>
@@ -377,7 +384,7 @@ export function Window({
 function MobileCloseButton({ title, onClose }: { title: string; onClose?: () => void }) {
   if (!onClose) return null;
   return (
-    <button type="button" onClick={onClose} aria-label={`Close ${title}`} className="mobile-close">
+    <button type="button" onClick={() => { haptic("light"); onClose(); }} aria-label={`Close ${title}`} className="mobile-close">
       <span aria-hidden="true"><Dismiss16Filled className="size-3.5" /></span>
     </button>
   );

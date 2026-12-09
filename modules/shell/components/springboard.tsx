@@ -14,7 +14,8 @@ import {
   WindowConsoleRegular,
   type FluentIcon,
 } from "@fluentui/react-icons";
-import { useEffect, useRef, useState, type PointerEvent, type TouchEvent } from "react";
+import { haptic } from "@/lib/client/native";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type TouchEvent } from "react";
 import { useInstalledApps } from "@/modules/apps/hooks/useInstalledApps";
 import { useNotificationList, useNotifications } from "@/modules/system/hooks/useNotifications";
 import { useSystemMetrics } from "@/modules/system/hooks/useSystemMetrics";
@@ -107,7 +108,7 @@ function NotificationBell({ onOpen }: { onOpen: () => void }) {
     >
       <AlertRegular className="size-5" aria-hidden="true" />
       {unreadCount > 0 && (
-        <span aria-hidden="true" className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[0.6875rem] font-extrabold text-primary-foreground">
+        <span key={unreadCount} aria-hidden="true" className="springboard-badge absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[0.6875rem] font-extrabold text-primary-foreground">
           {unreadCount > 99 ? "99+" : unreadCount}
         </span>
       )}
@@ -164,7 +165,7 @@ export function ServerWidget({ onOpen }: { onOpen: () => void }) {
             <span
               aria-hidden="true"
               className="springboard-ring"
-              style={{ background: `conic-gradient(${ringColor(metric.id, metric.percent)} ${(metric.percent ?? 0) / 100}turn, var(--springboard-ring-track) 0)` }}
+              style={{ "--ring": (metric.percent ?? 0) / 100, "--ring-color": ringColor(metric.id, metric.percent) } as CSSProperties}
             >
               <span>{formatPercent(metric.percent)}</span>
             </span>
@@ -207,7 +208,7 @@ export function StorageWidget({ onOpen }: { onOpen: () => void }) {
       </span>
       <span className="mt-auto block">
         <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-[var(--springboard-ring-track)]">
-          <span className="block h-full rounded-full" style={{ width: `${Math.max(used ?? 0, 2)}%`, background: tone }} />
+          <span className="springboard-meter block h-full rounded-full" style={{ width: `${Math.max(used ?? 0, 2)}%`, background: tone }} />
         </span>
         {running !== null && apps && apps.length > 0 && (
           <span className="mt-2 block text-[0.75rem] font-semibold">{running} of {apps.length} apps running</span>
@@ -374,25 +375,48 @@ export function SpringboardWallpaper({ url }: { url: string | null }) {
  * top edge belongs to the system), like the Home search pull on iOS.
  */
 export function usePullDown(onPull: () => void) {
-  const start = useRef<{ x: number; y: number } | null>(null);
+  const start = useRef<{ x: number; y: number; armed: boolean } | null>(null);
+  // The Home screen follows the finger with some resistance, and springs back.
+  const release = (element: HTMLElement) => {
+    element.removeAttribute("data-pulling");
+    element.style.removeProperty("--pull");
+  };
   return {
     onTouchStart(event: TouchEvent<HTMLElement>) {
       const touch = event.touches[0];
       const target = event.target as Element;
       start.current = event.touches.length === 1 && touch.clientY > 48 && !target.closest("input, textarea, [role='dialog'], .overflow-y-auto")
-        ? { x: touch.clientX, y: touch.clientY }
+        ? { x: touch.clientX, y: touch.clientY, armed: false }
         : null;
+    },
+    onTouchMove(event: TouchEvent<HTMLElement>) {
+      const from = start.current;
+      if (!from || event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      const dy = touch.clientY - from.y;
+      if (dy <= 0 || dy < Math.abs(touch.clientX - from.x) * 1.5) {
+        release(event.currentTarget);
+        return;
+      }
+      event.currentTarget.setAttribute("data-pulling", "");
+      event.currentTarget.style.setProperty("--pull", `${Math.round(Math.min(dy * 0.4, 64))}px`);
+      if (!from.armed && dy > 70) {
+        from.armed = true;
+        haptic("light");
+      }
     },
     onTouchEnd(event: TouchEvent<HTMLElement>) {
       const from = start.current;
       start.current = null;
+      release(event.currentTarget);
       if (!from || event.changedTouches.length !== 1) return;
       const touch = event.changedTouches[0];
       const dy = touch.clientY - from.y;
       if (dy > 70 && dy > Math.abs(touch.clientX - from.x) * 1.5) onPull();
     },
-    onTouchCancel() {
+    onTouchCancel(event: TouchEvent<HTMLElement>) {
       start.current = null;
+      release(event.currentTarget);
     },
   };
 }

@@ -12,8 +12,9 @@ import {
   Pause16Filled,
 } from "@fluentui/react-icons";
 import { getAppVisualState, type AppItem, type AppStatusMark } from "@/modules/apps/components/app-grid-presenters";
-import { tapFeedback } from "@/lib/client/haptics";
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { haptic } from "@/lib/client/native";
+import { withViewTransition } from "@/lib/client/motion";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 
 type Props = {
   activeAppId: string | null;
@@ -90,13 +91,19 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
   const pageSize = currentPage === 0 ? firstCapacity : capacity;
 
   function goToPage(next: number) {
-    setPageAnchor(next === 0 ? 0 : firstCapacity + (next - 1) * capacity);
+    if (next === currentPage) return;
+    haptic("selection");
+    // The next page slides in from the side it comes from, as on iOS.
+    withViewTransition(next > currentPage ? "page-next" : "page-prev", () => {
+      setPageAnchor(next === 0 ? 0 : firstCapacity + (next - 1) * capacity);
+    });
   }
 
   useEffect(() => {
     pagerRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [currentPage, pageCount, view]);
   function chooseView(next: "grid" | "list") {
+    if (next !== view) haptic("selection");
     setView(next);
     setPageAnchor(0);
     try { localStorage.setItem(VIEW_KEY, next); } catch { /* Keep the choice for this session. */ }
@@ -138,9 +145,9 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
       ) : (
         <>
           <div ref={areaRef} className="min-h-0 flex-1 overflow-hidden [touch-action:pan-y]" onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={() => { swipe.current = null; }}>
-            <ul aria-label="Apps" className="grid h-full content-start" style={{ gridTemplateColumns: `repeat(${size.columns}, minmax(0, 1fr))`, gridAutoRows: `minmax(0, min(${100 / size.rows}%, 7.75rem))` }}>
-              {apps.slice(pageStart, pageStart + pageSize).map((app) => (
-                <MobileApp key={app.id} app={app} active={activeAppId === app.id} onOpenApp={onOpenApp} onAppContextMenu={onAppContextMenu} />
+            <ul aria-label="Apps" className="springboard-page grid h-full content-start" style={{ gridTemplateColumns: `repeat(${size.columns}, minmax(0, 1fr))`, gridAutoRows: `minmax(0, min(${100 / size.rows}%, 7.75rem))` }}>
+              {apps.slice(pageStart, pageStart + pageSize).map((app, index) => (
+                <MobileApp key={app.id} index={index} app={app} active={activeAppId === app.id} onOpenApp={onOpenApp} onAppContextMenu={onAppContextMenu} />
               ))}
             </ul>
           </div>
@@ -177,7 +184,7 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
   );
 }
 
-function MobileApp({ app, active, list = false, onOpenApp, onAppContextMenu }: { app: AppItem; active: boolean; list?: boolean; onOpenApp: Props["onOpenApp"]; onAppContextMenu: Props["onAppContextMenu"] }) {
+function MobileApp({ app, active, index = 0, list = false, onOpenApp, onAppContextMenu }: { app: AppItem; active: boolean; index?: number; list?: boolean; onOpenApp: Props["onOpenApp"]; onAppContextMenu: Props["onAppContextMenu"] }) {
   const [imageFailed, setImageFailed] = useState(false);
   const fullBleed = useFullBleedLogo(app.logoUrl ?? null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -199,7 +206,7 @@ function MobileApp({ app, active, list = false, onOpenApp, onAppContextMenu }: {
     timer.current = setTimeout(() => {
       held.current = true;
       suppressClick.current = true;
-      tapFeedback();
+      haptic("medium");
       onAppContextMenu(event, app);
     }, 500);
   }
@@ -219,7 +226,7 @@ function MobileApp({ app, active, list = false, onOpenApp, onAppContextMenu }: {
     {app.status === "unmanaged" || visual.ringClass.includes("dashed") ? <span aria-hidden="true" className="springboard-dashed squircle" /> : null}
   </span>;
   return (
-    <li className={list ? "flex min-w-0 items-center" : "relative flex min-w-0 flex-col items-center justify-start px-0.5"}>
+    <li className={list ? "flex min-w-0 items-center" : "springboard-app relative flex min-w-0 flex-col items-center justify-start px-0.5"} style={list ? undefined : { "--i": index } as CSSProperties}>
       <button
         type="button"
         aria-label={`Open ${app.name} (${visual.title})`}
