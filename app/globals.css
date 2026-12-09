@@ -1444,10 +1444,6 @@
   animation-delay: calc(min(var(--i, 0), 30) * 14ms + 60ms);
 }
 
-html[data-vt] .springboard-app {
-  animation: none;
-}
-
 [data-status-mark],
 .springboard-badge,
 .springboard-open-mark {
