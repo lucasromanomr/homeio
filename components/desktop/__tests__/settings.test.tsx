@@ -713,7 +713,6 @@ describe("SettingsPanel", () => {
         appearance={appearance}
         wallpaperOptions={[]}
         accentOptions={[]}
-        wallpaperAccentColor={null}
         onAppearanceChange={() => {}}
       />,
       { wrapper: createWrapper(createTestQueryClient()) },
@@ -790,7 +789,6 @@ describe("SettingsPanel", () => {
         appearance={appearance}
         wallpaperOptions={[]}
         accentOptions={[]}
-        wallpaperAccentColor={null}
         onAppearanceChange={() => {}}
       />,
       { wrapper: createWrapper(createTestQueryClient()) },
