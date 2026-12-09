@@ -1,8 +1,17 @@
 "use client";
 
 import { MoreHorizontal } from "@/components/icons/platform-icons";
-import { AddRegular, GridRegular, ListRegular, PulseRegular } from "@fluentui/react-icons";
-import { getAppVisualState, type AppItem } from "@/modules/apps/components/app-grid-presenters";
+import {
+  AddRegular,
+  ArrowClockwise16Filled,
+  Dismiss16Filled,
+  GridRegular,
+  HeartBroken16Filled,
+  Important16Filled,
+  ListRegular,
+  Pause16Filled,
+} from "@fluentui/react-icons";
+import { getAppVisualState, type AppItem, type AppStatusMark } from "@/modules/apps/components/app-grid-presenters";
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 
 type Props = {
@@ -18,16 +27,9 @@ type Props = {
 
 const VIEW_KEY = "homeio.mobile-launcher.view.v1";
 
-function isAppRunning(app: AppItem) {
-  if (app.status === "shortcut") return false;
-  return app.status === "unmanaged"
-    ? app.condition?.condition === "running"
-    : app.status === "running";
-}
-
 export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoading, onAppContextMenu, onBrowseStore, onOpenApp, onAddShortcut }: Props) {
   const [view, setView] = useState<"grid" | "list">("grid");
-  const [size, setSize] = useState({ columns: 4, rows: 3, showWidget: false });
+  const [size, setSize] = useState({ columns: 4, rows: 3 });
   const [pageAnchor, setPageAnchor] = useState(0);
   const areaRef = useRef<HTMLDivElement>(null);
   const pagerRef = useRef<HTMLDivElement>(null);
@@ -50,27 +52,22 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
       const columns = width >= 432 ? Math.min(7, Math.floor(width / 86)) : Math.max(2, Math.min(4, Math.floor(width / 66)));
       const minRowHeight = Number.parseFloat(getComputedStyle(element).getPropertyValue("--mobile-grid-min-row")) || 108;
       const rows = Math.max(1, Math.min(height >= 656 ? 6 : 5, Math.floor(height / minRowHeight)));
-      const showWidget = width >= 320 && columns >= 4 && rows >= 4 && height > width;
-      setSize((previous) => previous.columns === columns && previous.rows === rows && previous.showWidget === showWidget
+      setSize((previous) => previous.columns === columns && previous.rows === rows
         ? previous
-        : { columns, rows, showWidget });
+        : { columns, rows });
     });
     observer.observe(element);
     return () => observer.disconnect();
   }, [view, apps.length, isAppsLoading, isAppsError]);
 
   const capacity = size.columns * size.rows;
-  const showWidget = size.showWidget && !isAppsLoading && !isAppsError && apps.length > 0;
-  const firstCapacity = capacity - (showWidget ? 2 : 0);
+  const firstCapacity = capacity;
   const pageCount = 1 + Math.ceil(Math.max(0, apps.length - firstCapacity) / capacity);
   const currentPage = pageAnchor < firstCapacity
     ? 0
     : Math.min(pageCount - 1, 1 + Math.floor((pageAnchor - firstCapacity) / capacity));
   const pageStart = currentPage === 0 ? 0 : firstCapacity + (currentPage - 1) * capacity;
   const pageSize = currentPage === 0 ? firstCapacity : capacity;
-  const runningCount = apps.filter(isAppRunning).length;
-  // Shortcuts never run, so they are left out of "Apps running … of …".
-  const runnableCount = apps.filter((app) => app.status !== "shortcut").length;
 
   function goToPage(next: number) {
     setPageAnchor(next === 0 ? 0 : firstCapacity + (next - 1) * capacity);
@@ -101,12 +98,12 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
   return (
     <div className="mx-auto flex w-full max-w-[var(--mobile-home-width)] min-h-0 flex-1 flex-col">
       {isAppsLoading && apps.length === 0 ? (
-        <p role="status" className="mobile-wallpaper-label py-4 text-sm">Loading apps…</p>
+        <p role="status" className="springboard-label py-4 text-sm">Loading apps…</p>
       ) : isAppsError && apps.length === 0 ? (
-        <p role="alert" className="mobile-wallpaper-label py-4 text-sm">Could not load apps. Check your connection and try again.</p>
+        <p role="alert" className="springboard-label py-4 text-sm">Could not load apps. Check your connection and try again.</p>
       ) : apps.length === 0 ? (
         <div className="py-5 text-sm">
-          <p className="mobile-wallpaper-label">No apps installed yet.</p>
+          <p className="springboard-label">No apps installed yet.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {onBrowseStore && <button type="button" onClick={onBrowseStore} className="min-h-11 rounded-lg bg-primary px-4 font-medium text-primary-foreground focus-visible:ring-2 focus-visible:ring-primary">Browse Store</button>}
             {onAddShortcut && <button type="button" onClick={onAddShortcut} className="mobile-glass min-h-11 rounded-lg px-4 font-medium focus-visible:ring-2 focus-visible:ring-primary">Add Shortcut</button>}
@@ -122,24 +119,6 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
         <>
           <div ref={areaRef} className="min-h-0 flex-1 overflow-hidden [touch-action:pan-y_pinch-zoom]" onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={() => { swipe.current = null; }}>
             <ul aria-label="Apps" className="grid h-full content-start" style={{ gridTemplateColumns: `repeat(${size.columns}, minmax(0, 1fr))`, gridAutoRows: `minmax(0, min(${100 / size.rows}%, 7.75rem))` }}>
-              {showWidget && currentPage === 0 && (
-                <li className="col-span-2 flex px-1.5 pt-[var(--mobile-app-inset)]">
-                  <section aria-label="App activity" className="mobile-glass flex h-[min(5.5rem,calc(100%-0.5rem))] w-full min-w-0 items-center justify-between gap-2 rounded-[1.2rem] px-3">
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-foreground/80">Apps running</p>
-                      <p className="mt-1 flex items-baseline gap-1.5 tabular-nums">
-                        <strong className="text-[1.65rem] leading-none tracking-tight">{runningCount}</strong>
-                        <span className="text-xs font-medium text-foreground/75">of {runnableCount}</span>
-                      </p>
-                    </div>
-                    <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full p-[2px] text-[var(--mobile-accent-text)]" style={{ background: `conic-gradient(currentColor ${runningCount / apps.length}turn, var(--mobile-divider) 0)` }}>
-                      <span className="grid size-full place-items-center rounded-full bg-[var(--mobile-panel)]">
-                        <PulseRegular className="size-4" />
-                      </span>
-                    </span>
-                  </section>
-                </li>
-              )}
               {apps.slice(pageStart, pageStart + pageSize).map((app) => (
                 <MobileApp key={app.id} app={app} active={activeAppId === app.id} onOpenApp={onOpenApp} onAppContextMenu={onAppContextMenu} />
               ))}
@@ -183,7 +162,6 @@ function MobileApp({ app, active, list = false, onOpenApp, onAppContextMenu }: {
   const suppressClick = useRef(false);
   const held = useRef(false);
   const visual = getAppVisualState(app);
-  const running = isAppRunning(app);
   function cancelHold() {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -207,11 +185,14 @@ function MobileApp({ app, active, list = false, onOpenApp, onAppContextMenu }: {
       suppressClick.current = true;
     }
   }
-  const icon = <span className={`relative flex ${list ? "size-11 rounded-xl" : "size-[var(--mobile-app-tile)] rounded-[28%] shadow-[0_4px_12px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.55)]"} shrink-0 items-center justify-center border ${visual.ringClass} ${app.logoUrl && !imageFailed ? "bg-white/90" : `${app.bgColor} ${app.color}`}`}>
-    {app.logoUrl && !imageFailed ? (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={app.logoUrl} alt="" width={64} height={64} className={`size-full rounded-[inherit] object-contain ${list ? "p-0.5" : "p-[2px]"} ${visual.imageClass}`} onError={() => setImageFailed(true)} />) : <app.icon className={`size-7 ${visual.imageClass}`} aria-hidden="true" />}
-    {running ? <span data-running-indicator className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full border border-black/30 bg-emerald-400 shadow-[0_0_5px_rgba(52,211,153,0.7)]" aria-hidden="true" /> : null}
+  const icon = <span className={`relative flex shrink-0 ${list ? "size-11" : "size-[var(--mobile-app-tile)] springboard-tile-shadow"}`}>
+    <span className={`springboard-tile squircle-tile size-full ${app.logoUrl && !imageFailed ? "" : `${app.bgColor} ${app.color}`}`}>
+      {app.logoUrl && !imageFailed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={app.logoUrl} alt="" width={64} height={64} className={`size-[74%] object-contain ${visual.imageClass}`} onError={() => setImageFailed(true)} />) : <app.icon className={`size-[55%] ${visual.imageClass}`} aria-hidden="true" />}
+    </span>
+    {visual.mark ? <StatusMark mark={visual.mark} /> : null}
+    {app.status === "unmanaged" || visual.ringClass.includes("dashed") ? <span aria-hidden="true" className="springboard-dashed squircle" /> : null}
   </span>;
   return (
     <li className={list ? "flex min-w-0 items-center" : "relative flex min-w-0 flex-col items-center justify-start px-0.5"}>
@@ -246,7 +227,7 @@ function MobileApp({ app, active, list = false, onOpenApp, onAppContextMenu }: {
       >
         {icon}
         <span className={list ? "min-w-0 flex-1" : "w-full min-w-0 text-center"}>
-          <span className={list ? "block [overflow-wrap:anywhere] text-sm font-medium text-foreground" : `mobile-wallpaper-label text-[length:var(--mobile-app-label)] font-medium leading-tight ${app.name.includes(" ") ? "line-clamp-2 text-balance [overflow-wrap:anywhere]" : "block truncate"}`}>{app.name}</span>
+          <span className={list ? "block [overflow-wrap:anywhere] text-sm font-medium text-foreground" : `springboard-label text-[length:var(--mobile-app-label)] font-medium leading-tight ${app.name.includes(" ") ? "line-clamp-2 text-balance [overflow-wrap:anywhere]" : "block truncate"}`}>{app.name}</span>
           {list && <span className="block text-xs text-muted-foreground">{visual.title}{app.updateAvailable && app.status === "running" ? " · Update available" : ""}</span>}
         </span>
       </button>
@@ -260,5 +241,24 @@ function MobileApp({ app, active, list = false, onOpenApp, onAppContextMenu }: {
         <MoreHorizontal className="size-4 opacity-75 brightness-0 dark:invert" aria-hidden="true" />
       </button>
     </li>
+  );
+}
+
+const MARKS: Record<AppStatusMark, { tone: "amber" | "red" | "neutral"; Glyph: typeof Important16Filled; spin?: boolean }> = {
+  warning: { tone: "amber", Glyph: Important16Filled },
+  unhealthy: { tone: "red", Glyph: HeartBroken16Filled },
+  crashed: { tone: "red", Glyph: Dismiss16Filled },
+  restarting: { tone: "neutral", Glyph: ArrowClockwise16Filled, spin: true },
+  processing: { tone: "neutral", Glyph: ArrowClockwise16Filled, spin: true },
+  paused: { tone: "neutral", Glyph: Pause16Filled },
+};
+
+/** A filled glyph on a coloured disc at the icon's corner, like an iOS badge. */
+function StatusMark({ mark }: { mark: AppStatusMark }) {
+  const { tone, Glyph, spin } = MARKS[mark];
+  return (
+    <span aria-hidden="true" data-status-mark={mark} className="springboard-status-mark" data-tone={tone}>
+      <Glyph className={spin ? "motion-safe:animate-spin" : undefined} />
+    </span>
   );
 }
