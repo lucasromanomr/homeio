@@ -128,6 +128,7 @@ export function FileManager({ keyboardEnabled = true }: { keyboardEnabled?: bool
         globalEntries: globalSearchQuery.data?.entries,
         isGlobalSearchActive,
         isStarredView: viewFlags.isStarredView,
+        locale: language,
         starredEntries: starredFilesQuery.data?.entries,
       }),
     [

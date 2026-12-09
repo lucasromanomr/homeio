@@ -150,19 +150,23 @@ export function getCurrentEntries({
   globalEntries,
   isGlobalSearchActive,
   isStarredView,
+  locale,
   starredEntries,
 }: {
   directoryEntries: FileListEntry[] | undefined;
   globalEntries: FileListEntry[] | undefined;
   isGlobalSearchActive: boolean;
   isStarredView: boolean;
+  /** UI language for the formatted dates. */
+  locale?: string;
   starredEntries: FileListEntry[] | undefined;
 }) {
+  const toEntry = (entry: FileListEntry) => toUiFileEntry(entry, locale);
   if (isGlobalSearchActive) {
-    return (globalEntries ?? []).map(toUiFileEntry);
+    return (globalEntries ?? []).map(toEntry);
   }
   const rawEntries = isStarredView ? starredEntries ?? [] : directoryEntries ?? [];
-  return rawEntries.map(toUiFileEntry);
+  return rawEntries.map(toEntry);
 }
 
 export function getOpenFileDetails({
