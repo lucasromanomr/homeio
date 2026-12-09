@@ -67,7 +67,7 @@ export function AppGrid({
           role="alert"
           className="mt-4 flex items-center justify-between gap-2 rounded-lg border border-status-amber/30 bg-status-amber/10 px-3 py-2 text-xs text-status-amber"
         >
-          <span>Shortcuts could not be loaded.</span>
+          <span>{t("Shortcuts could not be loaded.")}</span>
           <button
             type="button"
             onClick={(event) => {
@@ -76,8 +76,7 @@ export function AppGrid({
             }}
             className="shrink-0 cursor-pointer font-medium underline-offset-2 hover:underline handheld:min-h-11"
           >
-            Retry
-          </button>
+            {t("Retry")}</button>
         </div>
       ) : null}
       <AppGridContent

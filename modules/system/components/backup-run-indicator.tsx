@@ -6,6 +6,7 @@ import type { SystemBackupRunStatus } from "@/lib/shared/contracts/system";
 import { BACKUP_SCOPE_LABELS, formatElapsedSince } from "@/modules/settings/components/panel/backup-helpers";
 import { formatStorageSize } from "@/modules/settings/components/panel/controls";
 import { useBackupRun } from "@/modules/settings/hooks/useBackupRun";
+import { useT } from "@/lib/i18n";
 
 const HIDDEN_RUN_KEY = "homeio:backup-run-hidden";
 
@@ -25,6 +26,7 @@ type BackupRunCardProps = {
 
 /** Floating card while a backup runs, so it is visible outside Settings. */
 export function BackupRunCard({ run, isCancelling, error, onHide, onCancel, onOpenDetails }: BackupRunCardProps) {
+  const t = useT();
   const [confirming, setConfirming] = useState(false);
   const details = [
     run.startedAt ? `Started ${formatElapsedSince(run.startedAt)}` : null,
@@ -35,7 +37,7 @@ export function BackupRunCard({ run, isCancelling, error, onHide, onCancel, onOp
     <div
       role="status"
       aria-live="polite"
-      aria-label="Backup in progress"
+      aria-label={t("Backup in progress")}
       className="fixed right-4 bottom-24 z-[140] w-[min(92vw,24rem)] animate-in fade-in slide-in-from-bottom-2 duration-200 md:right-5 md:bottom-5"
     >
       <div className="overflow-hidden rounded-[var(--system-radius-control)] border border-glass-border/50 bg-popover/90 shadow-[0_8px_32px_rgba(0,0,0,0.28)] backdrop-blur-2xl">
@@ -43,20 +45,20 @@ export function BackupRunCard({ run, isCancelling, error, onHide, onCancel, onOp
           type="button"
           onClick={onOpenDetails}
           className="flex w-full items-center gap-3 px-4 pt-3 text-left"
-          aria-label="Open backup settings"
+          aria-label={t("Open backup settings")}
         >
           <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/12 text-primary">
             {isCancelling ? <Loader2 className="size-4 animate-spin" /> : <HardDrive className="size-4" />}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm text-foreground">
-              {isCancelling ? "Cancelling backup…" : "Backing up"}
+              {isCancelling ? t("Cancelling backup…") : t("Backing up")}
               {run.scope && !isCancelling ? (
                 <span className="text-foreground/60"> · {BACKUP_SCOPE_LABELS[run.scope]}</span>
               ) : null}
             </span>
             <span className="block truncate text-xs text-muted-foreground/75">
-              {isCancelling ? "Removing what was written so far" : details.join(" · ")}
+              {isCancelling ? t("Removing what was written so far") : details.join(" · ")}
             </span>
           </span>
         </button>
@@ -68,23 +70,19 @@ export function BackupRunCard({ run, isCancelling, error, onHide, onCancel, onOp
         <div className="flex items-center justify-end gap-2 px-4 py-3">
           {confirming && !isCancelling ? (
             <>
-              <span className="mr-auto text-xs text-foreground/70">Stop and discard this backup?</span>
+              <span className="mr-auto text-xs text-foreground/70">{t("Stop and discard this backup?")}</span>
               <button type="button" className={BUTTON} onClick={() => setConfirming(false)}>
-                Keep going
-              </button>
+                {t("Keep going")}</button>
               <button type="button" className={DANGER_BUTTON} onClick={onCancel}>
-                Stop backup
-              </button>
+                {t("Stop backup")}</button>
             </>
           ) : (
             <>
-              <span className="mr-auto text-[11px] text-muted-foreground/70">Keeps running if you hide it</span>
+              <span className="mr-auto text-[11px] text-muted-foreground/70">{t("Keeps running if you hide it")}</span>
               <button type="button" className={BUTTON} onClick={onHide}>
-                Hide
-              </button>
+                {t("Hide")}</button>
               <button type="button" className={DANGER_BUTTON} disabled={isCancelling} onClick={() => setConfirming(true)}>
-                Cancel
-              </button>
+                {t("Cancel")}</button>
             </>
           )}
         </div>

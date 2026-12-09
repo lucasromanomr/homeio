@@ -289,7 +289,7 @@ function conditionVisual(condition: AppCondition, exitCode: number | null): AppV
     case "starting":
       return { ...PLAIN, title: msg("Starting") };
     case "unhealthy":
-      return { ...PLAIN, badgeIcon: AlertTriangle, badgeClass: "text-status-red", mark: "unhealthy", title: "Running but unhealthy" };
+      return { ...PLAIN, badgeIcon: AlertTriangle, badgeClass: "text-status-red", mark: "unhealthy", title: msg("Running but unhealthy") };
     case "restarting":
       return {
         ...PLAIN,
@@ -309,7 +309,7 @@ function conditionVisual(condition: AppCondition, exitCode: number | null): AppV
         title: exitCode === null ? "Degraded: a service is not running" : `Degraded: a service exited (code ${exitCode})`,
       };
     case "paused":
-      return { ...PLAIN, imageClass: GREY, badgeIcon: Pause, badgeClass: "text-white", mark: "paused", title: "Paused" };
+      return { ...PLAIN, imageClass: GREY, badgeIcon: Pause, badgeClass: "text-white", mark: "paused", title: msg("Paused") };
     case "crashed":
       return {
         ...PLAIN,
@@ -353,13 +353,13 @@ export function getAppVisualState(app: AppItem): AppVisualState {
       badgeClass: "text-white",
       badgeIconClass: "animate-spin",
       mark: "processing",
-      title: "Processing",
+      title: msg("Processing"),
     };
   }
 
   if (app.status === "shortcut") {
     // Nothing runs behind a shortcut, so it has no state to show.
-    return { ...PLAIN, title: "Shortcut" };
+    return { ...PLAIN, title: msg("Shortcut") };
   }
 
   if (app.status === "unmanaged") {

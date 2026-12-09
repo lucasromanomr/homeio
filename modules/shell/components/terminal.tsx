@@ -12,6 +12,7 @@ import {
 } from "@/modules/shell/lib/terminal-keys";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { ITheme, Terminal as XTerm } from "xterm";
+import { useT } from "@/lib/i18n";
 
 export type TerminalAttachRequest = {
   id: number;
@@ -113,6 +114,7 @@ export function Terminal({
 }
 
 function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachRequest }) {
+  const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<XTerm | null>(null);
   const attachRef = useRef<((container: string) => void) | null>(null);
@@ -311,7 +313,7 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
       </div>
       <div
         role="toolbar"
-        aria-label="Terminal keys"
+        aria-label={t("Terminal keys")}
         className="hidden shrink-0 gap-1.5 overflow-x-auto overscroll-x-contain border-t border-white/10 bg-[#24071b] px-[var(--mobile-gutter)] py-1.5 [scrollbar-width:none] handheld:flex"
       >
         {TERMINAL_KEYS.map((key) => {
@@ -327,7 +329,7 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
               onClick={() => pressKey(key)}
               className={`grid h-11 min-w-11 shrink-0 cursor-pointer touch-manipulation place-items-center rounded-lg border px-2.5 font-mono text-sm focus-visible:outline-2 focus-visible:outline-white ${pressed ? "border-primary bg-primary text-primary-foreground" : "border-white/15 bg-white/10 text-white active:bg-white/25"}`}
             >
-              {key.label}
+              {t(key.label)}
             </button>
           );
         })}

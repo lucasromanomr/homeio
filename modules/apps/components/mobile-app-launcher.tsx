@@ -127,15 +127,15 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
   return (
     <div className="mx-auto flex w-full max-w-[var(--mobile-home-width)] min-h-0 flex-1 flex-col">
       {isAppsLoading && apps.length === 0 ? (
-        <p role="status" className="springboard-label py-4 text-sm">Loading apps…</p>
+        <p role="status" className="springboard-label py-4 text-sm">{t("Loading apps…")}</p>
       ) : isAppsError && apps.length === 0 ? (
-        <p role="alert" className="springboard-label py-4 text-sm">Could not load apps. Check your connection and try again.</p>
+        <p role="alert" className="springboard-label py-4 text-sm">{t("Could not load apps. Check your connection and try again.")}</p>
       ) : apps.length === 0 ? (
         <div className="py-5 text-sm">
-          <p className="springboard-label">No apps installed yet.</p>
+          <p className="springboard-label">{t("No apps installed yet.")}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {onBrowseStore && <button type="button" onClick={onBrowseStore} className="min-h-11 rounded-lg bg-primary px-4 font-medium text-primary-foreground focus-visible:ring-2 focus-visible:ring-primary">Browse Store</button>}
-            {onAddShortcut && <button type="button" onClick={onAddShortcut} className="mobile-glass min-h-11 rounded-lg px-4 font-medium focus-visible:ring-2 focus-visible:ring-primary">Add Shortcut</button>}
+            {onBrowseStore && <button type="button" onClick={onBrowseStore} className="min-h-11 rounded-lg bg-primary px-4 font-medium text-primary-foreground focus-visible:ring-2 focus-visible:ring-primary">{t("Browse Store")}</button>}
+            {onAddShortcut && <button type="button" onClick={onAddShortcut} className="mobile-glass min-h-11 rounded-lg px-4 font-medium focus-visible:ring-2 focus-visible:ring-primary">{t("Add Shortcut")}</button>}
           </div>
         </div>
       ) : view === "list" ? (
@@ -147,7 +147,7 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
       ) : (
         <>
           <div ref={areaRef} className="min-h-0 flex-1 overflow-hidden [touch-action:none]" onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={() => { swipe.current = null; }}>
-            <ul aria-label="Apps" className="springboard-page grid h-full content-start" style={{ gridTemplateColumns: `repeat(${size.columns}, minmax(0, 1fr))`, gridAutoRows: `minmax(0, min(${100 / size.rows}%, 7.75rem))` }}>
+            <ul aria-label={t("Apps")} className="springboard-page grid h-full content-start" style={{ gridTemplateColumns: `repeat(${size.columns}, minmax(0, 1fr))`, gridAutoRows: `minmax(0, min(${100 / size.rows}%, 7.75rem))` }}>
               {apps.slice(pageStart, pageStart + pageSize).map((app, index) => (
                 <MobileApp key={app.id} index={index} app={app} active={activeAppId === app.id} onOpenApp={onOpenApp} onAppContextMenu={onAppContextMenu} />
               ))}
@@ -156,10 +156,10 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
         </>
       )}
       {!isAppsLoading && !isAppsError && apps.length > 0 && (
-        <div className="launcher-controls flex h-[var(--mobile-launcher-controls)] shrink-0 items-center justify-center" aria-label="Launcher controls">
+        <div className="launcher-controls flex h-[var(--mobile-launcher-controls)] shrink-0 items-center justify-center" aria-label={t("Launcher controls")}>
           <div className="launcher-toolbar mobile-glass flex max-w-full items-center gap-0.5 rounded-full p-0.5">
           {onAddShortcut && (
-            <button type="button" aria-label="Add Shortcut" title="Add a shortcut to a URL or a port" onClick={onAddShortcut} className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-primary">
+            <button type="button" aria-label={t("Add Shortcut")} title={t("Add a shortcut to a URL or a port")} onClick={onAddShortcut} className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-primary">
               <AddRegular aria-hidden="true" className="size-[1.1rem]" />
             </button>
           )}
@@ -172,7 +172,7 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
               ))}
             </div>
           )}
-          <div role="group" aria-label="App view" className="flex rounded-full">
+          <div role="group" aria-label={t("App view")} className="flex rounded-full">
             {(["grid", "list"] as const).map((option) => (
               <button key={option} type="button" aria-label={option === "grid" ? t("Grid") : t("List")} aria-pressed={view === option} onClick={() => chooseView(option)} className={`flex size-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-primary ${view === option ? "bg-primary/14 text-[var(--mobile-accent-text)] shadow-sm" : "text-foreground/75"}`}>
                 {option === "grid" ? <GridRegular aria-hidden="true" className="size-[1.1rem]" /> : <ListRegular aria-hidden="true" className="size-[1.1rem]" />}
@@ -187,6 +187,7 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
 }
 
 function MobileApp({ app, active, index = 0, list = false, onOpenApp, onAppContextMenu }: { app: AppItem; active: boolean; index?: number; list?: boolean; onOpenApp: Props["onOpenApp"]; onAppContextMenu: Props["onAppContextMenu"] }) {
+  const t = useT();
   const [imageFailed, setImageFailed] = useState(false);
   const fullBleed = useFullBleedLogo(app.logoUrl ?? null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -261,7 +262,7 @@ function MobileApp({ app, active, index = 0, list = false, onOpenApp, onAppConte
         {icon}
         <span className={list ? "min-w-0 flex-1" : "w-full min-w-0 text-center"}>
           <span className={list ? "block [overflow-wrap:anywhere] text-sm font-medium text-foreground" : "springboard-label block truncate text-[length:var(--mobile-app-label)] font-medium leading-tight"}>{app.name}</span>
-          {list && <span className="block text-xs text-muted-foreground">{visual.title}{app.updateAvailable && app.status === "running" ? " · Update available" : ""}</span>}
+          {list && <span className="block text-xs text-muted-foreground">{t(visual.title)}{app.updateAvailable && app.status === "running" ? t(" · Update available") : ""}</span>}
         </span>
       </button>
       <button

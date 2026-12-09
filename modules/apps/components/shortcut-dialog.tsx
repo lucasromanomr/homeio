@@ -13,6 +13,7 @@ import { desktopShortcutInputSchema } from "@/lib/shared/shortcut-input";
 import { useSaveDesktopShortcut } from "@/modules/apps/hooks/useDesktopShortcuts";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { useT } from "@/lib/i18n";
 
 type TargetKind = "url" | "port";
 
@@ -62,6 +63,7 @@ export function ShortcutDialog({
   shortcut: DesktopShortcut | null;
   onClose: () => void;
 }) {
+  const t = useT();
   const saveMutation = useSaveDesktopShortcut();
   const [form, setForm] = useState<FormState>(() => formFrom(shortcut));
   const [touched, setTouched] = useState(false);
@@ -114,11 +116,10 @@ export function ShortcutDialog({
         <DialogHeader className="border-b border-glass-border/50 px-5 py-4 text-left">
           <DialogTitle className="flex items-center gap-2 text-sm">
             <Link2 className="size-4" aria-hidden="true" />
-            {title}
+            {t(title)}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            A desktop tile that opens a link or a port on this server. Nothing is installed.
-          </DialogDescription>
+            {t("A desktop tile that opens a link or a port on this server. Nothing is installed.")}</DialogDescription>
         </DialogHeader>
 
         <form
@@ -129,19 +130,19 @@ export function ShortcutDialog({
             void submit();
           }}
         >
-          <Field label="Name">
+          <Field label={t("Name")}>
             <TextInput
-              ariaLabel="Name"
+              ariaLabel={t("Name")}
               value={form.name}
               onChange={(value) => update({ name: value })}
-              placeholder="Router"
+              placeholder={t("Router")}
               maxLength={80}
               autoFocus
             />
           </Field>
 
-          <Field label="Opens">
-            <div role="radiogroup" aria-label="Opens" className="mb-2 inline-flex rounded-lg border border-glass-border bg-secondary/35 p-0.5">
+          <Field label={t("Opens")}>
+            <div role="radiogroup" aria-label={t("Opens")} className="mb-2 inline-flex rounded-lg border border-glass-border bg-secondary/35 p-0.5">
               {(["url", "port"] as const).map((kind) => (
                 <button
                   key={kind}
@@ -165,13 +166,13 @@ export function ShortcutDialog({
                     form.kind === kind ? "bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {kind === "url" ? "A URL" : "A port on this server"}
+                  {kind === "url" ? t("A URL") : t("A port on this server")}
                 </button>
               ))}
             </div>
             {form.kind === "url" ? (
               <TextInput
-                ariaLabel="URL"
+                ariaLabel={t("URL")}
                 value={form.url}
                 onChange={(value) => update({ url: value })}
                 placeholder="http://192.168.1.1"
@@ -179,7 +180,7 @@ export function ShortcutDialog({
               />
             ) : (
               <TextInput
-                ariaLabel="Port"
+                ariaLabel={t("Port")}
                 value={form.port}
                 onChange={(value) => update({ port: value.replace(/[^\d]/g, "").slice(0, 5) })}
                 placeholder="8123"
@@ -188,14 +189,14 @@ export function ShortcutDialog({
             )}
             <p className="text-2xs text-muted-foreground">
               {form.kind === "url"
-                ? "Any http:// or https:// address: another machine, your router, a website."
-                : "Opens on the address you reached Homeio at, so it works from the LAN and over Tailscale."}
+                ? t("Any http:// or https:// address: another machine, your router, a website.")
+                : t("Opens on the address you reached Homeio at, so it works from the LAN and over Tailscale.")}
             </p>
           </Field>
 
-          <Field label="Icon URL (optional)">
+          <Field label={t("Icon URL (optional)")}>
             <TextInput
-              ariaLabel="Icon URL"
+              ariaLabel={t("Icon URL")}
               value={form.iconUrl}
               onChange={(value) => update({ iconUrl: value })}
               placeholder="https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/home-assistant.png"
@@ -214,8 +215,7 @@ export function ShortcutDialog({
               onClick={onClose}
               className="cursor-pointer rounded-[var(--radius)] border border-glass-border bg-secondary/40 px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary/60 handheld:min-h-11"
             >
-              Cancel
-            </button>
+              {t("Cancel")}</button>
             <button
               type="submit"
               form={formId}
@@ -223,7 +223,7 @@ export function ShortcutDialog({
               className="flex cursor-pointer items-center gap-1.5 rounded-[var(--radius)] bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 handheld:min-h-11"
             >
               {saveMutation.isPending ? <Loader2 className="size-3.5 animate-spin" /> : null}
-              {shortcut ? "Save" : "Add"}
+              {shortcut ? t("Save") : t("Add")}
             </button>
           </div>
         </footer>
@@ -233,9 +233,10 @@ export function ShortcutDialog({
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
+  const t = useT();
   return (
     <div className="space-y-1.5">
-      <p className="text-xs font-semibold text-foreground">{label}</p>
+      <p className="text-xs font-semibold text-foreground">{t(label)}</p>
       {children}
     </div>
   );
@@ -258,13 +259,14 @@ function TextInput({
   inputMode?: "url" | "numeric";
   autoFocus?: boolean;
 }) {
+  const t = useT();
   return (
     <input
       type="text"
       aria-label={ariaLabel}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      placeholder={placeholder}
+      placeholder={t(placeholder)}
       maxLength={maxLength}
       inputMode={inputMode}
       autoFocus={autoFocus}

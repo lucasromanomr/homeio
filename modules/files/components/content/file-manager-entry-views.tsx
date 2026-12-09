@@ -277,10 +277,10 @@ export function FileList({
   return (
     <div className="files-list flex flex-col">
       <div className="files-list-header hidden items-center gap-3 border-b md:flex border-glass-border/60 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/50">
-        <span className="min-w-0 flex-1">Name</span>
-        {isTrashView && <span className="hidden w-48 text-right lg:block">Original Location</span>}
-        {showLocation && <span className="hidden w-48 text-right lg:block">Location</span>}
-        <span className="hidden w-20 text-right sm:block">Size</span>
+        <span className="min-w-0 flex-1">{t("Name")}</span>
+        {isTrashView && <span className="hidden w-48 text-right lg:block">{t("Original Location")}</span>}
+        {showLocation && <span className="hidden w-48 text-right lg:block">{t("Location")}</span>}
+        <span className="hidden w-20 text-right sm:block">{t("Size")}</span>
         <span className="hidden w-32 text-right md:block">
           {isTrashView ? t("Deleted") : t("Modified")}
         </span>

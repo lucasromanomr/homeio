@@ -66,25 +66,25 @@ export function AppGridContextMenu({
     <>
       <AppGridContextMenuItem
         icon={mobileIcon(Open24Regular, <ExternalLink className="size-3.5" />)}
-        label="Open"
+        label={t("Open")}
         disabled={!hasDashboardUrl}
         onClick={() => onAction("open")}
       />
       <AppGridContextMenuItem
         icon={mobileIcon(Copy24Regular, <Copy className="size-3.5" />)}
-        label="Copy URL"
+        label={t("Copy URL")}
         disabled={!hasDashboardUrl}
         onClick={() => onAction("copy-url")}
       />
       <div className="mx-2 my-1 h-px bg-border" />
       <AppGridContextMenuItem
         icon={mobileIcon(Settings24Regular, <Settings2 className="size-3.5" />)}
-        label="Edit Shortcut"
+        label={t("Edit Shortcut")}
         onClick={() => onAction("settings")}
       />
       <AppGridContextMenuItem
         icon={mobileIcon(Delete24Regular, <Trash2 className="size-3.5 text-status-red" />)}
-        label="Remove Shortcut"
+        label={t("Remove Shortcut")}
         danger
         onClick={() => onAction("remove")}
       />
@@ -151,7 +151,7 @@ export function AppGridContextMenu({
       {mobile && hasDashboardUrl && canShare() && (
         <AppGridContextMenuItem
           icon={<Share24Regular className="size-5 shrink-0" aria-hidden="true" />}
-          label="Share…"
+          label={t("Share…")}
           onClick={() => onAction("share")}
         />
       )}
@@ -200,7 +200,7 @@ export function AppGridContextMenu({
           <div className="min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {actions}
           </div>
-          <DialogClose className="sr-only">Close</DialogClose>
+          <DialogClose className="sr-only">{t("Close")}</DialogClose>
         </DialogContent>
       </Dialog>
     );

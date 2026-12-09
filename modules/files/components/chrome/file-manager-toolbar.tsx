@@ -108,7 +108,7 @@ export function FileManagerToolbar({
           className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-background/50 hover:text-foreground handheld:min-h-11"
         >
           <HardDrive className="size-4" />
-          <span className="font-medium">{rootLabel.includes("/") || rootLabel.includes("\\") ? "Storage" : rootLabel}</span>
+          <span className="font-medium">{rootLabel.includes("/") || rootLabel.includes("\\") ? t("Storage") : rootLabel}</span>
         </button>
         {currentPath.map((segment, index) => (
           <div key={segment + index} className="flex min-w-0 items-center gap-0.5">
@@ -214,7 +214,7 @@ export function FileManagerToolbar({
           title={t("Sort by: {field} (click to change)", { field: t(sortBy) })}
           className="rounded-lg px-2 py-1 text-xs capitalize text-muted-foreground transition-colors hover:bg-background/50 hover:text-foreground"
         >
-          <span className="text-muted-foreground/70">Sort:</span> <span className="text-foreground/90">{sortBy === "modified" ? "Date" : sortBy}</span>
+          <span className="text-muted-foreground/70">{t("Sort:")}</span> <span className="text-foreground/90">{sortBy === "modified" ? t("Date") : sortBy}</span>
         </button>
         <button
           onClick={onToggleSortDir}

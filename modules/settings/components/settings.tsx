@@ -102,7 +102,7 @@ export function SettingsPanel({
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col md:flex-row handheld:@container/mobile-settings handheld:!flex-col">
-      <nav aria-label="Settings sections" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-[var(--mobile-gutter)] pb-5 pt-3 md:hidden handheld:!block handheld:@xl/mobile-settings:!grid handheld:@xl/mobile-settings:grid-cols-2 handheld:@xl/mobile-settings:content-start handheld:@xl/mobile-settings:gap-x-4", !showingIndex && "handheld:!hidden handheld:@xl/mobile-settings:!hidden hidden")}>
+      <nav aria-label={t("Settings sections")} className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-[var(--mobile-gutter)] pb-5 pt-3 md:hidden handheld:!block handheld:@xl/mobile-settings:!grid handheld:@xl/mobile-settings:grid-cols-2 handheld:@xl/mobile-settings:content-start handheld:@xl/mobile-settings:gap-x-4", !showingIndex && "handheld:!hidden handheld:@xl/mobile-settings:!hidden hidden")}>
         {mobileIndexHeader ? <div className="mb-4 handheld:@xl/mobile-settings:col-span-2">{mobileIndexHeader}</div> : null}
         {SIDEBAR_GROUPS.map((group) => {
           const sections = sectionDefinitions.filter((section) => group.ids.includes(section.id as SettingsSectionId));
