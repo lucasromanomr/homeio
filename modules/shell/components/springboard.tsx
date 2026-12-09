@@ -35,7 +35,7 @@ export const SPRINGBOARD_DOCK = [
 
 export type SpringboardDockId = (typeof SPRINGBOARD_DOCK)[number]["id"];
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric" });
+const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
 
 type StatusRowProps = {
   username: string;
