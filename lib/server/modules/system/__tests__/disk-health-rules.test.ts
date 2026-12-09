@@ -90,4 +90,25 @@ describe("evaluateDiskHealth", () => {
     const { alerts } = evaluateDiskHealth([disk({ temperatureCelsius: null })], empty, 0);
     expect(alerts).toEqual([]);
   });
+
+  it("keeps what was reported through an unreadable sample", () => {
+    const failingHot = disk({ status: "degraded", temperatureCelsius: 60 });
+    const first = evaluateDiskHealth([failingHot], empty, 0);
+    expect(first.alerts.map((a) => a.issue)).toEqual(["smart-failing", "too-hot"]);
+
+    const unreadable = evaluateDiskHealth(
+      [disk({ status: "unknown", temperatureCelsius: null })],
+      first.state,
+      60_000,
+    );
+    expect(unreadable.alerts).toEqual([]);
+    expect(unreadable.state.get("/dev/sda")).toEqual({ "smart-failing": 0, "too-hot": 0 });
+
+    const again = evaluateDiskHealth([failingHot], unreadable.state, 120_000);
+    expect(again.alerts).toEqual([]);
+
+    const recovered = evaluateDiskHealth([disk()], unreadable.state, 180_000);
+    expect(recovered.alerts.map((a) => a.issue)).toEqual(["recovered"]);
+  });
 });
+

@@ -46,4 +46,29 @@ describe("checkDiskHealth", () => {
     await expect(checkDiskHealth(0)).resolves.toEqual([]);
     expect(notifyMock).not.toHaveBeenCalled();
   });
+
+  it("tries again on the next check when a notification could not be saved", async () => {
+    snapshotMock.mockResolvedValue({ storage: { smart: { disks: [failingDisk] } } });
+    notifyMock.mockRejectedValueOnce(new Error("db down"));
+
+    await expect(checkDiskHealth(0)).resolves.toEqual([]);
+    const retried = await checkDiskHealth(60_000);
+    expect(retried.map((alert) => alert.issue)).toEqual(["smart-failing"]);
+    expect(notifyMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a recovery to announce when its notification fails", async () => {
+    snapshotMock.mockResolvedValue({ storage: { smart: { disks: [failingDisk] } } });
+    await checkDiskHealth(0);
+
+    snapshotMock.mockResolvedValue({
+      storage: { smart: { disks: [{ ...failingDisk, status: "healthy", smartStatus: "Ok" }] } },
+    });
+    notifyMock.mockRejectedValueOnce(new Error("db down"));
+    await expect(checkDiskHealth(60_000)).resolves.toEqual([]);
+
+    const retried = await checkDiskHealth(120_000);
+    expect(retried.map((alert) => alert.issue)).toEqual(["recovered"]);
+  });
 });
+

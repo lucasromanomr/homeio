@@ -128,7 +128,7 @@ export function AppGridContent({
             Connection failed
           </p>
         </div>
-      ) : apps.length === 0 ? (
+      ) : apps.length === 0 && !onAddShortcut ? (
         <div className="mt-24 min-h-[12rem]" aria-hidden="true" />
       ) : (
         <div className="mt-24 grid grid-cols-[repeat(3,minmax(0,5.5rem))] justify-center gap-x-1 gap-y-6 sm:grid-cols-[repeat(5,minmax(0,5.5rem))] md:grid-cols-[repeat(6,minmax(0,5.5rem))] lg:grid-cols-[repeat(8,minmax(0,5.5rem))] xl:grid-cols-[repeat(10,minmax(0,5.5rem))]">

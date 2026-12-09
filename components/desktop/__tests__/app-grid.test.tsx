@@ -760,6 +760,24 @@ describe("AppGrid context menu", () => {
       expect(saveShortcutMock).not.toHaveBeenCalled();
     });
 
+    it("offers Add Shortcut on an empty desktop", () => {
+      useDesktopShortcutsMock.mockReturnValue({ data: [], isLoading: false, isError: false });
+      useInstalledAppsMock.mockReturnValue({ data: [], isLoading: false, isError: false });
+      useStoreCatalogMock.mockReturnValue({ data: { apps: [] }, isLoading: false, isError: false });
+
+      render(<AppGrid animationsEnabled={false} />);
+      expect(screen.getByRole("button", { name: "Add Shortcut" })).toBeTruthy();
+    });
+
+    it("offers Add Shortcut on an empty phone launcher", () => {
+      useDesktopShortcutsMock.mockReturnValue({ data: [], isLoading: false, isError: false });
+      useInstalledAppsMock.mockReturnValue({ data: [], isLoading: false, isError: false });
+      useStoreCatalogMock.mockReturnValue({ data: { apps: [] }, isLoading: false, isError: false });
+
+      render(<AppGrid animationsEnabled={false} mobile />);
+      expect(screen.getByRole("button", { name: "Add Shortcut" })).toBeTruthy();
+    });
+
     it("edits a port shortcut with its values filled in", () => {
       render(<AppGrid animationsEnabled={false} />);
       openContextMenuFor("Home Assistant");

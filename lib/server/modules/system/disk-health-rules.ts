@@ -74,6 +74,16 @@ export function evaluateDiskHealth(
     const failing = disk.status === "degraded";
     const hot = isTooHot(disk, previous["too-hot"] !== undefined);
 
+    // An unreadable sample says nothing either way: keep what was reported,
+    // so failing → unknown → failing does not alert twice, and failing →
+    // unknown → healthy still says the disk recovered.
+    if (disk.status === "unknown" && previous["smart-failing"] !== undefined) {
+      current["smart-failing"] = previous["smart-failing"];
+    }
+    if (disk.temperatureCelsius === null && previous["too-hot"] !== undefined) {
+      current["too-hot"] = previous["too-hot"];
+    }
+
     if (failing) {
       const lastSent = previous["smart-failing"];
       if (lastSent === undefined || now - lastSent >= DISK_ALERT_REPEAT_MS) {

@@ -107,7 +107,10 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
       ) : apps.length === 0 ? (
         <div className="py-5 text-sm">
           <p className="mobile-wallpaper-label">No apps installed yet.</p>
-          {onBrowseStore && <button type="button" onClick={onBrowseStore} className="mt-3 min-h-11 rounded-lg bg-primary px-4 font-medium text-primary-foreground focus-visible:ring-2 focus-visible:ring-primary">Browse Store</button>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {onBrowseStore && <button type="button" onClick={onBrowseStore} className="min-h-11 rounded-lg bg-primary px-4 font-medium text-primary-foreground focus-visible:ring-2 focus-visible:ring-primary">Browse Store</button>}
+            {onAddShortcut && <button type="button" onClick={onAddShortcut} className="mobile-glass min-h-11 rounded-lg px-4 font-medium focus-visible:ring-2 focus-visible:ring-primary">Add Shortcut</button>}
+          </div>
         </div>
       ) : view === "list" ? (
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[var(--system-radius-panel)] border border-[var(--mobile-divider)] bg-[var(--mobile-panel)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
