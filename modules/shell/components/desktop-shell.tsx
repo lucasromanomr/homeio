@@ -48,7 +48,7 @@ import { SystemWidgets } from "@/modules/system/components/system-widgets";
 import { UpdateReminder } from "@/modules/system/components/update-reminder";
 import { connectNativeShell, haptic, keepScreenOn, setStatusBarContent } from "@/lib/client/native";
 import { withViewTransition } from "@/lib/client/motion";
-import { focusManager } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -92,6 +92,21 @@ const SETTINGS_SEARCH_SECTIONS = [
   { id: "appearance", label: "Appearance" },
   { id: "power", label: "Power" },
 ] as const;
+
+/**
+ * The open layer on top (a Radix dialog, alert, sheet or menu, or one of the
+ * Files menus and dialogs marked data-mobile-overlay), if any. Each closes on
+ * an Escape keydown, which is what Android Back should do. Only what is on
+ * screen counts: an overlay left in a hidden tool must not swallow Back.
+ */
+function topmostDismissableLayer(): HTMLElement | null {
+  const layers = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [data-mobile-overlay]',
+    ),
+  ).filter((element) => element.getClientRects().length > 0 && !element.closest('[inert], [aria-hidden="true"]'));
+  return layers.at(-1) ?? null;
+}
 
 export function DesktopShell() {
   return (
@@ -345,23 +360,23 @@ function DesktopShellInner() {
   // The platform around the handheld shell: Android back closes the screen on
   // top, coming back to the app refreshes live data, the status bar text
   // follows what is under it, and the Terminal keeps the screen awake.
-  const nativeState = useRef({ focusedWindow, closeWindow });
+  const queryClient = useQueryClient();
+  const nativeState = useRef({ focusedWindow, closeWindow, queryClient });
   useEffect(() => {
-    nativeState.current = { focusedWindow, closeWindow };
-  }, [focusedWindow, closeWindow]);
+    nativeState.current = { focusedWindow, closeWindow, queryClient };
+  }, [focusedWindow, closeWindow, queryClient]);
   useEffect(() => {
     if (!isMobile) return;
     return connectNativeShell({
       onBack: () => {
-        // An open dialog, sheet or menu closes first, through its own Escape
-        // handling, so an editor can still ask before discarding changes.
-        // Only what is on screen counts: a menu left in a hidden tool must not
-        // swallow Back on another screen.
-        const overlays = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [data-mobile-overlay]'))
-          .filter((element) => element.getClientRects().length > 0 && !element.closest('[inert], [aria-hidden="true"]'));
-        const overlay = overlays.at(-1);
-        if (overlay) {
-          const target = document.activeElement instanceof HTMLElement && overlay.contains(document.activeElement) ? document.activeElement : overlay;
+        // An open dialog, sheet or menu is on top of everything: Back
+        // dismisses it first (as Escape does), so a draft is not lost with
+        // the tool under it.
+        const layer = topmostDismissableLayer();
+        if (layer) {
+          // Send it from the focused control when it is inside the layer, so
+          // an editor can still ask before discarding changes.
+          const target = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement) ? document.activeElement : layer;
           target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
           return true;
         }
@@ -372,11 +387,10 @@ function DesktopShellInner() {
         if (!stepped) close(top);
         return true;
       },
-      // Treat a return to the app like a window refocus, which refetches the
-      // live data on screen.
+      // Coming back from the background: everything on screen may be
+      // stale, whatever its staleTime, so refetch the active queries.
       onResume: () => {
-        focusManager.setFocused(false);
-        focusManager.setFocused(undefined);
+        void nativeState.current.queryClient.invalidateQueries({ refetchType: "active" });
       },
     });
   }, [isMobile]);
