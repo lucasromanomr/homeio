@@ -603,9 +603,9 @@
 
   /* Page dots, view switch and Add sit together in one glass capsule. */
   .springboard .launcher-toolbar {
-    border-color: rgb(255 255 255 / 0.30);
-    background: rgb(255 255 255 / 0.14);
-    color: #fff;
+    border-color: var(--springboard-rim);
+    background: var(--springboard-fill);
+    color: var(--foreground);
     -webkit-backdrop-filter: blur(20px) saturate(170%);
     backdrop-filter: blur(20px) saturate(170%);
   }
