@@ -19,7 +19,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { CSSProperties, ReactNode } from "react";
-import { ArrowClockwise24Regular, ArrowRepeatAll24Regular, Code24Regular, Copy24Regular, DocumentText24Regular, Open24Regular, Play24Regular, Settings24Regular, Stop24Regular, Delete24Regular } from "@fluentui/react-icons";
+import { canShare } from "@/lib/client/native";
+import { ArrowClockwise24Regular, Share24Regular, ArrowRepeatAll24Regular, Code24Regular, Copy24Regular, DocumentText24Regular, Open24Regular, Play24Regular, Settings24Regular, Stop24Regular, Delete24Regular } from "@fluentui/react-icons";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 type AppGridAction =
@@ -32,6 +33,7 @@ type AppGridAction =
   | "settings"
   | "update"
   | "copy-url"
+  | "share"
   | "remove";
 
 export function AppGridContextMenu({
@@ -117,6 +119,13 @@ export function AppGridContextMenu({
         title={!hasDashboardUrl ? "No web port configured for this app." : undefined}
         onClick={() => onAction("copy-url")}
       />
+      {mobile && hasDashboardUrl && canShare() && (
+        <AppGridContextMenuItem
+          icon={<Share24Regular className="size-5 shrink-0" aria-hidden="true" />}
+          label="Share…"
+          onClick={() => onAction("share")}
+        />
+      )}
       <div className="menu-separator mx-2 my-1 h-px bg-border" />
       <AppGridContextMenuItem
         icon={mobileIcon(Delete24Regular, <Trash2 className="size-3.5 text-status-red" />)}

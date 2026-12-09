@@ -46,7 +46,11 @@ import { NotificationsPanel } from "@/modules/system/components/notifications-pa
 import { StatusBar } from "@/modules/system/components/status-bar";
 import { SystemWidgets } from "@/modules/system/components/system-widgets";
 import { UpdateReminder } from "@/modules/system/components/update-reminder";
+import { connectNativeShell, haptic, keepScreenOn, setStatusBarContent } from "@/lib/client/native";
+import { withViewTransition } from "@/lib/client/motion";
+import { focusManager } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConnectionLostScreen } from "./connection-lost-screen";
@@ -270,6 +274,7 @@ function DesktopShellInner() {
   );
 
   const openWindow = useCallback((id: string, options?: { root?: boolean }) => {
+    const apply = () => {
     if (isMobile && (options?.root || id !== focusedWindow)) {
       const parent = options?.root ? null : focusedWindow;
       setMobileParents((prev) => (prev[id] === parent && id in prev ? prev : { ...prev, [id]: parent }));
@@ -286,6 +291,10 @@ function DesktopShellInner() {
       return [...prev, id];
     });
     setFocusedWindow(id);
+    };
+    // On a phone or tablet a tool rises from the Home screen, as on iOS.
+    if (isMobile && id !== focusedWindow) withViewTransition("open", apply);
+    else apply();
   }, [focusedWindow, isMobile]);
 
   const minimizeWindow = useCallback(
@@ -307,6 +316,7 @@ function DesktopShellInner() {
 
       if (isMobile) {
         const parent = mobileParents[id] ?? null;
+        withViewTransition("close", () => {
         setMobileParents((prev) => {
           const { [id]: _closed, ...rest } = prev;
           return rest;
@@ -315,6 +325,7 @@ function DesktopShellInner() {
         setClosingWindows((prev) => prev.filter((windowId) => windowId !== id));
         setMinimizedWindows((prev) => prev.filter((windowId) => windowId !== id));
         setFocusedWindow(parent && openWindows.includes(parent) ? parent : null);
+        });
         return;
       }
       if (!appearance.animationsEnabled) {
@@ -330,6 +341,40 @@ function DesktopShellInner() {
     },
     [appearance.animationsEnabled, finalizeCloseWindow, isMobile, mobileParents, openWindows],
   );
+
+  // The platform around the handheld shell: Android back closes the screen on
+  // top, coming back to the app refreshes live data, the status bar text
+  // follows what is under it, and the Terminal keeps the screen awake.
+  const nativeState = useRef({ focusedWindow, closeWindow });
+  useEffect(() => {
+    nativeState.current = { focusedWindow, closeWindow };
+  }, [focusedWindow, closeWindow]);
+  useEffect(() => {
+    if (!isMobile) return;
+    return connectNativeShell({
+      onBack: () => {
+        const { focusedWindow: top, closeWindow: close } = nativeState.current;
+        if (!top) return false;
+        close(top);
+        return true;
+      },
+      // Treat a return to the app like a window refocus, which refetches the
+      // live data on screen.
+      onResume: () => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(undefined);
+      },
+    });
+  }, [isMobile]);
+  const { resolvedTheme } = useTheme();
+  useEffect(() => {
+    if (!isMobile) return;
+    setStatusBarContent(!focusedWindow || resolvedTheme === "dark" ? "light" : "dark");
+  }, [focusedWindow, isMobile, resolvedTheme]);
+  useEffect(() => {
+    if (!isMobile || focusedWindow !== "terminal") return;
+    return keepScreenOn();
+  }, [focusedWindow, isMobile]);
 
   // The first real wallpaper is assigned outright. Cross-fading into it would
   // animate a change the operator never made — and did, on every reload.
@@ -512,6 +557,10 @@ function DesktopShellInner() {
   }
 
   const isMobileRoot = (id: string) => isMobile && !mobileParents[id];
+  const goHome = () => {
+    haptic("light");
+    withViewTransition("close", () => setFocusedWindow(null));
+  };
   const openSearch = () => { setIsSettingsSearchOpen(true); setSettingsSearchQuery(""); };
   // Pull down on Home opens search, as on iPhone and iPad.
   const pullDownToSearch = usePullDown(openSearch);
@@ -519,6 +568,7 @@ function DesktopShellInner() {
   // A tool picked from the Dock or a Home widget opens as a root screen. Picking
   // the tool already on screen returns it to its first screen.
   function selectMobileDestination(id: SpringboardDockId | "notifications" | "disk-manager") {
+    haptic("light");
     if (id === focusedWindow && openWindows.includes(id)) {
       // Choosing the current tab again returns to its first screen.
       setMobileResetRequests((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
@@ -1119,7 +1169,7 @@ function DesktopShellInner() {
           </Window>
         )}
 
-        {isMobile && focusedWindow && <HomeIndicator onHome={() => setFocusedWindow(null)} />}
+        {isMobile && focusedWindow && <HomeIndicator onHome={goHome} />}
 
         {/* Command Palette Badge — floats above the dock */}
         {!isMobile && <div className="fixed bottom-[5.75rem] left-1/2 z-40 -translate-x-1/2">
