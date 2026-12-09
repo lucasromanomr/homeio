@@ -1504,7 +1504,9 @@ html[data-vt] .springboard-app {
   view-transition-name: mobile-window;
 }
 
-.springboard-page {
+/* Named only while pages change, so opening a tool does not lift the grid
+   out of the Home snapshot. */
+html[data-vt^="page"] .springboard-page {
   view-transition-name: app-page;
 }
 
@@ -1519,6 +1521,13 @@ html[data-vt] .springboard-app {
 ::view-transition-group(mobile-window),
 ::view-transition-group(app-page) {
   animation: none;
+}
+
+/* Home stays underneath while a tool rises over it, and is already back
+   underneath while a tool falls away. */
+html[data-vt="open"]::view-transition-new(root),
+html[data-vt="close"]::view-transition-old(root) {
+  opacity: 0;
 }
 
 html[data-vt="open"]::view-transition-new(mobile-window) {
