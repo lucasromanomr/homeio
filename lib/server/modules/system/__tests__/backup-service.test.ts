@@ -1,3 +1,4 @@
+import type * as ChildProcess from "node:child_process";
 import { mkdir, mkdtemp, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -60,7 +61,11 @@ vi.mock("@/lib/server/env", () => ({
 
 import {
     BackupAlreadyRunningError,
+    BackupCancelledError,
+    BackupNotRunningError,
+    buildPruneSteps,
     buildRestoreShellCommand,
+    cancelSystemBackup,
     getSystemBackupRunStatus,
     getSystemBackupsSnapshot,
     normalizeExcludedPaths,
@@ -693,6 +698,45 @@ describe("backup-service", () => {
       });
     });
 
+    it("stops a running tar when cancelled and keeps nothing", async () => {
+      let tarCallback: ((error: Error | null) => void) | null = null;
+      execFileMock.mockImplementation((command: string, args: string[], ...rest: unknown[]) => {
+        const callback = resolveExecFileCallback(rest);
+        if (command === "tar") {
+          void writeFile(args[1]!, "half").then(() => {
+            tarCallback = callback;
+          });
+          return { kill: () => tarCallback?.(Object.assign(new Error("terminated"), { code: null })) };
+        }
+        if (command === "pg_dump") {
+          const dumpIndex = args.indexOf("--file");
+          void writeFile(args[dumpIndex + 1]!, "db").then(() => callback(null, "", ""));
+          return;
+        }
+        callback(new Error("disabled"));
+      });
+
+      const running = runSystemBackupNow();
+      await vi.waitFor(() => expect(tarCallback).not.toBeNull());
+      expect((await getSystemBackupRunStatus()).running).toBe(true);
+
+      await cancelSystemBackup();
+      expect((await getSystemBackupRunStatus()).cancelRequested).toBe(true);
+      await expect(running).rejects.toBeInstanceOf(BackupCancelledError);
+
+      const backupRoot = resolveManagedBackupRoot();
+      const entries = await readdir(backupRoot);
+      expect(entries.filter((entry) => entry.startsWith("backup-") || entry.startsWith(".tmp-"))).toEqual([]);
+      expect(entries).not.toContain(".backup-cancel");
+      const run = await getSystemBackupRunStatus();
+      expect(run.running).toBe(false);
+      expect(run.lastResult).toMatchObject({ status: "cancelled", error: null });
+    }, 10_000);
+
+    it("refuses to cancel when no backup is running", async () => {
+      await expect(cancelSystemBackup()).rejects.toBeInstanceOf(BackupNotRunningError);
+    });
+
     it("reports run status and free space in the snapshot", async () => {
       mockExecFileForBackup();
       const snapshot = await getSystemBackupsSnapshot();
@@ -730,6 +774,80 @@ describe("backup-service", () => {
       expect(command).toContain("! -name 'Downloads'");
       expect(command).toContain("! -name 'Media'");
       expect(command).toContain("-exec rm -rf {} +");
+    });
+
+    it("rolls back everything except skipped subfolders on restore", async () => {
+      const root = path.join(tempRoots.dataRoot, "prune");
+      await mkdir(path.join(root, "Media", "cache", "deep"), { recursive: true });
+      await mkdir(path.join(root, "Documents"), { recursive: true });
+      await writeFile(path.join(root, "Media", "cache", "deep", "keep.bin"), "x");
+      await writeFile(path.join(root, "Media", "created-after-backup.txt"), "x");
+      await writeFile(path.join(root, "Documents", "doc.txt"), "x");
+      await mkdir(path.join(root, "Downloads"), { recursive: true });
+      await writeFile(path.join(root, "Downloads", "big.iso"), "x");
+
+      const steps = buildPruneSteps(root, ["Downloads", "Media/cache"]);
+      const { execFileSync } = await vi.importActual<typeof ChildProcess>("node:child_process");
+      execFileSync("bash", ["-c", steps.join("; ")]);
+
+      expect((await readdir(root)).sort()).toEqual(["Downloads", "Media"]);
+      expect(await readdir(path.join(root, "Media"))).toEqual(["cache"]);
+      expect(await readdir(path.join(root, "Media", "cache", "deep"))).toEqual(["keep.bin"]);
+      expect(await readdir(path.join(root, "Downloads"))).toEqual(["big.iso"]);
+    });
+
+    it("never stores the database password in a failure", async () => {
+      execFileMock.mockImplementation((command: string, args: string[], ...rest: unknown[]) => {
+        const callback = resolveExecFileCallback(rest);
+        if (command === "pg_dump") {
+          callback(new Error(`Command failed: pg_dump --file /tmp/x ${args.at(-1)}`));
+          return;
+        }
+        callback(new Error("disabled"));
+      });
+
+      await expect(runSystemBackupNow()).rejects.toThrow();
+      const run = await getSystemBackupRunStatus();
+      expect(run.lastResult?.error).not.toContain("postgres:postgres");
+      expect(run.lastResult?.error).toContain("<database>");
+    });
+
+    it("reports a run whose process died as interrupted", async () => {
+      const backupRoot = resolveManagedBackupRoot();
+      await mkdir(backupRoot, { recursive: true });
+      await writeFile(
+        path.join(backupRoot, ".backup-last-result.json"),
+        JSON.stringify({ status: "completed", finishedAt: "2026-01-01T00:00:00.000Z", backupId: "old", error: null }),
+      );
+      await writeFile(
+        path.join(backupRoot, ".backup-run.json"),
+        JSON.stringify({ runId: "dead", startedAt: "2026-02-01T00:00:00.000Z", pid: 2 ** 22 + 12345, scope: "full" }),
+      );
+
+      const run = await getSystemBackupRunStatus();
+      expect(run.running).toBe(false);
+      expect(run.lastResult).toMatchObject({ status: "failed", backupId: null });
+    });
+
+    it("lets only one of two simultaneous runs through", async () => {
+      mockExecFileForBackup();
+
+      const results = await Promise.allSettled([runSystemBackupNow(), runSystemBackupNow()]);
+
+      expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+      const rejected = results.find((result) => result.status === "rejected") as PromiseRejectedResult;
+      expect(rejected.reason).toBeInstanceOf(BackupAlreadyRunningError);
+    });
+
+    it("leaves app data out of a settings backup when stacks share its folder", async () => {
+      serverEnvMock.STORE_APP_DATA_ROOT = tempRoots.stacksRoot;
+      storeSettings({ scope: "settings" });
+      mockExecFileForBackup();
+
+      const backup = await runSystemBackupNow();
+
+      expect(backup.dataRootPaths).not.toContain("Apps");
+      expect(backup.stacksRootIncluded).toBe(false);
     });
 
     it("refuses manifests whose folders could escape the data root", async () => {

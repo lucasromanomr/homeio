@@ -231,8 +231,10 @@ export type SystemBackupRunStatus = {
   scope: SystemBackupScope | null;
   /** Bytes of the archive written so far while a run is in progress. */
   bytesWritten: number | null;
+  /** Someone asked to cancel this run; it stops within a few seconds. */
+  cancelRequested: boolean;
   lastResult: {
-    status: "completed" | "failed";
+    status: "completed" | "failed" | "cancelled";
     finishedAt: string;
     backupId: string | null;
     error: string | null;

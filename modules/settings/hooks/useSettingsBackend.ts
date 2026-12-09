@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { dispatchDesktopNotificationEvent } from "@/lib/desktop/notification-events";
 import {
@@ -99,36 +99,10 @@ export function useSettingsBackend() {
     queryKey: queryKeys.systemBackups,
     queryFn: fetchSystemBackupsRequest,
     staleTime: 60_000,
-    // A run happens outside the request that started it; follow it here.
-    refetchInterval: (query) => (query.state.data?.run?.running ? 3_000 : false),
+    // A run happens outside the request that started it, or on a schedule;
+    // follow it here, slowly while idle so a new run is noticed.
+    refetchInterval: (query) => (query.state.data?.run?.running ? 3_000 : 30_000),
   });
-  const backupRunWasActiveRef = useRef(false);
-  const backupRun = backupsQuery.data?.run;
-  useEffect(() => {
-    if (!backupRun) return;
-    const wasActive = backupRunWasActiveRef.current;
-    backupRunWasActiveRef.current = backupRun.running;
-    if (!wasActive || backupRun.running || !backupRun.lastResult) return;
-
-    const result = backupRun.lastResult;
-    dispatchDesktopNotificationEvent(
-      result.status === "completed"
-        ? {
-            id: `backup-run-${result.backupId ?? result.finishedAt}`,
-            title: "Backup Completed",
-            message: result.backupId
-              ? `Backup ${result.backupId} finished successfully.`
-              : "Backup finished successfully.",
-            kind: "backup-report",
-          }
-        : {
-            id: `backup-run-error-${result.finishedAt}`,
-            title: "Backup Failed",
-            message: result.error ?? "Backup run failed.",
-            kind: "backup-report",
-          },
-    );
-  }, [backupRun]);
   const scheduledRebootQuery = useQuery({
     queryKey: queryKeys.powerSchedule,
     queryFn: fetchScheduledRebootRequest,
@@ -263,11 +237,11 @@ export function useSettingsBackend() {
                   startedAt: data.startedAt,
                   scope: current.settings.scope,
                   bytesWritten: null,
+                  cancelRequested: false,
                 },
               }
             : current,
       );
-      backupRunWasActiveRef.current = true;
       await queryClient.invalidateQueries({ queryKey: queryKeys.systemBackups });
     },
     onError: (error) => {

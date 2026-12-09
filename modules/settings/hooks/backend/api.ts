@@ -304,6 +304,16 @@ export function runBackupNowRequest(): Promise<SystemBackupRunAcceptedResponse> 
   });
 }
 
+export function cancelBackupRunRequest(): Promise<{ cancelRequested: true }> {
+  return requestSettingsData<{ cancelRequested: true }>({
+    endpoint: "/api/v1/system/backups/run",
+    errorMessage: "Failed to cancel backup",
+    init: {
+      method: "DELETE",
+    },
+  });
+}
+
 export function restoreBackupRequest(backupId: string): Promise<SystemRestoreAcceptedResponse> {
   return requestSettingsData<SystemRestoreAcceptedResponse>({
     endpoint: `/api/v1/system/backups/${backupId}/restore`,

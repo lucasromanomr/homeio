@@ -11,6 +11,7 @@ export const IDLE_BACKUP_RUN: SystemBackupRunStatus = {
   startedAt: null,
   scope: null,
   bytesWritten: null,
+  cancelRequested: false,
   lastResult: null,
 };
 

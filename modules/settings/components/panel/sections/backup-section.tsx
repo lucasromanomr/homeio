@@ -34,6 +34,7 @@ import {
   summarizeFolderSizes,
 } from "@/modules/settings/components/panel/backup-helpers";
 import { fetchSystemBackupFoldersRequest } from "@/modules/settings/hooks/backend/api";
+import { useCancelBackupRun } from "@/modules/settings/hooks/useBackupRun";
 import { queryKeys } from "@/lib/shared/query-keys";
 import {
   SYSTEM_BACKUP_MAX_EXCLUDED_PATHS,
@@ -227,6 +228,8 @@ function SkippedFolders({
           {foldersQuery.data && (
             <span className="text-[11px] text-muted-foreground/80">
               {foldersQuery.data.sizesComplete ? "" : "≥ "}
+              {/* Sizes are per top-level folder; a skipped subfolder is still counted. */}
+              {excludedPaths.some((excluded) => excluded.includes("/")) ? "Up to " : ""}
               {formatStorageSize(includedBytes)} included
               {skippedBytes > 0 ? ` · ${formatStorageSize(skippedBytes)} skipped` : ""}
             </span>
@@ -352,7 +355,10 @@ function SkippedFolders({
 }
 
 function RunStatusCard({ run }: { run: SettingsBackend["backup"]["run"] }) {
+  const { cancel, isCancelling: cancelPending, cancelError } = useCancelBackupRun();
+  const [confirming, setConfirming] = useState(false);
   if (!run.running || !run.startedAt) return null;
+  const isCancelling = cancelPending || run.cancelRequested;
   const details = [
     `Started ${formatElapsedSince(run.startedAt)}`,
     run.bytesWritten !== null ? `${formatStorageSize(run.bytesWritten)} written` : null,
@@ -365,16 +371,35 @@ function RunStatusCard({ run }: { run: SettingsBackend["backup"]["run"] }) {
     >
       <div className="flex items-center gap-2">
         <Loader2 className="size-4 animate-spin text-primary" />
-        <span className="text-sm text-foreground">
-          Backing up{run.scope ? ` · ${BACKUP_SCOPE_LABELS[run.scope]}` : ""}
+        <span className="min-w-0 flex-1 text-sm text-foreground">
+          {isCancelling
+            ? "Cancelling backup…"
+            : `Backing up${run.scope ? ` · ${BACKUP_SCOPE_LABELS[run.scope]}` : ""}`}
         </span>
+        {isCancelling ? null : confirming ? (
+          <span className="flex items-center gap-1.5">
+            <button type="button" onClick={() => setConfirming(false)} className="rounded-md px-2 py-1 text-xs text-foreground/70 hover:bg-background/40">
+              Keep going
+            </button>
+            <button type="button" onClick={cancel} className="rounded-md bg-status-red/15 px-2 py-1 text-xs font-medium text-status-red hover:bg-status-red/25">
+              Stop and discard
+            </button>
+          </span>
+        ) : (
+          <button type="button" onClick={() => setConfirming(true)} className="rounded-md px-2 py-1 text-xs text-status-red hover:bg-status-red/10">
+            Cancel
+          </button>
+        )}
       </div>
       <div className="h-1 overflow-hidden rounded-full bg-background/65">
         <div className="h-full w-1/3 animate-pulse rounded-full bg-primary/60" />
       </div>
       <span className="text-[11px] text-muted-foreground/80">
-        {details.join(" · ")}. You can close Settings; it keeps going even if Homeio restarts.
+        {isCancelling
+          ? "Stopping and removing what was written so far."
+          : `${details.join(" · ")}. You can close Settings; it keeps going even if Homeio restarts.`}
       </span>
+      {cancelError ? <span className="text-[11px] text-status-red">{cancelError}</span> : null}
     </div>
   );
 }
