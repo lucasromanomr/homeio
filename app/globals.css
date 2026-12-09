@@ -411,8 +411,10 @@
     --springboard-fill: rgb(22 20 26 / 0.40);
     --springboard-rim: rgb(255 255 255 / 0.16);
     --mobile-app-tile: var(--springboard-tile);
-    /* A tile plus room for a one-line label. */
-    --mobile-grid-min-col: calc(var(--springboard-tile) + 1.75rem);
+    /* A tile plus room for a one-line label, in px: the launcher reads it
+       with getComputedStyle, which does not resolve calc() in a custom
+       property. */
+    --mobile-grid-min-col: 86px;
     display: grid;
     grid-template:
       "status" auto
@@ -603,9 +605,9 @@
 
   /* Page dots, view switch and Add sit together in one glass capsule. */
   .springboard .launcher-toolbar {
-    border-color: rgb(255 255 255 / 0.30);
-    background: rgb(255 255 255 / 0.14);
-    color: #fff;
+    border-color: var(--springboard-rim);
+    background: var(--springboard-fill);
+    color: var(--foreground);
     -webkit-backdrop-filter: blur(20px) saturate(170%);
     backdrop-filter: blur(20px) saturate(170%);
   }
@@ -767,7 +769,7 @@
   /* Tablet: three widgets in a row and larger tiles. */
   .springboard[data-layout="tablet"] {
     --springboard-gutter: 2.5rem;
-    --mobile-grid-min-col: calc(var(--springboard-tile) + 2.75rem);
+    --mobile-grid-min-col: 124px;
     --springboard-tile: 4.75rem;
     --mobile-app-label: 0.8125rem;
     --mobile-home-width: 60rem;
@@ -809,14 +811,16 @@
     }
 
     .springboard[data-layout="tablet"] .springboard-widget {
-      min-height: 0;
+      min-height: 8.5rem;
       max-height: none;
-      flex: 1 1 0;
+      flex: 0 1 auto;
       overflow: hidden;
     }
 
-    .springboard[data-layout="tablet"] .springboard-widget:first-child {
-      flex-grow: 1.1;
+    /* Notifications take what is left. */
+    .springboard[data-layout="tablet"] .springboard-widget:last-child {
+      min-height: 0;
+      flex: 1 1 0;
     }
   }
 
