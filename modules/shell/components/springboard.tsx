@@ -165,7 +165,7 @@ export function ServerWidget({ onOpen }: { onOpen: () => void }) {
             <span
               aria-hidden="true"
               className="springboard-ring"
-              style={{ "--ring": (metric.percent ?? 0) / 100, "--ring-color": ringColor(metric.id, metric.percent) } as CSSProperties}
+              style={{ "--springboard-ring-progress": (metric.percent ?? 0) / 100, "--ring-color": ringColor(metric.id, metric.percent) } as CSSProperties}
             >
               <span>{formatPercent(metric.percent)}</span>
             </span>

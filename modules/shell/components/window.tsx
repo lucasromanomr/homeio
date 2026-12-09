@@ -205,6 +205,20 @@ export function Window({
   const hidden = inactive || (isMinimized && !mobile);
   const back = mobilePage?.onBack ?? onClose;
   const largeTitle = mobile && mobileRoot && !mobilePage;
+  // The platform Back (Android) steps back inside the tool first: the shell
+  // asks with a cancelable event, and the visible window answers when it has
+  // a page to go back from.
+  useEffect(() => {
+    if (!mobile || hidden || !mobilePage) return;
+    const onBack = (event: Event) => {
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      mobilePage.onBack();
+    };
+    window.addEventListener(MOBILE_BACK_EVENT, onBack);
+    return () => window.removeEventListener(MOBILE_BACK_EVENT, onBack);
+  }, [hidden, mobile, mobilePage]);
+
   // The large title shrinks once the content scrolls under it, as on iOS.
   const [scrolled, setScrolled] = useState(false);
 
@@ -389,3 +403,6 @@ function MobileCloseButton({ title, onClose }: { title: string; onClose?: () => 
     </button>
   );
 }
+
+/** Dispatched (cancelable) on window by the shell for the platform Back. */
+export const MOBILE_BACK_EVENT = "homeio:mobile-back";
