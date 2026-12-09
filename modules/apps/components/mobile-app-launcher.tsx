@@ -145,8 +145,8 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
           {view === "grid" && pageCount > 1 && (
             <div ref={pagerRef} className="flex max-w-full snap-x items-center overflow-x-auto overscroll-x-contain rounded-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="App pages">
               {Array.from({ length: pageCount }, (_, index) => (
-                <button key={index} type="button" aria-label={`App page ${index + 1}`} aria-current={index === currentPage ? "page" : undefined} onClick={() => goToPage(index)} className="flex size-11 shrink-0 snap-center items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-white">
-                  <span aria-hidden="true" className={`size-1.5 rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.5)] ${index === currentPage ? "bg-white" : "bg-white/45"}`} />
+                <button key={index} type="button" aria-label={`App page ${index + 1}`} aria-current={index === currentPage ? "page" : undefined} onClick={() => goToPage(index)} className="flex size-11 shrink-0 snap-center items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary">
+                  <span aria-hidden="true" className={`size-1.5 rounded-full ${index === currentPage ? "bg-foreground/80" : "bg-foreground/25"}`} />
                 </button>
               ))}
             </div>

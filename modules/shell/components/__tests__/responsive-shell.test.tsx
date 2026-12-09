@@ -10,7 +10,10 @@ vi.mock("@/modules/shell/hooks/useRebootRecovery", () => ({ useRebootRecovery: (
 vi.mock("@/modules/shell/hooks/useServerConnection", () => ({ useServerConnection: () => ({ phase: "online" }) }));
 vi.mock("@/modules/apps/hooks/StoreActionsContext", () => ({ StoreActionsProvider: ({ children }: { children: React.ReactNode }) => children, useSharedStoreActions: () => ({}) }));
 vi.mock("@/modules/apps/components/app-grid", () => ({ AppGrid: () => <div>Installed apps</div> }));
-vi.mock("@/modules/settings/components/settings", () => ({ SettingsPanel: ({ onOpenDiskManager }: { onOpenDiskManager: () => void }) => <><input aria-label="Settings draft" /><button onClick={onOpenDiskManager}>Open disks</button></> }));
+vi.mock("@/modules/settings/components/settings", () => ({ SettingsPanel: ({ onOpenDiskManager, mobileIndexHeader, mobileIndexFooter }: { onOpenDiskManager: () => void; mobileIndexHeader?: React.ReactNode; mobileIndexFooter?: React.ReactNode }) => <>{mobileIndexHeader}<input aria-label="Settings draft" /><button onClick={onOpenDiskManager}>Open disks</button>{mobileIndexFooter}</> }));
+vi.mock("@/modules/system/hooks/useSystemMetrics", () => ({ useSystemMetrics: () => ({ data: { hostname: "nas" } }) }));
+vi.mock("@/modules/system/hooks/useNotifications", () => ({ useNotifications: () => ({ unreadCount: 2 }) }));
+vi.mock("@/modules/system/components/mobile-server-summary", () => ({ MobileServerSummary: ({ onOpenMonitor }: { onOpenMonitor: () => void }) => <button onClick={onOpenMonitor}>Server health</button> }));
 vi.mock("@/modules/files/components/file-manager", () => ({ FileManager: () => <input aria-label="File draft" /> }));
 vi.mock("@/modules/apps/components/app-store", () => ({ AppStore: () => <div>Store content</div> }));
 vi.mock("@/modules/system/components/monitor", () => ({ Monitor: () => null }));
@@ -22,10 +25,16 @@ vi.mock("@/modules/apps/components/app-logs-dialog", () => ({ AppLogsDialog: () 
 vi.mock("@/modules/shell/components/dock", () => ({ Dock: ({ onItemClick }: { onItemClick: (id: string) => void }) => <button onClick={() => onItemClick("settings")}>Desktop settings</button> }));
 
 let mobile = true;
+let tablet = false;
 let notifyMediaChange = () => {};
 beforeEach(() => {
   window.localStorage.clear();
-  vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: mobile, addEventListener: (_event: string, listener: () => void) => { notifyMediaChange = listener; }, removeEventListener: vi.fn() })));
+  tablet = false;
+  vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
+    matches: query.includes("height >=") ? tablet : mobile,
+    addEventListener: (_event: string, listener: () => void) => { notifyMediaChange = listener; },
+    removeEventListener: vi.fn(),
+  })));
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -34,15 +43,21 @@ describe("responsive shell", () => {
     mobile = true;
     render(<DesktopShell />);
     expect(screen.getByText("Installed apps")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Home" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Notifications, 2 unread" })).toBeTruthy();
     expect(screen.queryByText("Desktop widgets")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(screen.queryByText("Installed apps")).toBeNull();
+    // A tab root has a large title and no Back button.
+    expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Go back" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Settings" }).getAttribute("aria-current")).toBe("page");
     const draft = screen.getByRole("textbox", { name: "Settings draft" }) as HTMLInputElement;
     fireEvent.change(draft, { target: { value: "unsaved" } });
     fireEvent.click(screen.getByRole("button", { name: "Open disks" }));
     expect(screen.getByText("Disk content")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Open disks" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Settings" }).getAttribute("aria-current")).toBe("page");
     expect(draft.closest('[aria-label="Settings"]')?.getAttribute("inert")).not.toBeNull();
     expect(draft.closest('[aria-label="Settings"]')?.getAttribute("style")).toContain("display: none");
     act(() => { mobile = false; notifyMediaChange(); });
@@ -53,10 +68,29 @@ describe("responsive shell", () => {
     expect(screen.getByRole("button", { name: "Open disks" })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Settings draft" })).toBe(draft);
     expect(draft.value).toBe("unsaved");
-    fireEvent.click(screen.getByRole("button", { name: "Go back" }));
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Terminal" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     expect(screen.getByText("Installed apps")).toBeTruthy();
+  });
+
+  it("opens Monitor as a tab from the Home health summary", () => {
+    mobile = true;
+    render(<DesktopShell />);
+    fireEvent.click(screen.getByRole("button", { name: "Server health" }));
+    expect(screen.getByRole("button", { name: "Monitor" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.queryByRole("button", { name: "Go back" })).toBeNull();
+  });
+
+  it("uses a sidebar instead of the tab bar on a tablet", () => {
+    mobile = true;
+    tablet = true;
+    render(<DesktopShell />);
+    expect(screen.getByRole("button", { name: "Notifications, 2 unread" }).closest("nav")?.className).toContain("mobile-sidebar");
+    fireEvent.click(screen.getByRole("button", { name: "Disks" }));
+    expect(screen.getByText("Disk content")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Go back" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Disks" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("switches primary tabs without losing state or adding unrelated back steps", () => {
@@ -71,7 +105,8 @@ describe("responsive shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Files" }));
     expect(screen.getByRole("textbox", { name: "File draft" })).toBe(draft);
     expect(draft.value).toBe("kept");
-    fireEvent.click(screen.getByRole("button", { name: "Go back" }));
+    expect(screen.queryByRole("button", { name: "Go back" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
     expect(screen.getByText("Installed apps")).toBeTruthy();
     expect(screen.queryByText("Store content")).toBeTruthy(); // mounted, hidden
   });
