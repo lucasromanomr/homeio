@@ -179,6 +179,7 @@ export function FileGrid({
   onToggleSelection: (entry: FileEntry) => void;
   onOpenEntry: (entry: FileEntry) => void;
 }) {
+  const t = useT();
   const [limit, sentinelRef] = useVirtualLimit(entries.length);
   const visible = entries.slice(0, limit);
   const longPress = useLongPress(onEntryContextMenu);
@@ -237,7 +238,7 @@ export function FileGrid({
                 shows up for keyboard focus. */}
             <button
               type="button"
-              aria-label={`Actions for ${entry.name}`}
+              aria-label={t("Actions for {name}", { name: entry.name })}
               onClick={(event) => {
                 const box = event.currentTarget.getBoundingClientRect();
                 const anchored = { clientX: box.left + box.width / 2, clientY: box.bottom, preventDefault: () => event.preventDefault(), stopPropagation: () => event.stopPropagation() } as unknown as MouseEvent;
