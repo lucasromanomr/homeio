@@ -612,6 +612,15 @@
     backdrop-filter: blur(20px) saturate(170%);
   }
 
+  @media (prefers-reduced-transparency: reduce) {
+    .springboard-dock.springboard-glass,
+    .springboard .launcher-toolbar {
+      background: var(--mobile-panel);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
   .springboard-dock {
     --dock-pad: 0.75rem;
     --sq-r: calc(var(--dock-tile, var(--springboard-tile)) * 0.38 + var(--dock-pad));
@@ -770,6 +779,8 @@
   .springboard[data-layout="tablet"] {
     --springboard-gutter: 2.5rem;
     --mobile-grid-min-col: 124px;
+    /* A 76px tile, its padding and a 13px label need about 106px. */
+    --mobile-grid-min-row: 112px;
     --springboard-tile: 4.75rem;
     --mobile-app-label: 0.8125rem;
     --mobile-home-width: 60rem;

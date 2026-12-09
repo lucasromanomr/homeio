@@ -28,6 +28,9 @@ export function useNotificationList() {
     queryKey: queryKeys.notifications,
     queryFn: fetchNotifications,
     staleTime: 30_000,
+    // Home's bell holds the live stream only while Home is shown, so catch
+    // up on whatever arrived while a tool was open.
+    refetchOnMount: "always",
   });
   return notifications;
 }

@@ -14,7 +14,7 @@ import {
   WindowConsoleRegular,
   type FluentIcon,
 } from "@fluentui/react-icons";
-import { useEffect, useMemo, useRef, type PointerEvent, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type TouchEvent } from "react";
 import { useInstalledApps } from "@/modules/apps/hooks/useInstalledApps";
 import { useNotificationList, useNotifications } from "@/modules/system/hooks/useNotifications";
 import { useSystemMetrics } from "@/modules/system/hooks/useSystemMetrics";
@@ -45,9 +45,34 @@ type StatusRowProps = {
   onOpenAccount: () => void;
 };
 
+/** Today's date, kept current past midnight and when the page comes back. */
+function useToday() {
+  const [today, setToday] = useState(() => dateFormat.format(new Date()));
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => {
+      setToday(dateFormat.format(new Date()));
+      clearTimeout(timer);
+      const now = new Date();
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      timer = setTimeout(refresh, nextMidnight.getTime() - now.getTime() + 1000);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    refresh();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+  return today;
+}
+
 /** Date on the left; search, notifications and the account on the right. */
 export function SpringboardStatusRow({ onSearch, username, isDemoMode, onOpenNotifications, onOpenAccount }: StatusRowProps) {
-  const today = useMemo(() => dateFormat.format(new Date()), []);
+  const today = useToday();
   return (
     <header className="springboard-status">
       <p className="springboard-label min-w-0 truncate text-[0.875rem] font-semibold first-letter:uppercase">

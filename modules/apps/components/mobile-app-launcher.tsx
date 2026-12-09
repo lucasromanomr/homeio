@@ -280,7 +280,18 @@ const fullBleedCache = new Map<string, boolean>();
 function useFullBleedLogo(url: string | null) {
   const [fullBleed, setFullBleed] = useState(() => (url ? fullBleedCache.get(url) ?? false : false));
   useEffect(() => {
-    if (!url || fullBleedCache.has(url) || typeof document === "undefined") return;
+    if (!url) {
+      setFullBleed(false);
+      return;
+    }
+    const cached = fullBleedCache.get(url);
+    if (cached !== undefined) {
+      setFullBleed(cached);
+      return;
+    }
+    // Unknown until probed: the padded look is the safe default.
+    setFullBleed(false);
+    if (typeof document === "undefined") return;
     let cancelled = false;
     const probe = new Image();
     probe.crossOrigin = "anonymous";
