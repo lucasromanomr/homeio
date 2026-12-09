@@ -67,6 +67,7 @@ export function FileManagerContextMenu({
 }) {
   return (
     <div
+      data-mobile-overlay=""
       className={cn("ios-menu absolute z-[200] max-h-[min(70vh,28rem)] min-w-44 overflow-y-auto py-1.5", FILES_MENU_SHELL)}
       style={{ left: x, top: y, maxHeight: `calc(100% - ${y + 8}px)` }}
       onClick={(e) => e.stopPropagation()}
@@ -142,6 +143,7 @@ export function FileManagerBackgroundContextMenu({
 }) {
   return (
     <div
+      data-mobile-overlay=""
       className={cn("ios-menu absolute z-[200] max-h-[min(70vh,28rem)] min-w-44 overflow-y-auto py-1.5", FILES_MENU_SHELL)}
       style={{ left: x, top: y, maxHeight: `calc(100% - ${y + 8}px)` }}
       onClick={(e) => e.stopPropagation()}

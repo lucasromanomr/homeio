@@ -353,6 +353,14 @@ function DesktopShellInner() {
     if (!isMobile) return;
     return connectNativeShell({
       onBack: () => {
+        // An open dialog, sheet or menu closes first, through its own Escape
+        // handling, so an editor can still ask before discarding changes.
+        const overlay = document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [data-mobile-overlay]');
+        if (overlay) {
+          const target = document.activeElement instanceof HTMLElement && overlay.contains(document.activeElement) ? document.activeElement : overlay;
+          target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
+          return true;
+        }
         const { focusedWindow: top, closeWindow: close } = nativeState.current;
         if (!top) return false;
         // A tool inside a folder or section goes back one level first.
