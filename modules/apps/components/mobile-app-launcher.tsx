@@ -47,7 +47,10 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
       if (!width || !height) return;
-      const columns = width >= 432 ? Math.min(7, Math.floor(width / 86)) : Math.max(2, Math.min(4, Math.floor(width / 66)));
+      // A column holds a tile and its one-line label, so the minimum comes from
+      // the tile size the layout uses (larger on a tablet).
+      const minColumn = Number.parseFloat(getComputedStyle(element).getPropertyValue("--mobile-grid-min-col")) || 86;
+      const columns = width >= 432 ? Math.max(4, Math.min(8, Math.floor(width / minColumn))) : Math.max(2, Math.min(4, Math.floor(width / 66)));
       const minRowHeight = Number.parseFloat(getComputedStyle(element).getPropertyValue("--mobile-grid-min-row")) || 108;
       const rows = Math.max(1, Math.min(height >= 656 ? 6 : 5, Math.floor(height / minRowHeight)));
       setSize((previous) => previous.columns === columns && previous.rows === rows
@@ -122,7 +125,8 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
         </>
       )}
       {!isAppsLoading && !isAppsError && apps.length > 0 && (
-        <div className="relative flex h-[var(--mobile-launcher-controls)] shrink-0 items-center justify-center px-[6rem]" aria-label="Launcher controls">
+        <div className="flex h-[var(--mobile-launcher-controls)] shrink-0 items-center justify-center" aria-label="Launcher controls">
+          <div className="launcher-toolbar mobile-glass flex max-w-full items-center gap-0.5 rounded-full p-0.5">
           {view === "grid" && pageCount > 1 && (
             <div ref={pagerRef} className="flex max-w-full snap-x items-center overflow-x-auto overscroll-x-contain rounded-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="App pages">
               {Array.from({ length: pageCount }, (_, index) => (
@@ -132,12 +136,13 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
               ))}
             </div>
           )}
-          <div role="group" aria-label="App view" className="mobile-glass absolute right-0 flex rounded-full p-0.5">
+          <div role="group" aria-label="App view" className="flex rounded-full">
             {(["grid", "list"] as const).map((option) => (
               <button key={option} type="button" aria-label={option === "grid" ? "Grid" : "List"} aria-pressed={view === option} onClick={() => chooseView(option)} className={`flex size-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-primary ${view === option ? "bg-primary/14 text-[var(--mobile-accent-text)] shadow-sm" : "text-foreground/75"}`}>
                 {option === "grid" ? <GridRegular aria-hidden="true" className="size-[1.1rem]" /> : <ListRegular aria-hidden="true" className="size-[1.1rem]" />}
               </button>
             ))}
+          </div>
           </div>
         </div>
       )}
@@ -147,6 +152,7 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
 
 function MobileApp({ app, active, list = false, onOpenApp, onAppContextMenu }: { app: AppItem; active: boolean; list?: boolean; onOpenApp: Props["onOpenApp"]; onAppContextMenu: Props["onAppContextMenu"] }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const fullBleed = useFullBleedLogo(app.logoUrl ?? null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
@@ -179,7 +185,7 @@ function MobileApp({ app, active, list = false, onOpenApp, onAppContextMenu }: {
     <span className={`springboard-tile squircle-tile size-full ${app.logoUrl && !imageFailed ? "" : `${app.bgColor} ${app.color}`}`}>
       {app.logoUrl && !imageFailed ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={app.logoUrl} alt="" width={64} height={64} className={`size-[74%] object-contain ${visual.imageClass}`} onError={() => setImageFailed(true)} />) : <app.icon className={`size-[55%] ${visual.imageClass}`} aria-hidden="true" />}
+        <img src={app.logoUrl} alt="" width={64} height={64} className={`${fullBleed ? "size-full object-cover" : "size-[74%] object-contain"} ${visual.imageClass}`} onError={() => setImageFailed(true)} />) : <app.icon className={`size-[55%] ${visual.imageClass}`} aria-hidden="true" />}
     </span>
     {visual.mark ? <StatusMark mark={visual.mark} /> : null}
     {app.status === "unmanaged" || visual.ringClass.includes("dashed") ? <span aria-hidden="true" className="springboard-dashed squircle" /> : null}
@@ -251,4 +257,44 @@ function StatusMark({ mark }: { mark: AppStatusMark }) {
       <Glyph className={spin ? "motion-safe:animate-spin" : undefined} />
     </span>
   );
+}
+
+const fullBleedCache = new Map<string, boolean>();
+
+/**
+ * Whether a logo is already a filled square (opaque corners, like Home
+ * Assistant's or qBittorrent's), so it should fill the tile instead of sitting
+ * as a small square inside it. Probed on a separate CORS image, so a logo
+ * served without CORS still shows and simply keeps the padded look.
+ */
+function useFullBleedLogo(url: string | null) {
+  const [fullBleed, setFullBleed] = useState(() => (url ? fullBleedCache.get(url) ?? false : false));
+  useEffect(() => {
+    if (!url || fullBleedCache.has(url) || typeof document === "undefined") return;
+    let cancelled = false;
+    const probe = new Image();
+    probe.crossOrigin = "anonymous";
+    probe.onload = () => {
+      let opaque = false;
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 16;
+        canvas.height = 16;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (context) {
+          context.drawImage(probe, 0, 0, 16, 16);
+          const { data } = context.getImageData(0, 0, 16, 16);
+          const alphaAt = (x: number, y: number) => data[(y * 16 + x) * 4 + 3];
+          opaque = [alphaAt(2, 2), alphaAt(13, 2), alphaAt(2, 13), alphaAt(13, 13)].every((alpha) => alpha > 240);
+        }
+      } catch {
+        opaque = false;
+      }
+      fullBleedCache.set(url, opaque);
+      if (!cancelled) setFullBleed(opaque);
+    };
+    probe.src = url;
+    return () => { cancelled = true; };
+  }, [url]);
+  return fullBleed;
 }

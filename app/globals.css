@@ -411,12 +411,13 @@
     --springboard-fill: rgb(22 20 26 / 0.40);
     --springboard-rim: rgb(255 255 255 / 0.16);
     --mobile-app-tile: var(--springboard-tile);
+    /* A tile plus room for a one-line label. */
+    --mobile-grid-min-col: calc(var(--springboard-tile) + 1.75rem);
     display: grid;
     grid-template:
       "status" auto
       "widgets" auto
       "apps" minmax(0, 1fr)
-      "search" auto
       "dock" auto / minmax(0, 1fr);
     padding:
       var(--mobile-safe-top)
@@ -424,14 +425,13 @@
       max(var(--mobile-safe-bottom), 0.5rem)
       max(var(--mobile-safe-left), var(--springboard-gutter));
     color: #fff;
-    overflow: hidden;
   }
 
   .light .springboard,
   :root:not(.dark) .springboard {
     --springboard-ring-track: rgb(0 0 0 / 0.10);
-    --springboard-fill: rgb(255 255 255 / 0.58);
-    --springboard-rim: rgb(255 255 255 / 0.70);
+    --springboard-fill: rgb(255 255 255 / 0.46);
+    --springboard-rim: rgb(255 255 255 / 0.62);
   }
 
   .springboard-wallpaper {
@@ -582,29 +582,32 @@
     flex: 1;
   }
 
-  .springboard-search-row {
-    grid-area: search;
-    display: flex;
-    justify-content: center;
-    padding-block: 0.25rem 0.75rem;
-  }
-
-  .springboard-search {
-    display: inline-flex;
-    min-height: 2.25rem;
-    align-items: center;
-    gap: 0.375rem;
-    padding-inline: 1rem;
-    border-radius: 999px;
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
   .springboard-dock-row {
     grid-area: dock;
     display: flex;
     justify-content: center;
+  }
+
+  /* The Dock is clear glass over the wallpaper in both themes, like the
+     iPadOS Dock: a light tint, a bright rim and a strong blur. */
+  .springboard-dock.springboard-glass {
+    border-color: rgb(255 255 255 / 0.34);
+    background: rgb(255 255 255 / 0.14);
+    box-shadow:
+      inset 0 1px rgb(255 255 255 / 0.32),
+      inset 0 -1px rgb(255 255 255 / 0.08),
+      0 12px 32px rgb(0 0 0 / 0.20);
+    -webkit-backdrop-filter: blur(24px) saturate(180%) brightness(1.06);
+    backdrop-filter: blur(24px) saturate(180%) brightness(1.06);
+  }
+
+  /* Page dots, view switch and Add sit together in one glass capsule. */
+  .springboard .launcher-toolbar {
+    border-color: rgb(255 255 255 / 0.30);
+    background: rgb(255 255 255 / 0.14);
+    color: #fff;
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    backdrop-filter: blur(20px) saturate(170%);
   }
 
   .springboard-dock {
@@ -764,6 +767,7 @@
   /* Tablet: three widgets in a row and larger tiles. */
   .springboard[data-layout="tablet"] {
     --springboard-gutter: 2.5rem;
+    --mobile-grid-min-col: calc(var(--springboard-tile) + 2.75rem);
     --springboard-tile: 4.75rem;
     --mobile-app-label: 0.8125rem;
     --mobile-home-width: 60rem;
@@ -792,16 +796,27 @@
       grid-template:
         "status status" auto
         "apps widgets" minmax(0, 1fr)
-        "search search" auto
-        "dock dock" auto / minmax(0, 1fr) 18rem;
+        "dock widgets" auto / minmax(0, 1fr) 19rem;
       column-gap: 2rem;
     }
 
+    /* The column shares its height among the widgets, so none is cut off. */
     .springboard[data-layout="tablet"] .springboard-widgets {
-      grid-template-columns: minmax(0, 1fr);
-      align-content: start;
-      overflow-y: auto;
-      scrollbar-width: none;
+      display: flex;
+      min-height: 0;
+      flex-direction: column;
+      padding-block-end: 0.5rem;
+    }
+
+    .springboard[data-layout="tablet"] .springboard-widget {
+      min-height: 0;
+      max-height: none;
+      flex: 1 1 0;
+      overflow: hidden;
+    }
+
+    .springboard[data-layout="tablet"] .springboard-widget:first-child {
+      flex-grow: 1.1;
     }
   }
 
@@ -812,8 +827,7 @@
       --springboard-tile: 3rem;
       grid-template:
         "status apps dock" auto
-        "widgets apps dock" minmax(0, 1fr)
-        "search apps dock" auto / 12.5rem minmax(0, 1fr) auto;
+        "widgets apps dock" minmax(0, 1fr) / 12.5rem minmax(0, 1fr) auto;
       column-gap: 1.25rem;
       padding-block-start: max(var(--mobile-safe-top), 0.75rem);
     }
@@ -829,10 +843,6 @@
 
     .springboard[data-layout="phone"] .springboard-widget {
       aspect-ratio: auto;
-    }
-
-    .springboard[data-layout="phone"] .springboard-search-row {
-      justify-content: flex-start;
     }
 
     .springboard[data-layout="phone"] .springboard-dock-row {
