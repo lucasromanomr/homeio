@@ -12,6 +12,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useT } from "@/lib/i18n";
 
 type WindowProps = {
   title: string;
@@ -63,6 +64,7 @@ export function Window({
   isMinimized = false,
   animationsEnabled = true,
 }: WindowProps) {
+  const t = useT();
   const [isMaximized, setIsMaximized] = useState(false);
   const [mobilePage, setMobilePage] = useState<MobileWindowPage | null>(null);
   const [isVisible, setIsVisible] = useState(false);
@@ -298,7 +300,7 @@ export function Window({
           }}
           onTouchCancel={() => { backSwipe.current = null; }}
         >
-          <button type="button" onClick={back} aria-label="Go back" className="mobile-tool">
+          <button type="button" onClick={back} aria-label={t("Go back")} className="mobile-tool">
             <ChevronLeftRegular className="size-5" aria-hidden="true" />
           </button>
           <h1 className="min-w-0 flex-1 truncate text-base font-semibold tracking-[-0.025em]">{mobilePage?.title ?? title}</h1>
@@ -321,31 +323,31 @@ export function Window({
                 <button
                   onClick={onClose}
                   className="group size-3 rounded-[var(--radius)] bg-[#ff5f57] hover:brightness-110 transition-all flex items-center justify-center cursor-pointer"
-                  aria-label="Close window"
+                  aria-label={t("Close window")}
                 >
                   <X className="size-2 text-[#4a0002] opacity-0 group-hover:opacity-100 transition-opacity" />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={6}>Close</TooltipContent>
+              <TooltipContent side="bottom" sideOffset={6}>{t("Close")}</TooltipContent>
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
                   onClick={onMinimize}
                   className="group size-3 rounded-[var(--radius)] bg-[#febc2e] hover:brightness-110 transition-all flex items-center justify-center cursor-pointer"
-                  aria-label="Minimize window"
+                  aria-label={t("Minimize window")}
                 >
                   <Minus className="size-2 text-[#5f4a00] opacity-0 group-hover:opacity-100 transition-opacity" />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={6}>Minimize</TooltipContent>
+              <TooltipContent side="bottom" sideOffset={6}>{t("Minimize")}</TooltipContent>
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
                   onClick={toggleMaximize}
                   className="group size-3 rounded-[var(--radius)] bg-[#28c840] hover:brightness-110 transition-all flex items-center justify-center cursor-pointer"
-                  aria-label={isMaximized ? "Restore window" : "Maximize window"}
+                  aria-label={isMaximized ? t("Restore window") : t("Maximize window")}
                 >
                   {isMaximized ? (
                     <Minimize2 className="size-2 text-[#004a00] opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -355,7 +357,7 @@ export function Window({
                 </button>
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={6}>
-                {isMaximized ? "Restore" : "Maximize"}
+                {isMaximized ? t("Restore") : t("Maximize")}
               </TooltipContent>
             </Tooltip>
           </div>
@@ -363,7 +365,7 @@ export function Window({
 
         <div className="flex items-center gap-2 absolute left-1/2 -translate-x-1/2">
           {icon}
-          <span className="text-xs font-medium text-foreground">{title}</span>
+          <span className="text-xs font-medium text-foreground">{t(title)}</span>
         </div>
 
         <div className="w-16" />

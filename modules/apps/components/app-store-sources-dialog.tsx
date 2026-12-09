@@ -15,6 +15,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useMemo, useState, type FormEvent } from "react";
+import { getLanguage, t as translateNow, useT } from "@/lib/i18n";
 
 type AppStoreSourcesDialogProps = {
   open: boolean;
@@ -34,11 +35,11 @@ type AppStoreSourcesDialogProps = {
 };
 
 function formatSyncLabel(source: StoreCatalogSource) {
-  if (source.status === "syncing") return "Syncing...";
+  if (source.status === "syncing") return translateNow("Syncing...");
   if (source.lastSyncedAt) {
-    return `Synced ${new Date(source.lastSyncedAt).toLocaleString()}`;
+    return translateNow("Synced {time}", { time: new Date(source.lastSyncedAt).toLocaleString(getLanguage()) });
   }
-  return "Not synced yet";
+  return translateNow("Not synced yet");
 }
 
 export function AppStoreSourcesDialog({
@@ -54,6 +55,7 @@ export function AppStoreSourcesDialog({
   onRefreshSource,
   onRemoveSource,
 }: AppStoreSourcesDialogProps) {
+  const t = useT();
   const [url, setUrl] = useState("");
   const [name, setName] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -92,10 +94,9 @@ export function AppStoreSourcesDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent mobileSheet className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto overscroll-contain border-glass-border bg-card/95 backdrop-blur-xl handheld:@container/store-sources handheld:max-w-[min(42rem,calc(100%-2*var(--mobile-overlay-gutter)))] handheld:gap-3 handheld:border-[var(--mobile-divider)] handheld:bg-[var(--mobile-panel)] handheld:p-4 handheld:[backdrop-filter:none]">
         <DialogHeader className="handheld:pr-10 handheld:text-left">
-          <DialogTitle>Store Sources</DialogTitle>
+          <DialogTitle>{t("Store Sources")}</DialogTitle>
           <DialogDescription>
-            Add ZIP-based CasaOS app stores on top of the official catalog.
-          </DialogDescription>
+            {t("Add ZIP-based CasaOS app stores on top of the official catalog.")}</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-5 lg:grid-cols-[1.3fr,0.9fr] handheld:gap-3 @lg/store-sources:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)]">
@@ -110,8 +111,7 @@ export function AppStoreSourcesDialog({
               {isLoading ? (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="size-4 animate-spin" />
-                  Loading sources...
-                </div>
+                  {t("Loading sources...")}</div>
               ) : (
                 <div className="space-y-3">
                   {sortedSources.map((source) => {
@@ -133,8 +133,7 @@ export function AppStoreSourcesDialog({
                               </span>
                               {!source.enabled ? (
                                 <span className="rounded-[var(--radius)] border border-glass-border px-2 py-0.5 text-2xs uppercase tracking-[0.18em] text-status-yellow">
-                                  disabled
-                                </span>
+                                  {t("disabled")}</span>
                               ) : null}
                             </div>
                             <p className="mt-1 break-all text-xs text-muted-foreground">
@@ -150,7 +149,7 @@ export function AppStoreSourcesDialog({
                             ) : null}
                             {source.suppressedAppIds.length > 0 ? (
                               <p className="mt-2 text-xs text-status-yellow">
-                                Suppressed conflicts:{" "}
+                                {t("Suppressed conflicts:")}{" "}
                                 {source.suppressedAppIds.join(", ")}
                               </p>
                             ) : null}
@@ -168,7 +167,7 @@ export function AppStoreSourcesDialog({
                               disabled={source.kind === "official" || isPending}
                               className="rounded-md border border-glass-border min-h-11 px-2.5 py-1 text-xs md:min-h-0 text-foreground transition-colors hover:bg-secondary/50 disabled:opacity-50"
                             >
-                              {source.enabled ? "Disable" : "Enable"}
+                              {source.enabled ? t("Disable") : t("Enable")}
                             </button>
                             <button
                               type="button"
@@ -179,8 +178,7 @@ export function AppStoreSourcesDialog({
                               <RefreshCw
                                 className={`size-3 ${isPending ? "animate-spin" : ""}`}
                               />
-                              Refresh
-                            </button>
+                              {t("Refresh")}</button>
                             {source.kind === "remote" ? (
                               <button
                                 type="button"
@@ -189,8 +187,7 @@ export function AppStoreSourcesDialog({
                                 className="inline-flex items-center gap-1 rounded-md border border-status-red/25 min-h-11 px-2.5 py-1 text-xs md:min-h-0 text-status-red transition-colors hover:bg-status-red/10 disabled:opacity-50"
                               >
                                 <Trash2 className="size-3" />
-                                Remove
-                              </button>
+                                {t("Remove")}</button>
                             ) : null}
                           </div>
                         </div>
@@ -203,19 +200,16 @@ export function AppStoreSourcesDialog({
           </div>
 
           <div className="rounded-2xl border border-glass-border bg-glass/30 p-4">
-            <p className="text-sm font-semibold text-foreground">Add Source</p>
+            <p className="text-sm font-semibold text-foreground">{t("Add Source")}</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Paste an HTTPS ZIP URL for a CasaOS-style App Store archive.
-              Homeio is fully compatible with CasaOS app stores — browse
-              community stores at{" "}
+              {t("Paste an HTTPS ZIP URL for a CasaOS-style App Store archive. Homeio is fully compatible with CasaOS app stores — browse community stores at")}{" "}
               <a
                 href="https://awesome.casaos.io/content/3rd-party-app-stores/list.html"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary underline underline-offset-2 hover:brightness-125"
               >
-                awesome.casaos.io
-              </a>
+                {t("awesome.casaos.io")}</a>
               .
             </p>
 
@@ -226,8 +220,7 @@ export function AppStoreSourcesDialog({
                     className="text-xs text-muted-foreground"
                     htmlFor="store-source-url"
                   >
-                    ZIP URL
-                  </label>
+                    {t("ZIP URL")}</label>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <span className="flex size-3.5 cursor-default items-center justify-center rounded-full border border-glass-border text-2xs text-muted-foreground">
@@ -238,11 +231,9 @@ export function AppStoreSourcesDialog({
                       side="top"
                       className="max-w-[18rem] text-xs"
                     >
-                      Any CasaOS-compatible app store ZIP works here. Find
-                      community stores at{" "}
+                      {t("Any CasaOS-compatible app store ZIP works here. Find community stores at")}{" "}
                       <span className="font-medium text-foreground">
-                        awesome.casaos.io/content/3rd-party-app-stores/list.html
-                      </span>
+                        {t("awesome.casaos.io/content/3rd-party-app-stores/list.html")}</span>
                     </TooltipContent>
                   </Tooltip>
                 </div>
@@ -261,13 +252,12 @@ export function AppStoreSourcesDialog({
                   className="text-xs text-muted-foreground"
                   htmlFor="store-source-name"
                 >
-                  Name
-                </label>
+                  {t("Name")}</label>
                 <input
                   id="store-source-name"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
-                  placeholder="Optional display name"
+                  placeholder={t("Optional display name")}
                   className="h-10 w-full rounded-lg border border-glass-border bg-background/40 px-3 text-sm text-foreground outline-none handheld:min-h-[var(--mobile-touch-target)] handheld:text-[length:max(16px,1rem)]"
                 />
               </div>
@@ -283,7 +273,7 @@ export function AppStoreSourcesDialog({
                 disabled={addPending || !url.trim()}
                 className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:brightness-110 disabled:opacity-60 handheld:min-h-[var(--mobile-touch-target)]"
               >
-                {addPending ? "Adding Source..." : "Add Source"}
+                {addPending ? t("Adding Source...") : t("Add Source")}
               </button>
             </form>
           </div>

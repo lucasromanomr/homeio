@@ -12,6 +12,7 @@ import {
   type FileEntry,
 } from "@/modules/files/components/file-manager-presenters";
 import type { SortBy } from "@/modules/files/components/manager/file-manager-state";
+import { msg } from "@/lib/i18n";
 
 const BYTES_PER_TB = 1024 ** 4;
 const BYTES_PER_GB = 1024 ** 3;
@@ -31,10 +32,10 @@ function createKoraIcon(src: string, fallback: ReactNode) {
 
 export const sidebarSections: FileManagerSidebarSection[] = [
   {
-    title: "Favorites",
+    title: msg("Favorites"),
     items: [
       {
-        name: "Home",
+        name: msg("Home"),
         icon: createKoraIcon(
           FILE_SIDEBAR_ICONS.home,
           createElement(Home, { className: "size-4 text-muted-foreground" }),
@@ -42,7 +43,7 @@ export const sidebarSections: FileManagerSidebarSection[] = [
         path: [],
       },
       {
-        name: "Starred",
+        name: msg("Starred"),
         icon: createKoraIcon(
           FILE_SIDEBAR_ICONS.starred,
           createElement(StarFilled, { className: "size-4 text-amber-400" }),
@@ -50,7 +51,7 @@ export const sidebarSections: FileManagerSidebarSection[] = [
         path: [...STARRED_VIRTUAL_PATH],
       },
       {
-        name: "Documents",
+        name: msg("Documents"),
         icon: createKoraIcon(
           FOLDER_ICONS.document,
           createElement(Folder, { className: "size-4 text-sky-400" }),
@@ -58,7 +59,7 @@ export const sidebarSections: FileManagerSidebarSection[] = [
         path: ["Documents"],
       },
       {
-        name: "Downloads",
+        name: msg("Downloads"),
         icon: createKoraIcon(
           FOLDER_ICONS.download,
           createElement(Folder, { className: "size-4 text-emerald-400" }),
@@ -66,7 +67,7 @@ export const sidebarSections: FileManagerSidebarSection[] = [
         path: ["Downloads"],
       },
       {
-        name: "Media",
+        name: msg("Media"),
         icon: createKoraIcon(
           FOLDER_ICONS.video,
           createElement(Folder, { className: "size-4 text-amber-400" }),
@@ -74,7 +75,7 @@ export const sidebarSections: FileManagerSidebarSection[] = [
         path: ["Media"],
       },
       {
-        name: "Apps",
+        name: msg("Apps"),
         icon: createKoraIcon(
           FOLDER_ICONS.app,
           createElement(Folder, { className: "size-4 text-violet-400" }),
@@ -84,11 +85,11 @@ export const sidebarSections: FileManagerSidebarSection[] = [
     ],
   },
   {
-    title: "Locations",
+    title: msg("Locations"),
     items: [],
   },
   {
-    title: "Cloud",
+    title: msg("Cloud"),
     items: [],
   },
 ];

@@ -1,5 +1,6 @@
 "use client";
 
+import { msg, t as translateNow, useT } from "@/lib/i18n";
 import {
   Activity,
   Bell,
@@ -81,17 +82,17 @@ const WINDOW_CLOSE_ANIMATION_MS = 180;
 // cached and preloaded by the time this runs, so the wait is the animation.
 const WALLPAPER_FADE_MS = 900;
 const SETTINGS_SEARCH_SECTIONS = [
-  { id: "general", label: "General" },
-  { id: "network", label: "Network" },
-  { id: "storage", label: "Storage" },
-  { id: "docker", label: "Docker" },
-  { id: "users", label: "Users & Access" },
-  { id: "security", label: "Security" },
-  { id: "notifications", label: "Notifications" },
-  { id: "backup", label: "Backup & Restore" },
-  { id: "updates", label: "Updates" },
-  { id: "appearance", label: "Appearance" },
-  { id: "power", label: "Power" },
+  { id: "general", label: msg("General") },
+  { id: "network", label: msg("Network") },
+  { id: "storage", label: msg("Storage") },
+  { id: "docker", label: msg("Docker") },
+  { id: "users", label: msg("Users & Access") },
+  { id: "security", label: msg("Security") },
+  { id: "notifications", label: msg("Notifications") },
+  { id: "backup", label: msg("Backup & Restore") },
+  { id: "updates", label: msg("Updates") },
+  { id: "appearance", label: msg("Appearance") },
+  { id: "power", label: msg("Power") },
 ] as const;
 
 /**
@@ -118,6 +119,7 @@ export function DesktopShell() {
 }
 
 function DesktopShellInner() {
+  const t = useT();
   const router = useRouter();
   const layout = useShellLayout();
   const isMobile = layout !== "desktop";
@@ -226,11 +228,11 @@ function DesktopShellInner() {
     clearPersistedPowerActionCompletion(window.localStorage);
 
     if (completion.action === "update") {
-      toast.success("Homeio update completed.");
+      toast.success(translateNow("Homeio update completed."));
       return;
     }
 
-    toast.success("System action completed.");
+    toast.success(translateNow("System action completed."));
   }, [rebootRecovery.isActive, rebootRecovery.isHydrated]);
 
   useEffect(() => {
@@ -518,7 +520,7 @@ function DesktopShellInner() {
             key: `settings:${section.id}`,
             kind: "settings-section",
             title: section.label,
-            subtitle: "Settings section",
+            subtitle: msg("Settings section"),
             sectionId: section.id,
           }),
         );
@@ -561,23 +563,23 @@ function DesktopShellInner() {
       return;
 
     if (id === "terminal" && currentUser?.isDemoMode) {
-      toast.info("Terminal is disabled in demo mode.");
+      toast.info(t("Terminal is disabled in demo mode."));
       return;
     }
 
     if (typeof window !== "undefined") {
       const metadata = {
-        files: { title: "Open Files", subtitle: "Folder and file browser" },
-        settings: { title: "Open Settings", subtitle: "System preferences" },
+        files: { title: msg("Open Files"), subtitle: msg("Folder and file browser") },
+        settings: { title: msg("Open Settings"), subtitle: msg("System preferences") },
         "app-store": {
-          title: "Open App Store",
-          subtitle: "Browse and install apps",
+          title: msg("Open App Store"),
+          subtitle: msg("Browse and install apps"),
         },
-        terminal: { title: "Open Terminal", subtitle: "Shell and logs" },
-        monitor: { title: "Open Monitor", subtitle: "System performance" },
-        notifications: { title: "Open Notifications", subtitle: "Activity feed" },
-        "app-settings": { title: "Open App Settings", subtitle: "App configuration" },
-        "disk-manager": { title: "Open Disk Manager", subtitle: "Storage management" },
+        terminal: { title: msg("Open Terminal"), subtitle: msg("Shell and logs") },
+        monitor: { title: msg("Open Monitor"), subtitle: msg("System performance") },
+        notifications: { title: msg("Open Notifications"), subtitle: msg("Activity feed") },
+        "app-settings": { title: msg("Open App Settings"), subtitle: msg("App configuration") },
+        "disk-manager": { title: msg("Open Disk Manager"), subtitle: msg("Storage management") },
       }[id];
 
       if (metadata) {
@@ -643,17 +645,17 @@ function DesktopShellInner() {
     (windowId: "files" | "settings" | "app-store" | "terminal" | "monitor" | "notifications" | "app-settings" | "disk-manager") => {
       if (typeof window !== "undefined") {
         const metadata = {
-          files: { title: "Open Files", subtitle: "Folder and file browser" },
-          settings: { title: "Open Settings", subtitle: "System preferences" },
+          files: { title: msg("Open Files"), subtitle: msg("Folder and file browser") },
+          settings: { title: msg("Open Settings"), subtitle: msg("System preferences") },
           "app-store": {
-            title: "Open App Store",
-            subtitle: "Browse and install apps",
+            title: msg("Open App Store"),
+            subtitle: msg("Browse and install apps"),
           },
-          terminal: { title: "Open Terminal", subtitle: "Shell and logs" },
-          monitor: { title: "Open Monitor", subtitle: "System performance" },
-          notifications: { title: "Open Notifications", subtitle: "Activity feed" },
-          "app-settings": { title: "Open App Settings", subtitle: "App configuration" },
-          "disk-manager": { title: "Open Disk Manager", subtitle: "Storage management" },
+          terminal: { title: msg("Open Terminal"), subtitle: msg("Shell and logs") },
+          monitor: { title: msg("Open Monitor"), subtitle: msg("System performance") },
+          notifications: { title: msg("Open Notifications"), subtitle: msg("Activity feed") },
+          "app-settings": { title: msg("Open App Settings"), subtitle: msg("App configuration") },
+          "disk-manager": { title: msg("Open Disk Manager"), subtitle: msg("Storage management") },
         }[windowId];
 
         setRecentActions(
@@ -689,7 +691,7 @@ function DesktopShellInner() {
               : `app-store:search:${input.search.trim().toLowerCase()}`,
             kind: "app-store-search",
             title: input.appId ? input.search : `Search "${input.search}"`,
-            subtitle: "App Store app result",
+            subtitle: msg("App Store app result"),
             search: input.search,
             appId: input.appId,
           }),
@@ -854,9 +856,8 @@ function DesktopShellInner() {
           <div className="fixed top-14 right-5 z-50 hidden xl:flex items-center gap-2 rounded-full border border-primary/35 bg-primary/10 px-3 py-1.5 backdrop-blur-md shadow-lg shadow-black/20">
             <span className="size-1.5 rounded-full bg-primary animate-pulse" />
             <span className="text-xs font-semibold text-primary tracking-tight">
-              Demo
-            </span>
-            <span className="text-xs text-foreground/50">· read-only</span>
+              {t("Demo")}</span>
+            <span className="text-xs text-foreground/50">{t("· read-only")}</span>
           </div>
         )}
 
@@ -948,7 +949,7 @@ function DesktopShellInner() {
             mobileRoot={isMobileRoot("files")}
             mobileResetRequest={mobileResetRequests["files"]}
             inactive={isMobile && focusedWindow !== "files"}
-            title="Files"
+            title={t("Files")}
             icon={<FolderOpen className="size-4 text-sky-400" />}
             onClose={() => closeWindow("files")}
             onMinimize={() => minimizeWindow("files")}
@@ -977,7 +978,7 @@ function DesktopShellInner() {
             mobileRoot={isMobileRoot("settings")}
             mobileResetRequest={mobileResetRequests["settings"]}
             inactive={isMobile && focusedWindow !== "settings"}
-            title="Settings"
+            title={t("Settings")}
             icon={<Settings className="size-4 text-muted-foreground" />}
             onClose={() => closeWindow("settings")}
             onMinimize={() => minimizeWindow("settings")}
@@ -1021,7 +1022,7 @@ function DesktopShellInner() {
             mobileRoot={isMobileRoot("monitor")}
             mobileResetRequest={mobileResetRequests["monitor"]}
             inactive={isMobile && focusedWindow !== "monitor"}
-            title="Monitor"
+            title={t("Monitor")}
             icon={<Activity className="size-4 text-primary" />}
             onClose={() => closeWindow("monitor")}
             onMinimize={() => minimizeWindow("monitor")}
@@ -1044,7 +1045,7 @@ function DesktopShellInner() {
             mobileRoot={isMobileRoot("notifications")}
             mobileResetRequest={mobileResetRequests["notifications"]}
             inactive={isMobile && focusedWindow !== "notifications"}
-            title="Notifications"
+            title={t("Notifications")}
             icon={<Bell className="size-4 text-primary" />}
             onClose={() => closeWindow("notifications")}
             onMinimize={() => minimizeWindow("notifications")}
@@ -1093,7 +1094,7 @@ function DesktopShellInner() {
             mobileRoot={isMobileRoot("custom-install")}
             mobileResetRequest={mobileResetRequests["custom-install"]}
             inactive={isMobile && focusedWindow !== "custom-install"}
-            title="Install Custom App"
+            title={t("Install Custom App")}
             icon={<Package className="size-4 text-primary" />}
             onClose={() => closeWindow("custom-install")}
             onMinimize={() => minimizeWindow("custom-install")}
@@ -1166,7 +1167,7 @@ function DesktopShellInner() {
             mobileRoot={isMobileRoot("terminal")}
             mobileResetRequest={mobileResetRequests["terminal"]}
             inactive={isMobile && focusedWindow !== "terminal"}
-            title="Terminal"
+            title={t("Terminal")}
             icon={<TerminalSquare className="size-4 text-emerald-400" />}
             onClose={() => {
               closeWindow("terminal");
@@ -1216,10 +1217,10 @@ function DesktopShellInner() {
           <button
             onClick={() => { setIsSettingsSearchOpen(true); setSettingsSearchQuery(""); }}
             className="system-pill-surface flex cursor-pointer items-center gap-1.5 px-2.5 py-1 text-foreground/30 transition-colors hover:text-foreground/55"
-            aria-label="Open command palette"
+            aria-label={t("Open command palette")}
           >
             <Search className="size-2.5 shrink-0" />
-            <span className="font-mono text-[9px] tracking-widest">⌘K</span>
+            <span className="font-mono text-[9px] tracking-widest">{t("⌘K")}</span>
           </button>
         </div>}
 

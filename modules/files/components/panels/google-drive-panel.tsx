@@ -22,6 +22,7 @@ import {
   ChevronRight,
   File,
 } from "@/components/icons/platform-icons";
+import { getLanguage, useT } from "@/lib/i18n";
 
 type NavEntry = { id: string; name: string };
 
@@ -40,7 +41,7 @@ function formatSize(bytes: number | null): string {
 
 function formatDate(iso: string | null): string {
   if (!iso) return "";
-  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return new Date(iso).toLocaleDateString(getLanguage(), { year: "numeric", month: "short", day: "numeric" });
 }
 
 function isGoogleNative(mimeType: string): boolean {
@@ -48,6 +49,7 @@ function isGoogleNative(mimeType: string): boolean {
 }
 
 export function GoogleDrivePanel({ connectionId, accountEmail }: Props) {
+  const t = useT();
   const [navStack, setNavStack] = useState<NavEntry[]>([{ id: "root", name: "My Drive" }]);
   const [newFolderName, setNewFolderName] = useState("");
   const [showNewFolder, setShowNewFolder] = useState(false);
@@ -124,14 +126,14 @@ export function GoogleDrivePanel({ connectionId, accountEmail }: Props) {
         <div className="flex shrink-0 items-center gap-1">
           <button
             onClick={() => setShowNewFolder((v) => !v)}
-            title="New folder"
+            title={t("New folder")}
             className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-background/50 hover:text-foreground"
           >
             <Plus className="size-4" />
           </button>
           <button
             onClick={() => uploadRef.current?.click()}
-            title="Upload files"
+            title={t("Upload files")}
             disabled={uploadFiles.isPending}
             className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-background/50 hover:text-foreground disabled:opacity-40"
           >
@@ -163,7 +165,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail }: Props) {
               if (e.key === "Enter") handleCreateFolder();
               if (e.key === "Escape") { setShowNewFolder(false); setNewFolderName(""); }
             }}
-            placeholder="Folder name"
+            placeholder={t("Folder name")}
             className="h-7 flex-1 rounded-md border border-glass-border/60 bg-background/40 px-2 text-[12px] text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary/40"
           />
           <button
@@ -171,7 +173,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail }: Props) {
             disabled={!newFolderName.trim() || createFolder.isPending}
             className="rounded-md bg-primary/15 px-2.5 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary/25 disabled:opacity-40"
           >
-            {createFolder.isPending ? <Loader2 className="size-3 animate-spin" /> : "Create"}
+            {createFolder.isPending ? <Loader2 className="size-3 animate-spin" /> : t("Create")}
           </button>
         </div>
       )}
@@ -186,19 +188,18 @@ export function GoogleDrivePanel({ connectionId, accountEmail }: Props) {
           <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
             <Cloud className="size-10 text-muted-foreground/20" />
             <p className="text-sm text-status-red">
-              {browseQuery.error instanceof Error ? browseQuery.error.message : "Failed to load"}
+              {browseQuery.error instanceof Error ? browseQuery.error.message : t("Failed to load")}
             </p>
             <button
               onClick={() => void browseQuery.refetch()}
               className="rounded-md bg-background/50 px-3 py-1 text-[11px] text-muted-foreground hover:text-foreground"
             >
-              Retry
-            </button>
+              {t("Retry")}</button>
           </div>
         ) : entries.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
             <FolderOpen className="size-10 text-muted-foreground/20" />
-            <p className="text-sm text-muted-foreground">This folder is empty</p>
+            <p className="text-sm text-muted-foreground">{t("This folder is empty")}</p>
           </div>
         ) : (
           <div className="flex flex-col gap-0.5">
@@ -231,8 +232,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail }: Props) {
                     {[formatSize(entry.size), formatDate(entry.modifiedAt)].filter(Boolean).join(" · ")}
                     {isGoogleNative(entry.mimeType) && (
                       <span className="ml-1 rounded-sm bg-sky-500/10 px-1 py-0.5 text-[9px] text-sky-400">
-                        Google
-                      </span>
+                        {t("Google")}</span>
                     )}
                   </span>
                 </button>
@@ -243,7 +243,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail }: Props) {
                     <a
                       href={buildDriveDownloadUrl(connectionId, entry.id, entry.name, entry.mimeType)}
                       download={entry.name}
-                      title="Download"
+                      title={t("Download")}
                       className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-background/50 hover:text-foreground"
                     >
                       <Download className="size-3.5" />
@@ -254,7 +254,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail }: Props) {
                       href={entry.webViewLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      title="Open in Google Drive"
+                      title={t("Open in Google Drive")}
                       className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-background/50 hover:text-sky-400"
                     >
                       <Cloud className="size-3.5" />
@@ -262,7 +262,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail }: Props) {
                   )}
                   <button
                     onClick={() => setDeleteConfirm(entry)}
-                    title="Delete"
+                    title={t("Delete")}
                     className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-background/50 hover:text-status-red"
                   >
                     <Trash2 className="size-3.5" />
@@ -290,23 +290,20 @@ export function GoogleDrivePanel({ connectionId, accountEmail }: Props) {
               Delete &ldquo;{deleteConfirm.name}&rdquo;?
             </p>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              This will move the file to Google Drive Trash.
-            </p>
+              {t("This will move the file to Google Drive Trash.")}</p>
             <div className="mt-4 flex justify-end gap-2">
               <button
                 onClick={() => setDeleteConfirm(null)}
                 className="rounded-md px-3 py-1.5 text-[11px] text-muted-foreground hover:text-foreground"
               >
-                Cancel
-              </button>
+                {t("Cancel")}</button>
               <button
                 onClick={() => handleDelete(deleteConfirm)}
                 disabled={deleteFile.isPending}
                 className="flex items-center gap-1.5 rounded-md bg-status-red/15 px-3 py-1.5 text-[11px] font-medium text-status-red transition-colors hover:bg-status-red/25 disabled:opacity-40"
               >
                 {deleteFile.isPending && <Loader2 className="size-3 animate-spin" />}
-                Delete
-              </button>
+                {t("Delete")}</button>
             </div>
           </div>
         </div>

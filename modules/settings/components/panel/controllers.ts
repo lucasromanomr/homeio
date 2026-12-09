@@ -25,6 +25,7 @@ import {
   parseNotificationThresholds,
   parseSecurityDraft,
 } from "@/modules/settings/components/panel/save-policies";
+import { msg } from "@/lib/i18n";
 
 export function useGeneralSettingsController(
   generalPreferences: SettingsBackend["generalPreferences"],
@@ -70,7 +71,7 @@ export function useGeneralSettingsController(
       canSave,
       title: getGeneralSaveTitle({ draft, data: generalPreferences }),
       pending: generalPreferences.isSaving,
-      label: generalPreferences.isSaving ? "Saving..." : "Save Changes",
+      label: generalPreferences.isSaving ? msg("Saving...") : msg("Save Changes"),
     },
     async save() {
       if (!canSave) return;
@@ -141,7 +142,7 @@ export function useSecuritySettingsController(
       canSave,
       title: getSecuritySaveTitle({ draft, data: security }),
       pending: security.isSaving,
-      label: security.isSaving ? "Saving..." : "Save Changes",
+      label: security.isSaving ? msg("Saving...") : msg("Save Changes"),
     },
     async save() {
       if (!canSave) return;
@@ -228,7 +229,7 @@ export function useBackupSettingsController(
       canSave,
       title: getBackupSaveTitle({ draft, data: backupSettings }),
       pending: backupSettings.isSaving,
-      label: backupSettings.isSaving ? "Saving..." : "Save Changes",
+      label: backupSettings.isSaving ? msg("Saving...") : msg("Save Changes"),
     },
     async save() {
       if (!canSave) return;
@@ -330,7 +331,7 @@ export function useNotificationSettingsController(
       canSave,
       title: getNotificationsSaveTitle(draft),
       pending: false,
-      label: "Save Changes",
+      label: msg("Save Changes"),
     },
     async save() {
       if (!canSave) return;

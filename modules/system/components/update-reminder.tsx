@@ -1,6 +1,7 @@
 "use client";
 
 import { useUpdateReminder } from "@/modules/system/hooks/useUpdateReminder";
+import { useT } from "@/lib/i18n";
 
 const DOCKER_UPDATE_COMMAND = "docker compose pull && docker compose up -d";
 
@@ -26,11 +27,12 @@ export function UpdateReminderBar({
   onDetails,
   onUpdate,
 }: UpdateReminderBarProps) {
+  const t = useT();
   return (
     <div
       role="status"
       aria-live="polite"
-      aria-label="Homeio update available"
+      aria-label={t("Homeio update available")}
       className="fixed bottom-[5.75rem] left-1/2 z-[140] w-[min(92vw,34rem)] -translate-x-1/2 animate-in fade-in slide-in-from-bottom-2 duration-200"
     >
       <div className="overflow-hidden rounded-[var(--system-radius-control)] border border-glass-border/50 bg-popover/90 shadow-[0_8px_32px_rgba(0,0,0,0.28)] backdrop-blur-2xl">
@@ -40,10 +42,9 @@ export function UpdateReminderBar({
             <span className="size-1.5 shrink-0 rounded-full bg-primary shadow-[0_0_10px_hsl(var(--primary)/0.55)]" />
             <div className="min-w-0">
               <p className="truncate text-sm text-foreground/80">
-                Homeio <span className="font-medium text-foreground">{latestVersion}</span> is available
-              </p>
+                {t("Homeio")}{" "}<span className="font-medium text-foreground">{latestVersion}</span> {t("is available")}</p>
               {currentVersion ? (
-                <p className="truncate text-xs text-muted-foreground/70">You have {currentVersion}</p>
+                <p className="truncate text-xs text-muted-foreground/70">{t("You have")}{" "}{currentVersion}</p>
               ) : null}
             </div>
           </div>
@@ -55,16 +56,14 @@ export function UpdateReminderBar({
               disabled={isApplying}
               className="h-8 rounded-[var(--system-radius-control)] border border-glass-border/60 bg-white/5 px-3 text-xs font-medium text-foreground/70 transition-colors hover:bg-white/8 hover:text-foreground disabled:opacity-50"
             >
-              Later
-            </button>
+              {t("Later")}</button>
             <button
               type="button"
               onClick={onDetails}
               disabled={isApplying}
               className="h-8 rounded-[var(--system-radius-control)] border border-glass-border/60 bg-white/5 px-3 text-xs font-medium text-foreground/70 transition-colors hover:bg-white/8 hover:text-foreground disabled:opacity-50"
             >
-              Details
-            </button>
+              {t("Details")}</button>
             {canSelfUpdate ? (
               <button
                 type="button"
@@ -72,7 +71,7 @@ export function UpdateReminderBar({
                 disabled={isApplying}
                 className="h-8 rounded-[var(--system-radius-control)] border border-primary/25 bg-primary/15 px-3 text-xs font-medium text-primary transition-colors hover:bg-primary/25 disabled:opacity-50"
               >
-                {isApplying ? "Starting…" : "Update now"}
+                {isApplying ? t("Starting…") : t("Update now")}
               </button>
             ) : null}
           </div>
@@ -80,7 +79,7 @@ export function UpdateReminderBar({
 
         {!canSelfUpdate ? (
           <div className="border-t border-glass-border/40 px-4 py-2 text-xs text-muted-foreground/80">
-            Running in Docker: update from the folder with your compose file with{" "}
+            {t("Running in Docker: update from the folder with your compose file with")}{" "}
             <code className="rounded bg-black/30 px-1.5 py-0.5 font-mono text-[11px] text-foreground/85">
               {DOCKER_UPDATE_COMMAND}
             </code>

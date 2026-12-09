@@ -26,6 +26,7 @@ import { useNetworkEventsSse } from "@/modules/system/hooks/useNetworkEventsSse"
 import { useDesktopPreferences } from "@/hooks/useDesktopPreferences";
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { useT } from "@/lib/i18n";
 
 function toTitleCaseUsername(value: string | null) {
   if (!value) return "User";
@@ -45,6 +46,7 @@ export function StatusBar({
   onOpenNotifications,
   onOpenSettings,
 }: StatusBarProps) {
+  const t = useT();
   const {
     metrics,
     networkStatus,
@@ -110,7 +112,7 @@ export function StatusBar({
           <div className="flex size-6 items-center justify-center overflow-hidden rounded-[8px] bg-primary/12 ring-1 ring-primary/25 shadow-sm shadow-black/20">
             <Image
               src="/icon.png"
-              alt="Homeio"
+              alt={t("Homeio")}
               width={24}
               height={24}
               className="size-5"
@@ -118,7 +120,7 @@ export function StatusBar({
           </div>
           <span className="text-xs font-semibold tracking-tight text-foreground/90">
             <span className="xl:hidden">{`Hi, ${toTitleCaseUsername(username)}`}</span>
-            <span className="hidden xl:inline">{`Welcome back, ${toTitleCaseUsername(username)}`}</span>
+            <span className="hidden xl:inline">{t("Welcome back, {name}", { name: toTitleCaseUsername(username) })}</span>
           </span>
         </div>
 
@@ -129,7 +131,7 @@ export function StatusBar({
             <button
               onClick={() => togglePopover("weather")}
               className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-white/[0.07] transition-colors cursor-pointer"
-              aria-label="Weather"
+              aria-label={t("Weather")}
             >
               <CloudSun className="size-3.5 text-status-amber" />
               <span className="text-xs text-foreground font-medium">
@@ -152,7 +154,7 @@ export function StatusBar({
             <button
               onClick={() => togglePopover("wifi")}
               className="p-1.5 rounded-lg hover:bg-white/[0.07] transition-colors cursor-pointer"
-              aria-label="WiFi networks"
+              aria-label={t("WiFi networks")}
             >
               {isEthernet ? (
                 <EthernetIcon className={wifiIconClassName} />
@@ -182,7 +184,7 @@ export function StatusBar({
             <button
               onClick={() => togglePopover("battery")}
               className="flex items-center gap-1 p-1.5 rounded-lg hover:bg-white/[0.07] transition-colors cursor-pointer"
-              aria-label="Battery status"
+              aria-label={t("Battery status")}
             >
               <BatteryFull className="size-4 text-status-green" />
               <span className="text-xs text-muted-foreground font-medium">
@@ -201,7 +203,7 @@ export function StatusBar({
             <button
               onClick={() => togglePopover("tailscale")}
               className="p-1.5 rounded-lg hover:bg-white/[0.07] transition-colors cursor-pointer"
-              aria-label="Tailscale status"
+              aria-label={t("Tailscale status")}
             >
               <Tailscale className="size-4 text-primary" />
             </button>
@@ -216,7 +218,7 @@ export function StatusBar({
             <button
               onClick={() => togglePopover("notifications")}
               className="relative p-1.5 rounded-lg hover:bg-white/[0.07] transition-colors cursor-pointer"
-              aria-label="Notifications"
+              aria-label={t("Notifications")}
             >
               <Bell className="size-4 text-muted-foreground" />
               {unreadCount > 0 && (
@@ -261,7 +263,7 @@ export function StatusBar({
             <button
               onClick={() => togglePopover("date")}
               className="flex flex-row items-end rounded-lg px-1.5 gap-2 py-1 text-right transition-colors hover:bg-white/[0.07] cursor-pointer"
-              aria-label="Open date picker"
+              aria-label={t("Open date picker")}
             >
               <span className="hidden xl:text-xs xl:leading-tight xl:text-muted-foreground xl:block">
                 {now && preferencesHydrated ? formatDate(now, preferences.language) : "---"}

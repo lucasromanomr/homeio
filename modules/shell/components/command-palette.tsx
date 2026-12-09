@@ -24,6 +24,7 @@ import {
 } from "@/components/icons/platform-icons";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useStoreCatalog } from "@/modules/apps/hooks/useStoreCatalog";
+import { useT } from "@/lib/i18n";
 
 export type CommandPaletteSettingsSection = {
   id: string;
@@ -80,6 +81,7 @@ export function CommandPalette({
   onOpenWindow,
   onSelectRecentAction,
 }: CommandPaletteProps) {
+  const t = useT();
   const normalizedQuery = query.trim();
   const debouncedQuery = useDebouncedValue(normalizedQuery, 180);
 
@@ -133,43 +135,40 @@ export function CommandPalette({
           <Search className="size-6 text-foreground/72" />
         </div>
         <div className="system-pill-surface mt-3 px-3 py-1 text-[10px] tracking-[0.22em] text-foreground/55 uppercase handheld:hidden">
-          Command Palette
-        </div>
+          {t("Command Palette")}</div>
         <div className="mt-3 w-full [&_[data-slot=command-input-wrapper]]:h-10 [&_[data-slot=command-input-wrapper]]:border-0 [&_[data-slot=command-input-wrapper]]:px-0 handheld:mt-0 handheld:min-w-0 handheld:flex-1">
           <div className="system-soft-surface bg-black/22 px-3 shadow-[var(--system-shadow-dock)] handheld:rounded-xl handheld:border handheld:border-[var(--mobile-divider)] handheld:bg-[var(--mobile-canvas)] handheld:shadow-none">
             <CommandInput
               autoFocus
               value={query}
               onValueChange={onQueryChange}
-              aria-label="Search settings, apps, and tools"
-              placeholder="Search Homeio"
+              aria-label={t("Search settings, apps, and tools")}
+              placeholder={t("Search Homeio")}
               className="text-[15px] text-foreground placeholder:text-muted-foreground/70 handheld:text-[length:max(16px,1rem)]"
             />
           </div>
         </div>
         <button type="button" onClick={() => onOpenChange(false)} className="hidden min-h-11 shrink-0 rounded-md px-2 text-sm font-medium text-foreground focus-visible:ring-2 focus-visible:ring-primary handheld:block">
-          Cancel
-        </button>
+          {t("Cancel")}</button>
         <div className="mt-2.5 flex items-center gap-3 text-[10px] text-muted-foreground/40 tracking-widest uppercase handheld:hidden">
-          <span className="system-keycap-surface px-1.5 py-0.5 font-mono">⌘K</span>
+          <span className="system-keycap-surface px-1.5 py-0.5 font-mono">{t("⌘K")}</span>
           <span className="opacity-50">·</span>
-          <span className="system-keycap-surface px-1.5 py-0.5 font-mono">Esc</span>
+          <span className="system-keycap-surface px-1.5 py-0.5 font-mono">{t("Esc")}</span>
         </div>
       </div>
 
       <CommandList className="max-h-[26rem] handheld:min-h-0 handheld:max-h-[calc(min(75dvh,38rem)-3.75rem)] handheld:overscroll-contain handheld:pb-2">
         <CommandEmpty>
           <div className="py-8 text-center">
-            <p className="text-sm font-medium text-foreground">No matches found</p>
+            <p className="text-sm font-medium text-foreground">{t("No matches found")}</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Try a settings section, app name, or desktop tool.
-            </p>
+              {t("Try a settings section, app name, or desktop tool.")}</p>
           </div>
         </CommandEmpty>
 
         {filteredRecentActions.length > 0 ? (
           <>
-            <CommandGroup heading="Recent">
+            <CommandGroup heading={t("Recent")}>
               {filteredRecentActions.map((action) => (
                 <CommandItem
                   key={action.key}
@@ -179,15 +178,15 @@ export function CommandPalette({
                   {renderRecentActionIcon(action)}
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium text-foreground">
-                      {action.title}
+                      {t(action.title)}
                     </div>
                     <div className="truncate text-xs text-muted-foreground">
-                      {action.subtitle}
+                      {t(action.subtitle)}
                     </div>
                   </div>
                   <CommandShortcut className="flex items-center gap-1 tracking-normal">
                     <Clock className="size-3.5" />
-                    <span>Recent</span>
+                    <span>{t("Recent")}</span>
                   </CommandShortcut>
                 </CommandItem>
               ))}
@@ -197,56 +196,55 @@ export function CommandPalette({
           </>
         ) : null}
 
-        <CommandGroup heading="Quick Actions">
+        <CommandGroup heading={t("Quick Actions")}>
           <CommandItem onSelect={() => onOpenWindow("settings")}>
             <Settings className="size-4 text-primary" />
-            <span>Open Settings</span>
-            <CommandShortcut>System</CommandShortcut>
+            <span>{t("Open Settings")}</span>
+            <CommandShortcut>{t("System")}</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => onOpenWindow("app-store")}>
             <ShoppingBag className="size-4 text-sky-400" />
-            <span>Open App Store</span>
-            <CommandShortcut>Apps</CommandShortcut>
+            <span>{t("Open App Store")}</span>
+            <CommandShortcut>{t("Apps")}</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => onOpenWindow("files")}>
             <FolderOpen className="size-4 text-primary" />
-            <span>Open Files</span>
-            <CommandShortcut>/DATA</CommandShortcut>
+            <span>{t("Open Files")}</span>
+            <CommandShortcut>{t("/DATA")}</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => onOpenWindow("terminal")}>
             <TerminalSquare className="size-4 text-emerald-400" />
-            <span>Open Terminal</span>
-            <CommandShortcut>Shell</CommandShortcut>
+            <span>{t("Open Terminal")}</span>
+            <CommandShortcut>{t("Shell")}</CommandShortcut>
           </CommandItem>
         </CommandGroup>
 
         <CommandSeparator />
 
-        <CommandGroup heading="Settings">
+        <CommandGroup heading={t("Settings")}>
           {matchingSettings.map((section) => (
             <CommandItem
               key={section.id}
               onSelect={() => onOpenSettingsSection(section.id)}
             >
               <Settings className="size-4 text-primary" />
-              <span>{section.label}</span>
-              <CommandShortcut>Settings</CommandShortcut>
+              <span>{t(section.label)}</span>
+              <CommandShortcut>{t("Settings")}</CommandShortcut>
             </CommandItem>
           ))}
         </CommandGroup>
 
         <CommandSeparator />
 
-        <CommandGroup heading="App Store">
+        <CommandGroup heading={t("App Store")}>
           {storeCatalogQuery.isLoading && normalizedQuery ? (
             <div className="px-2 py-3 text-xs text-muted-foreground">
-              Searching apps...
-            </div>
+              {t("Searching apps...")}</div>
           ) : null}
 
           {!storeCatalogQuery.isLoading && appResults.length === 0 && normalizedQuery ? (
             <div className="px-2 py-3 text-xs text-muted-foreground">
-              No App Store apps match “{normalizedQuery}”.
+              {t("No App Store apps match “")}{normalizedQuery}”.
             </div>
           ) : null}
 
@@ -270,17 +268,16 @@ export function CommandPalette({
                   </span>
                   {app.updateAvailable ? (
                     <span className="rounded-md bg-primary/12 px-1.5 py-0.5 text-2xs font-semibold uppercase tracking-[0.16em] text-primary">
-                      Update
-                    </span>
+                      {t("Update")}</span>
                   ) : null}
                 </div>
                 <p className="truncate text-xs text-muted-foreground">
-                  {app.description}
+                  {t(app.description)}
                 </p>
               </div>
               <CommandShortcut className="flex items-center gap-1 tracking-normal">
                 <Sparkles className="size-3.5" />
-                <span>App Store</span>
+                <span>{t("App Store")}</span>
               </CommandShortcut>
             </CommandItem>
           ))}

@@ -38,30 +38,31 @@ import type {
   SettingsSection,
   SettingsSectionDefinition,
 } from "@/modules/settings/components/panel/types";
+import { msg } from "@/lib/i18n";
 
 export const SETTINGS_SECTIONS: SettingsSection[] = [
   // System
-  { id: "general",          label: "General",          icon: ServerRegular       },
-  { id: "appearance",       label: "Appearance",       icon: PaintBrushRegular   },
-  { id: "updates",          label: "Updates",          icon: ArrowSyncRegular    },
+  { id: "general",          label: msg("General"),          icon: ServerRegular       },
+  { id: "appearance",       label: msg("Appearance"),       icon: PaintBrushRegular   },
+  { id: "updates",          label: msg("Updates"),          icon: ArrowSyncRegular    },
   // Infrastructure
-  { id: "network",          label: "Network",          icon: RouterRegular       },
-  { id: "storage",          label: "Storage",          icon: HardDriveRegular    },
-  { id: "docker",           label: "Docker",           icon: BoxRegular          },
+  { id: "network",          label: msg("Network"),          icon: RouterRegular       },
+  { id: "storage",          label: msg("Storage"),          icon: HardDriveRegular    },
+  { id: "docker",           label: msg("Docker"),           icon: BoxRegular          },
   // Integrations
-  { id: "integrations",     label: "Integrations",     icon: PlugRegular         },
+  { id: "integrations",     label: msg("Integrations"),     icon: PlugRegular         },
   // Automation
-  { id: "scheduled-tasks",  label: "Scheduled Tasks",  icon: CalendarClockRegular },
-  { id: "backup",           label: "Backup & Restore", icon: DatabaseRegular     },
+  { id: "scheduled-tasks",  label: msg("Scheduled Tasks"),  icon: CalendarClockRegular },
+  { id: "backup",           label: msg("Backup & Restore"), icon: DatabaseRegular     },
   // Access & Safety
-  { id: "users",            label: "Users & Access",   icon: PeopleRegular       },
-  { id: "security",         label: "Security",         icon: ShieldRegular       },
-  { id: "notifications",    label: "Notifications",    icon: AlertRegular        },
+  { id: "users",            label: msg("Users & Access"),   icon: PeopleRegular       },
+  { id: "security",         label: msg("Security"),         icon: ShieldRegular       },
+  { id: "notifications",    label: msg("Notifications"),    icon: AlertRegular        },
   // Danger zone
-  { id: "power",            label: "Power",            icon: PowerRegular        },
-  { id: "advanced",         label: "Advanced",         icon: WrenchRegular       },
+  { id: "power",            label: msg("Power"),            icon: PowerRegular        },
+  { id: "advanced",         label: msg("Advanced"),         icon: WrenchRegular       },
   // Project
-  { id: "about",            label: "About",            icon: InfoRegular         },
+  { id: "about",            label: msg("About"),            icon: InfoRegular         },
 ];
 
 type SettingsRegistryContext = {
@@ -111,7 +112,7 @@ function getDefaultSaveConfig(
     canSave: false,
     title: settingsBackend.capabilities.saveDisabledReason,
     pending: false,
-    label: "Save Changes",
+    label: msg("Save Changes"),
     onSave: undefined,
   };
 }

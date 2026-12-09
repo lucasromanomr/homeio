@@ -16,6 +16,7 @@ import { OpenFileDialog } from "@/modules/files/components/content/file-manager-
 import type { FileEntry } from "@/modules/files/components/file-manager-presenters";
 import type { FileReadResponse } from "@/lib/shared/contracts/files";
 import type { DragEventHandler, MouseEvent, SetStateAction } from "react";
+import { t, useT } from "@/lib/i18n";
 
 type FileManagerFileAreaProps = {
   active: boolean;
@@ -108,6 +109,7 @@ export function FileManagerFileArea({
   totalEntriesCount,
   viewMode,
 }: FileManagerFileAreaProps) {
+  const t = useT();
   return (
     <div
       className="relative min-h-0 flex-1 overflow-y-auto p-3 handheld:overscroll-contain handheld:@lg/mobile-files:py-0"
@@ -119,7 +121,7 @@ export function FileManagerFileArea({
       {isDragOver && !isTrashView && !isStarredView ? (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-primary/60 bg-primary/5 pointer-events-none">
           <Upload className="mb-2 size-8 text-primary/70" />
-          <span className="text-sm font-medium text-primary/80">Drop files to upload</span>
+          <span className="text-sm font-medium text-primary/80">{t("Drop files to upload")}</span>
         </div>
       ) : null}
 
@@ -227,8 +229,7 @@ function renderBrowserState({
         </EmptyMedia>
         <EmptyHeader>
           <EmptyTitle className="text-sm font-normal text-muted-foreground">
-            Loading files...
-          </EmptyTitle>
+            {t("Loading files...")}</EmptyTitle>
         </EmptyHeader>
       </Empty>
     );
@@ -263,11 +264,11 @@ function renderBrowserState({
           <EmptyTitle className="text-sm font-normal text-muted-foreground">
             {isGlobalSearchActive
               ? globalSearchIsFetching
-                ? "Searching..."
-                : "No results found"
+                ? t("Searching...")
+                : t("No results found")
               : searchQuery
-                ? "No matching files found"
-                : "This folder is empty"}
+                ? t("No matching files found")
+                : t("This folder is empty")}
           </EmptyTitle>
         </EmptyHeader>
       </Empty>

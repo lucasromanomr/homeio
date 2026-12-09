@@ -55,6 +55,7 @@ import {
 } from "@/components/icons/platform-icons";
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 type BackupSectionProps = {
   data: SettingsBackend["backup"];
@@ -88,12 +89,13 @@ function PreferenceRow({
   description?: string;
   children: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <div className={cn(SETTINGS_PANEL_INSET, "flex items-center justify-between gap-4 px-4 py-3")}>
       <div className="min-w-0">
-        <div className="text-sm text-foreground">{label}</div>
+        <div className="text-sm text-foreground">{t(label)}</div>
         {description && (
-          <div className="mt-0.5 text-[11px] text-muted-foreground/70">{description}</div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground/70">{t(description)}</div>
         )}
       </div>
       {children}
@@ -434,6 +436,7 @@ export function BackupSection({
   onRunBackupNow,
   onRestoreBackup,
 }: BackupSectionProps) {
+  const t = useT();
   const [restoreBackupId, setRestoreBackupId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -488,7 +491,7 @@ export function BackupSection({
       ) : null}
 
       {/* ── Schedule ── */}
-      <SectionDivider title="Schedule" />
+      <SectionDivider title={t("Schedule")} />
       <div className="flex flex-col gap-1.5">
         <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-1")}>
           <Toggle
@@ -501,19 +504,19 @@ export function BackupSection({
           />
         </div>
 
-        <PreferenceRow label="Frequency">
+        <PreferenceRow label={t("Frequency")}>
           <select
             value={settingsDraft.frequency}
             onChange={(e) => onSettingsChange({ frequency: e.target.value as "daily" | "weekly" })}
             className={cn(selectCls, "w-36")}
           >
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
+            <option value="daily">{t("Daily")}</option>
+            <option value="weekly">{t("Weekly")}</option>
           </select>
         </PreferenceRow>
 
         {settingsDraft.frequency === "weekly" && (
-          <PreferenceRow label="Day of week">
+          <PreferenceRow label={t("Day of week")}>
             <select
               value={settingsDraft.dayOfWeek}
               onChange={(e) => onSettingsChange({ dayOfWeek: e.target.value as BackupSettingsDraft["dayOfWeek"] })}
@@ -526,7 +529,7 @@ export function BackupSection({
           </PreferenceRow>
         )}
 
-        <PreferenceRow label="Time" description="24-hour format">
+        <PreferenceRow label={t("Time")} description={t("24-hour format")}>
           <select
             value={settingsDraft.time}
             onChange={(e) => onSettingsChange({ time: e.target.value })}
@@ -557,7 +560,7 @@ export function BackupSection({
       </div>
 
       {/* ── Actions ── */}
-      <SectionDivider title="Backup & Restore" />
+      <SectionDivider title={t("Backup & Restore")} />
       <div className="flex flex-col gap-1.5">
         <div className={cn(SETTINGS_PANEL_INSET, "flex items-center justify-between gap-4 px-4 py-3")}>
           <div className="min-w-0">
@@ -583,7 +586,7 @@ export function BackupSection({
 
         <div className={cn(SETTINGS_PANEL_INSET, "flex items-center justify-between gap-4 px-4 py-3")}>
           <div className="min-w-0">
-            <div className="text-sm text-foreground">Restore from backup</div>
+            <div className="text-sm text-foreground">{t("Restore from backup")}</div>
             <div className="mt-0.5 text-[11px] text-muted-foreground/70">
               {selectedBackup
                 ? `Selected: ${formatBackupDate(selectedBackup.createdAt)} · ${describeBackupContents(selectedBackup)}`
@@ -598,7 +601,7 @@ export function BackupSection({
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-glass-border bg-background/55 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Download className="size-3" />
-                {data.restore.isPending ? "Restoring…" : "Restore"}
+                {data.restore.isPending ? t("Restoring…") : t("Restore")}
               </button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -609,7 +612,7 @@ export function BackupSection({
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={(e) => {
                     e.preventDefault();
@@ -618,7 +621,7 @@ export function BackupSection({
                   }}
                   disabled={!selectedBackup || data.restore.isPending}
                 >
-                  {data.restore.isPending ? "Restoring…" : "Restore Backup"}
+                  {data.restore.isPending ? t("Restoring…") : t("Restore Backup")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -627,11 +630,10 @@ export function BackupSection({
       </div>
 
       {/* ── Recent Backups ── */}
-      <SectionDivider title="Recent Backups" />
+      <SectionDivider title={t("Recent Backups")} />
       {data.backups.length === 0 ? (
         <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-3 text-xs text-muted-foreground")}>
-          No completed backups yet.
-        </div>
+          {t("No completed backups yet.")}</div>
       ) : (
         <div
           role="listbox"
@@ -666,7 +668,7 @@ export function BackupSection({
                   </div>
                 </div>
                 {isSelected && (
-                  <span className="text-[11px] font-medium text-primary">Selected</span>
+                  <span className="text-[11px] font-medium text-primary">{t("Selected")}</span>
                 )}
               </button>
             );

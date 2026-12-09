@@ -5,6 +5,7 @@ import { formatBytesCompact } from "@/lib/client/format";
 import type { DiskMediaType, DiskMonitorEntry } from "@/lib/shared/contracts/disks";
 import { PANEL_INSET } from "@/lib/ui/surface-tokens";
 import { cn } from "@/lib/utils";
+import { useT, msg } from "@/lib/i18n";
 
 const MEDIA_LABEL: Record<DiskMediaType, string> = {
   ssd: "SSD",
@@ -31,9 +32,10 @@ function Badge({ children, className }: { children: React.ReactNode; className?:
 }
 
 function Row({ label, value }: { label: string; value: string }) {
+  const t = useT();
   return (
     <div className="flex items-center justify-between gap-3 py-1.5">
-      <span className="shrink-0 text-xs text-muted-foreground">{label}</span>
+      <span className="shrink-0 text-xs text-muted-foreground">{t(label)}</span>
       <span className="truncate font-mono text-xs text-foreground" title={value}>
         {value}
       </span>
@@ -47,11 +49,12 @@ function readableName(value: string | null) {
 }
 
 export function DiskMonitorCard({ disk, inContainer = false }: { disk: DiskMonitorEntry; inContainer?: boolean }) {
+  const t = useT();
   const health =
     disk.health === "healthy"
-      ? { label: "Healthy", className: "bg-status-green/12 text-status-green" }
+      ? { label: msg("Healthy"), className: "bg-status-green/12 text-status-green" }
       : disk.health === "degraded"
-        ? { label: "Failing", className: "bg-status-red/12 text-status-red" }
+        ? { label: msg("Failing"), className: "bg-status-red/12 text-status-red" }
         : null;
 
   return (
@@ -70,19 +73,19 @@ export function DiskMonitorCard({ disk, inContainer = false }: { disk: DiskMonit
             ) : null}
           </div>
           <span className="block truncate text-[11px] text-muted-foreground/70">
-            {[readableName(disk.vendor), readableName(disk.model)].filter(Boolean).join(" ") || "Unknown model"}
+            {[readableName(disk.vendor), readableName(disk.model)].filter(Boolean).join(" ") || t("Unknown model")}
           </span>
         </div>
-        {health ? <Badge className={health.className}>{health.label}</Badge> : null}
+        {health ? <Badge className={health.className}>{t(health.label)}</Badge> : null}
       </div>
 
       <div className="grid grid-cols-2 gap-2">
         {[
-          { label: "Read", value: disk.readBytesPerSec, color: "text-chart-4" },
-          { label: "Write", value: disk.writeBytesPerSec, color: "text-status-amber" },
+          { label: msg("Read"), value: disk.readBytesPerSec, color: "text-chart-4" },
+          { label: msg("Write"), value: disk.writeBytesPerSec, color: "text-status-amber" },
         ].map(({ label, value, color }) => (
           <div key={label} className={cn(PANEL_INSET, "flex flex-col gap-0.5 px-3 py-2")}>
-            <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground/60">{label}</span>
+            <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground/60">{t(label)}</span>
             <span className={cn("font-mono text-sm font-semibold tabular-nums", color)}>
               {value === null ? "--" : formatMegabytesPerSecond(value / 1_000_000)}
             </span>
@@ -91,12 +94,12 @@ export function DiskMonitorCard({ disk, inContainer = false }: { disk: DiskMonit
       </div>
 
       <div className="divide-y divide-glass-border/40">
-        <Row label="Size" value={disk.sizeBytes === null ? "--" : formatBytesCompact(disk.sizeBytes)} />
+        <Row label={t("Size")} value={disk.sizeBytes === null ? "--" : formatBytesCompact(disk.sizeBytes)} />
         <Row
-          label="Temperature"
+          label={t("Temperature")}
           value={disk.temperatureCelsius === null ? "Not reported" : `${disk.temperatureCelsius} °C`}
         />
-        {disk.powerOnHours !== null ? <Row label="Powered on" value={formatPowerOn(disk.powerOnHours)} /> : null}
+        {disk.powerOnHours !== null ? <Row label={t("Powered on")} value={formatPowerOn(disk.powerOnHours)} /> : null}
         {disk.partitions.map((partition) => (
           <Row
             key={partition.name}

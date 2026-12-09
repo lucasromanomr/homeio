@@ -5,6 +5,7 @@ import { useNotifications } from "@/modules/system/hooks/useNotifications";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import { useState } from "react";
+import { useT } from "@/lib/i18n";
 
 const KIND_DOT: Record<string, string> = {
   error: "bg-status-red",
@@ -16,6 +17,7 @@ const KIND_DOT: Record<string, string> = {
 type Filter = "all" | "unread";
 
 export function NotificationsPanel() {
+  const t = useT();
   const { notifications, unreadCount, markAllRead, clearAll } = useNotifications();
   const [filter, setFilter] = useState<Filter>("all");
   const [confirmClear, setConfirmClear] = useState(false);
@@ -53,34 +55,34 @@ export function NotificationsPanel() {
           <button
             onClick={() => markAllRead()}
             disabled={unreadCount === 0}
-            aria-label="Mark all read"
-            title="Mark all read"
+            aria-label={t("Mark all read")}
+            title={t("Mark all read")}
             className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-background/50 hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed handheld:grid handheld:size-11 handheld:place-items-center handheld:border handheld:border-[var(--mobile-divider)] handheld:bg-[var(--mobile-panel)]"
           >
             <CheckCircle2 className="size-3.5 handheld:size-5" aria-hidden="true" />
-            <span className="handheld:sr-only">Mark all read</span>
+            <span className="handheld:sr-only">{t("Mark all read")}</span>
           </button>
           <button
             onClick={() => setConfirmClear(true)}
             disabled={notifications.length === 0}
-            aria-label="Clear all"
-            title="Clear all"
+            aria-label={t("Clear all")}
+            title={t("Clear all")}
             className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-background/50 hover:text-status-red disabled:opacity-40 disabled:cursor-not-allowed handheld:grid handheld:size-11 handheld:place-items-center handheld:border handheld:border-[var(--mobile-divider)] handheld:bg-[var(--mobile-panel)]"
           >
             <Trash2 className="size-3.5 handheld:size-5" aria-hidden="true" />
-            <span className="handheld:sr-only">Clear all</span>
+            <span className="handheld:sr-only">{t("Clear all")}</span>
           </button>
         </div>
       </div>
 
-      {confirmClear && <div role="alertdialog" aria-label="Clear all notifications?" className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--mobile-divider)] bg-[var(--mobile-panel)] px-4 py-3"><p className="text-sm">Clear all notifications?</p><div className="flex gap-2"><button type="button" onClick={() => setConfirmClear(false)} className="min-h-11 rounded-lg px-3 text-sm">Cancel</button><button type="button" onClick={() => { clearAll(); setConfirmClear(false); }} className="min-h-11 rounded-lg bg-status-red/15 px-3 text-sm text-status-red">Clear all</button></div></div>}
+      {confirmClear && <div role="alertdialog" aria-label={t("Clear all notifications?")} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--mobile-divider)] bg-[var(--mobile-panel)] px-4 py-3"><p className="text-sm">{t("Clear all notifications?")}</p><div className="flex gap-2"><button type="button" onClick={() => setConfirmClear(false)} className="min-h-11 rounded-lg px-3 text-sm">{t("Cancel")}</button><button type="button" onClick={() => { clearAll(); setConfirmClear(false); }} className="min-h-11 rounded-lg bg-status-red/15 px-3 text-sm text-status-red">{t("Clear all")}</button></div></div>}
       {/* List */}
       <div className="min-h-0 flex-1 overflow-y-auto handheld:overscroll-contain">
         {visible.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-20 text-center text-muted-foreground handheld:min-h-full handheld:px-[var(--mobile-gutter)] handheld:py-8">
             <Bell className="size-10 opacity-20" />
             <p className="text-sm">
-              {filter === "unread" ? "No unread notifications" : "No notifications"}
+              {filter === "unread" ? t("No unread notifications") : t("No notifications")}
             </p>
           </div>
         ) : (
@@ -102,7 +104,7 @@ export function NotificationsPanel() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
                     <span className={cn("min-w-0 [overflow-wrap:anywhere] text-sm font-medium", n.read ? "text-muted-foreground" : "text-foreground")}>
-                      {n.title}
+                      {t(n.title)}
                     </span>
                     <span className="shrink-0 text-xs text-muted-foreground/60">
                       {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}

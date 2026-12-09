@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState, type MouseEvent, type RefObject, type
 import type { FileEntry } from "@/modules/files/components/file-manager-presenters";
 import type { FileInfoResponse, FileReadResponse } from "@/lib/shared/contracts/files";
 import type { ClipboardState, CreateEntryDialogState, FileManagerAction, OpenFileState, PasteConflictState, RenameDialogState, ViewMode } from "@/modules/files/components/manager/file-manager-state";
+import { useT } from "@/lib/i18n";
 
 type FileManagerViewProps = {
   keyboardEnabled: boolean;
@@ -203,6 +204,7 @@ export function FileManagerView({
   unzipPending,
   viewMode,
 }: FileManagerViewProps) {
+  const t = useT();
   const [showLocations, setShowLocations] = useState(false);
   const [selectingFiles, setSelectingFiles] = useState(false);
   const goUp = useCallback(() => dispatch({ type: "NAVIGATE_UP" }), [dispatch]);

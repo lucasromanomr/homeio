@@ -8,6 +8,7 @@ import {
 } from "@/lib/desktop/notification-events";
 import type { DesktopNotificationPreferences } from "@/lib/desktop/preferences";
 import type { Notification } from "@/modules/system/components/status-bar/types";
+import { msg, t } from "@/lib/i18n";
 
 const ALERT_COOLDOWN_MS = 60_000;
 const MAX_NOTIFICATIONS = 12;
@@ -97,8 +98,8 @@ export function useStatusNotifications({
           next,
           {
             id: "system-snapshot",
-            title: "System Snapshot",
-            message: `${hostname} · uptime ${formatDuration(uptimeSeconds)}`,
+            title: msg("System Snapshot"),
+            message: t("{host} · uptime {duration}", { host: hostname, duration: formatDuration(uptimeSeconds) }),
             read: true,
             createdAt: eventTimestamp,
           },
@@ -113,7 +114,7 @@ export function useStatusNotifications({
           next,
           {
             id: "apps-stopped",
-            title: "Apps Attention",
+            title: msg("Apps Attention"),
             message: `${stoppedAppsCount} app(s) are stopped`,
             read: false,
             createdAt: eventTimestamp,
@@ -132,8 +133,8 @@ export function useStatusNotifications({
           next,
           {
             id: "session",
-            title: "Active Session",
-            message: `Signed in as ${username}`,
+            title: msg("Active Session"),
+            message: t("Signed in as {name}", { name: username }),
             read: true,
             createdAt: eventTimestamp,
           },
@@ -200,7 +201,7 @@ export function useStatusNotifications({
           next,
           {
             id: `homeio-update-${latestVersion}`,
-            title: "Homeio Update Available",
+            title: msg("Homeio Update Available"),
             message: `Homeio ${latestVersion} is ready to install`,
             read: false,
             createdAt: eventTimestamp,

@@ -2,6 +2,7 @@
 
 import { Plus } from "@/components/icons/platform-icons";
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/lib/i18n";
 
 type AppStoreInstallMenuProps = {
   onInstallCustomClick: () => void;
@@ -12,6 +13,7 @@ export function AppStoreInstallMenu({
   onInstallCustomClick,
   onManageSourcesClick,
 }: AppStoreInstallMenuProps) {
+  const t = useT();
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -37,14 +39,13 @@ export function AppStoreInstallMenu({
       <button
         type="button"
         onClick={() => setIsOpen((value) => !value)}
-        aria-label="Install menu"
+        aria-label={t("Install menu")}
         aria-expanded={isOpen}
         aria-haspopup="menu"
         className="inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 md:min-h-0 handheld:min-h-11 text-xs font-medium bg-primary/15 text-primary rounded-md hover:bg-primary/25 transition-colors cursor-pointer"
       >
         <Plus className="size-3.5" />
-        Install
-      </button>
+        {t("Install")}</button>
 
       {isOpen ? (
         <div
@@ -60,8 +61,7 @@ export function AppStoreInstallMenu({
             }}
             className="min-h-11 w-full text-left px-2.5 py-1.5 md:min-h-0 handheld:min-h-11 text-xs text-foreground hover:bg-secondary/50 rounded-md transition-colors cursor-pointer"
           >
-            Install Custom App
-          </button>
+            {t("Install Custom App")}</button>
           <button
             role="menuitem"
             type="button"
@@ -71,8 +71,7 @@ export function AppStoreInstallMenu({
             }}
             className="min-h-11 w-full text-left px-2.5 py-1.5 md:min-h-0 handheld:min-h-11 text-xs text-foreground hover:bg-secondary/50 rounded-md transition-colors cursor-pointer"
           >
-            Manage Sources
-          </button>
+            {t("Manage Sources")}</button>
         </div>
       ) : null}
     </div>

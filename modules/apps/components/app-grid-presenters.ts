@@ -37,6 +37,7 @@ import {
 } from "@/components/icons/platform-icons";
 import type { ComponentType } from "react";
 import { isStoreOperationActiveStatus } from "@/lib/shared/store-operations";
+import { msg } from "@/lib/i18n";
 
 export type AppGridStatus =
   | "running"
@@ -284,9 +285,9 @@ function withCode(label: string, exitCode: number | null | undefined, skipZero =
 function conditionVisual(condition: AppCondition, exitCode: number | null): AppVisualState {
   switch (condition) {
     case "running":
-      return { ...PLAIN, title: "Running" };
+      return { ...PLAIN, title: msg("Running") };
     case "starting":
-      return { ...PLAIN, title: "Starting" };
+      return { ...PLAIN, title: msg("Starting") };
     case "unhealthy":
       return { ...PLAIN, badgeIcon: AlertTriangle, badgeClass: "text-status-red", mark: "unhealthy", title: "Running but unhealthy" };
     case "restarting":
@@ -321,10 +322,10 @@ function conditionVisual(condition: AppCondition, exitCode: number | null): AppV
     case "stopped":
       return { ...PLAIN, imageClass: GREY, title: withCode("Stopped", exitCode) };
     case "created":
-      return { ...PLAIN, imageClass: GREY, ringClass: "border-dashed border-muted-foreground/30", title: "Never started" };
+      return { ...PLAIN, imageClass: GREY, ringClass: "border-dashed border-muted-foreground/30", title: msg("Never started") };
     case "unknown":
     default:
-      return { ...PLAIN, imageClass: GREY, title: "Status unknown" };
+      return { ...PLAIN, imageClass: GREY, title: msg("Status unknown") };
   }
 }
 

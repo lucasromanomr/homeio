@@ -6,6 +6,7 @@ import type { WeatherLocation } from "@/lib/desktop/appearance";
 import { resolveCityAndCountry } from "@/modules/system/hooks/useUserLocation";
 import { SETTINGS_PANEL_INSET } from "@/modules/settings/components/panel/surface";
 import { cn } from "@/lib/utils";
+import { t as translateNow, useT } from "@/lib/i18n";
 
 type GeocodingResult = {
   id: number;
@@ -26,7 +27,7 @@ const SMALL_BUTTON =
   "h-8 shrink-0 rounded-lg border border-glass-border bg-background/55 px-3 text-xs text-foreground transition-all hover:border-primary/40 disabled:cursor-not-allowed disabled:opacity-50";
 
 function describe(value: WeatherLocation | null) {
-  if (!value) return "Not set. Each browser asks for its own location.";
+  if (!value) return translateNow("Not set. Each browser asks for its own location.");
   const place = [value.city, value.country].filter(Boolean).join(", ");
   return place || `${value.latitude.toFixed(2)}, ${value.longitude.toFixed(2)}`;
 }
@@ -40,6 +41,7 @@ async function searchCities(name: string): Promise<GeocodingResult[]> {
 }
 
 export function WeatherLocationRow({ value, onChange }: WeatherLocationRowProps) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<GeocodingResult[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -103,18 +105,18 @@ export function WeatherLocationRow({ value, onChange }: WeatherLocationRowProps)
     <div className={cn(SETTINGS_PANEL_INSET, "flex flex-col gap-3 px-4 py-3")}>
       <div className="flex flex-col items-stretch gap-2 md:flex-row md:items-center md:justify-between md:gap-4">
         <div className="min-w-0">
-          <div className="text-sm text-foreground">Weather location</div>
+          <div className="text-sm text-foreground">{t("Weather location")}</div>
           <div className="mt-0.5 text-[11px] text-muted-foreground/70">{describe(value)}</div>
         </div>
         <form onSubmit={runSearch} className="flex min-w-0 items-center gap-1.5">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search a city"
-            aria-label="Search a city"
+            placeholder={t("Search a city")}
+            aria-label={t("Search a city")}
             className="min-h-11 min-w-0 flex-1 md:min-h-0 md:h-8 md:w-44 md:flex-none rounded-lg border border-glass-border bg-background/55 px-3 text-xs text-foreground placeholder:text-muted-foreground/60 handheld:text-[length:max(16px,1rem)] transition-all focus:border-primary/40 focus:outline-none"
           />
-          <button type="submit" disabled={busy || query.trim().length < 2} className={SMALL_BUTTON} aria-label="Search">
+          <button type="submit" disabled={busy || query.trim().length < 2} className={SMALL_BUTTON} aria-label={t("Search")}>
             <Search className="size-3.5" />
           </button>
         </form>
@@ -143,12 +145,10 @@ export function WeatherLocationRow({ value, onChange }: WeatherLocationRowProps)
 
       <div className="flex min-w-0 items-center gap-1.5">
         <button type="button" onClick={useBrowserLocation} disabled={busy} className={SMALL_BUTTON}>
-          Use this browser&apos;s location
-        </button>
+          {t("Use this browser's location")}</button>
         {value ? (
           <button type="button" onClick={() => onChange(null)} disabled={busy} className={SMALL_BUTTON}>
-            Clear
-          </button>
+            {t("Clear")}</button>
         ) : null}
       </div>
     </div>

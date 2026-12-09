@@ -19,6 +19,7 @@ import {
   type ChangeEvent,
   type ReactNode,
 } from "react";
+import { useT } from "@/lib/i18n";
 
 const ControlAvailabilityContext = createContext<ControlAvailability>({
   disabled: false,
@@ -81,14 +82,15 @@ export function Toggle({
   disabled?: boolean;
   disabledReason?: string;
 }) {
+  const t = useT();
   const availability = useControlAvailability(disabled, disabledReason);
 
   return (
     <div className="flex items-center justify-between gap-3 py-3">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-sm text-foreground">{label}</span>
+        <span className="text-sm text-foreground">{t(label)}</span>
         {description ? (
-          <span className="text-xs text-muted-foreground">{description}</span>
+          <span className="text-xs text-muted-foreground">{t(description)}</span>
         ) : null}
         <ControlDisabledHint text={availability.disabledReason} />
       </div>
@@ -96,7 +98,7 @@ export function Toggle({
         type="button"
         role="switch"
         aria-checked={enabled}
-        aria-label={`Toggle ${label}`}
+        aria-label={t("Toggle {name}", { name: t(label) })}
         onClick={availability.disabled ? undefined : onToggle}
         disabled={availability.disabled}
         className={`relative inline-flex h-5 w-10 shrink-0 items-center before:absolute before:-inset-y-3 before:inset-x-0 before:content-[''] md:before:inset-y-0 handheld:before:!-inset-y-3 rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
@@ -138,6 +140,7 @@ export function SettingsInput({
   disabled?: boolean;
   disabledReason?: string;
 }) {
+  const t = useT();
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState(false);
   const isPassword = type === "password";
@@ -147,10 +150,10 @@ export function SettingsInput({
   return (
     <div className="flex flex-col gap-1.5 py-2">
       <label className="text-xs font-medium text-muted-foreground">
-        {label}
+        {t(label)}
       </label>
       {description ? (
-        <span className="text-xs text-muted-foreground/70">{description}</span>
+        <span className="text-xs text-muted-foreground/70">{t(description)}</span>
       ) : null}
       <ControlDisabledHint text={availability.disabledReason} />
       <div className="flex items-center gap-2">
@@ -158,7 +161,7 @@ export function SettingsInput({
           <input
             type={isPassword && !showPassword ? "password" : "text"}
             value={value}
-            placeholder={placeholder}
+            placeholder={t(placeholder)}
             readOnly={isReadOnly}
             disabled={availability.disabled}
             onChange={(event) => {
@@ -170,7 +173,7 @@ export function SettingsInput({
           {isPassword ? (
             <button
               type="button"
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={showPassword ? t("Hide password") : t("Show password")}
               onClick={() => setShowPassword(!showPassword)}
               className={`absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground handheld:!right-0 handheld:flex handheld:size-11 handheld:items-center handheld:justify-center ${
                 availability.disabled
@@ -194,7 +197,7 @@ export function SettingsInput({
               setCopied(true);
               setTimeout(() => setCopied(false), 2000);
             }}
-            aria-label={copied ? "Copied" : `Copy ${label}`}
+            aria-label={copied ? t("Copied") : `Copy ${label}`}
             className={`p-1.5 rounded-lg text-muted-foreground transition-colors handheld:flex handheld:size-11 handheld:shrink-0 handheld:items-center handheld:justify-center ${
               availability.disabled
                 ? "cursor-not-allowed opacity-50"
@@ -231,15 +234,16 @@ export function SettingsSelect({
   disabled?: boolean;
   disabledReason?: string;
 }) {
+  const t = useT();
   const availability = useControlAvailability(disabled, disabledReason);
 
   return (
     <div className="flex flex-col gap-1.5 py-2">
       <label className="text-xs font-medium text-muted-foreground">
-        {label}
+        {t(label)}
       </label>
       {description ? (
-        <span className="text-xs text-muted-foreground/70">{description}</span>
+        <span className="text-xs text-muted-foreground/70">{t(description)}</span>
       ) : null}
       <ControlDisabledHint text={availability.disabledReason} />
       <select
@@ -264,10 +268,11 @@ export function SettingsSelect({
 }
 
 export function SectionDivider({ title }: { title: string }) {
+  const t = useT();
   return (
     <div className="flex items-center gap-3 pt-5 pb-2">
       <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
-        {title}
+        {t(title)}
       </span>
       <div className="flex-1 h-px bg-glass-border" />
     </div>
@@ -310,13 +315,14 @@ export function StorageBar({
   pct: number;
   color: string;
 }) {
+  const t = useT();
   const safePct = Number.isFinite(pct) ? Math.max(0, Math.min(pct, 100)) : 0;
 
   return (
     <div className="py-2">
       <div className="flex items-center justify-between mb-1.5">
-        <span className="text-xs text-foreground">{label}</span>
-        <span className="text-xs text-muted-foreground">{detail}</span>
+        <span className="text-xs text-foreground">{t(label)}</span>
+        <span className="text-xs text-muted-foreground">{t(detail)}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-[var(--radius)] bg-background/65">
         <div
@@ -418,6 +424,7 @@ export function BackupRow({
   onAction?: () => void;
   actionDisabled?: boolean;
 }) {
+  const t = useT();
   return (
     <div className="flex items-center gap-3 py-2.5">
       <div
@@ -441,7 +448,7 @@ export function BackupRow({
           className="cursor-pointer rounded-lg bg-background/55 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors disabled:cursor-not-allowed disabled:opacity-50 enabled:hover:bg-background/75 enabled:hover:text-foreground"
           disabled={actionDisabled}
         >
-          {actionLabel}
+          {t(actionLabel)}
         </button>
       ) : (
         <button className="cursor-pointer rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-background/75 hover:text-foreground">

@@ -22,6 +22,7 @@ import { SETTINGS_PANEL_INSET } from "@/modules/settings/components/panel/surfac
 import { AlertTriangle, Loader2, Power, RefreshCw } from "@/components/icons/platform-icons";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 type PowerSectionProps = {
   power: SettingsBackend["power"];
@@ -43,12 +44,13 @@ function PreferenceRow({
   description?: string;
   children: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <div className={cn(SETTINGS_PANEL_INSET, "flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:gap-4")}>
       <div className="min-w-0">
-        <div className="text-sm text-foreground">{label}</div>
+        <div className="text-sm text-foreground">{t(label)}</div>
         {description && (
-          <div className="mt-0.5 text-[11px] text-muted-foreground/70">{description}</div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground/70">{t(description)}</div>
         )}
       </div>
       {children}
@@ -63,6 +65,7 @@ export function PowerSection({
   onSaveScheduledReboot,
   onFactoryReset,
 }: PowerSectionProps) {
+  const t = useT();
   const rebooting = power.reboot.isPending;
   const shuttingDown = power.shutdown.isPending;
   const resetting = power.factoryReset.isPending;
@@ -91,9 +94,9 @@ export function PowerSection({
   return (
     <div className="flex flex-col gap-1">
       {/* ── Power Management ── */}
-      <SectionDivider title="Power Management" />
+      <SectionDivider title={t("Power Management")} />
       <InfoBanner
-        text="These actions will affect all running services. Make sure to save your work before proceeding."
+        text={t("These actions will affect all running services. Make sure to save your work before proceeding.")}
         variant="warning"
       />
       {power.reboot.error && <InfoBanner text={power.reboot.error} variant="warning" />}
@@ -110,25 +113,24 @@ export function PowerSection({
               )}
             >
               <RefreshCw className="size-5 text-status-amber group-hover:animate-spin" />
-              <span className="text-xs font-medium text-foreground">Reboot</span>
-              <span className="text-[11px] text-muted-foreground/60">Restart all services</span>
+              <span className="text-xs font-medium text-foreground">{t("Reboot")}</span>
+              <span className="text-[11px] text-muted-foreground/60">{t("Restart all services")}</span>
             </button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Reboot server?</AlertDialogTitle>
+              <AlertDialogTitle>{t("Reboot server?")}</AlertDialogTitle>
               <AlertDialogDescription>
-                All running Docker containers and services will be temporarily stopped and restarted. This takes about 30–60 seconds.
-              </AlertDialogDescription>
+                {t("All running Docker containers and services will be temporarily stopped and restarted. This takes about 30–60 seconds.")}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 className="bg-status-amber text-white hover:bg-status-amber/90"
                 onClick={() => void onRebootNow()}
                 disabled={rebooting}
               >
-                {rebooting ? <><Loader2 className="size-4 animate-spin" />Rebooting…</> : "Reboot now"}
+                {rebooting ? <><Loader2 className="size-4 animate-spin" />{t("Rebooting…")}</> : t("Reboot now")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -144,25 +146,24 @@ export function PowerSection({
               )}
             >
               <Power className="size-5 text-status-red" />
-              <span className="text-xs font-medium text-foreground">Shutdown</span>
-              <span className="text-[11px] text-muted-foreground/60">Power off the machine</span>
+              <span className="text-xs font-medium text-foreground">{t("Shutdown")}</span>
+              <span className="text-[11px] text-muted-foreground/60">{t("Power off the machine")}</span>
             </button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Shut down server?</AlertDialogTitle>
+              <AlertDialogTitle>{t("Shut down server?")}</AlertDialogTitle>
               <AlertDialogDescription>
-                This powers the machine off completely. You will need to start it again manually before Homeio becomes available.
-              </AlertDialogDescription>
+                {t("This powers the machine off completely. You will need to start it again manually before Homeio becomes available.")}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 className="bg-destructive text-white hover:bg-destructive/90"
                 onClick={() => void onShutdownNow()}
                 disabled={shuttingDown}
               >
-                {shuttingDown ? <><Loader2 className="size-4 animate-spin" />Shutting down…</> : "Shutdown now"}
+                {shuttingDown ? <><Loader2 className="size-4 animate-spin" />{t("Shutting down…")}</> : t("Shutdown now")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -170,33 +171,33 @@ export function PowerSection({
       </div>
 
       {/* ── Scheduled Reboot ── */}
-      <SectionDivider title="Scheduled Reboot" />
+      <SectionDivider title={t("Scheduled Reboot")} />
       {scheduledReboot.error && <InfoBanner text={scheduledReboot.error} variant="warning" />}
       <div className="flex flex-col gap-1.5">
         <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-1")}>
           <Toggle
-            label="Scheduled reboot"
-            description="Automatically reboot the server on a set schedule"
+            label={t("Scheduled reboot")}
+            description={t("Automatically reboot the server on a set schedule")}
             enabled={scheduleEnabled}
             onToggle={() => setScheduleEnabled((v) => !v)}
             disabled={scheduleDisabled}
           />
         </div>
 
-        <PreferenceRow label="Frequency">
+        <PreferenceRow label={t("Frequency")}>
           <select
             value={scheduleFrequency}
             onChange={(e) => setScheduleFrequency(e.target.value as "daily" | "weekly")}
             disabled={!scheduleEnabled || scheduleDisabled}
             className={selectCls}
           >
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
+            <option value="daily">{t("Daily")}</option>
+            <option value="weekly">{t("Weekly")}</option>
           </select>
         </PreferenceRow>
 
         {scheduleFrequency === "weekly" && (
-          <PreferenceRow label="Day of week">
+          <PreferenceRow label={t("Day of week")}>
             <select
               value={scheduleDayOfWeek}
               onChange={(e) => setScheduleDayOfWeek(e.target.value as ScheduledRebootInput["dayOfWeek"])}
@@ -210,7 +211,7 @@ export function PowerSection({
           </PreferenceRow>
         )}
 
-        <PreferenceRow label="Time" description="24-hour server local time">
+        <PreferenceRow label={t("Time")} description={t("24-hour server local time")}>
           <select
             value={scheduleTime}
             onChange={(e) => setScheduleTime(e.target.value)}
@@ -227,29 +228,29 @@ export function PowerSection({
           <span className="text-[11px] text-muted-foreground/70">
             {scheduleEnabled
               ? `Reboot will run ${scheduleFrequency === "daily" ? "daily" : `every ${scheduleDayOfWeek}`} at ${scheduleTime}.`
-              : "Scheduled reboot is disabled."}
+              : t("Scheduled reboot is disabled.")}
           </span>
           <button
             disabled={!scheduleDirty || scheduleDisabled}
             onClick={() => void onSaveScheduledReboot({ enabled: scheduleEnabled, frequency: scheduleFrequency, dayOfWeek: scheduleDayOfWeek, time: scheduleTime })}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {scheduledReboot.isPending ? <><Loader2 className="size-3 animate-spin" />Saving…</> : "Save schedule"}
+            {scheduledReboot.isPending ? <><Loader2 className="size-3 animate-spin" />{t("Saving…")}</> : t("Save schedule")}
           </button>
         </div>
       </div>
 
       {/* ── Factory Reset ── */}
-      <SectionDivider title="Factory Reset" />
+      <SectionDivider title={t("Factory Reset")} />
       {power.factoryReset.error && <InfoBanner text={power.factoryReset.error} variant="warning" />}
       <InfoBanner
-        text="Factory reset will stop all containers, remove Docker images, custom networks, and volumes, reset the database, delete everything under /DATA, recreate the default directories, and then reboot the machine."
+        text={t("Factory reset will stop all containers, remove Docker images, custom networks, and volumes, reset the database, delete everything under /DATA, recreate the default directories, and then reboot the machine.")}
         variant="warning"
       />
       <div className={cn(SETTINGS_PANEL_INSET, "flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:gap-4")}>
         <div className="min-w-0">
-          <div className="text-sm text-foreground">Factory reset server</div>
-          <div className="mt-0.5 text-[11px] text-muted-foreground/70">Wipes all data and returns Homeio to a clean state</div>
+          <div className="text-sm text-foreground">{t("Factory reset server")}</div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground/70">{t("Wipes all data and returns Homeio to a clean state")}</div>
         </div>
         <AlertDialog>
           <AlertDialogTrigger asChild>
@@ -258,24 +259,23 @@ export function PowerSection({
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-destructive/15 px-3 py-1.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive/25 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <AlertTriangle className="size-3" />
-              {resetting ? "Resetting…" : "Factory Reset"}
+              {resetting ? t("Resetting…") : t("Factory Reset")}
             </button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Factory reset server?</AlertDialogTitle>
+              <AlertDialogTitle>{t("Factory reset server?")}</AlertDialogTitle>
               <AlertDialogDescription>
-                This is destructive. Homeio will remove Docker containers, images, volumes, custom networks, reset the database, wipe /DATA, recreate a clean data root, and reboot. After reset, you will need to register a new user.
-              </AlertDialogDescription>
+                {t("This is destructive. Homeio will remove Docker containers, images, volumes, custom networks, reset the database, wipe /DATA, recreate a clean data root, and reboot. After reset, you will need to register a new user.")}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 className="bg-destructive text-white hover:bg-destructive/90"
                 onClick={() => void onFactoryReset()}
                 disabled={resetting}
               >
-                {resetting ? <><Loader2 className="size-4 animate-spin" />Resetting…</> : "Factory reset"}
+                {resetting ? <><Loader2 className="size-4 animate-spin" />{t("Resetting…")}</> : t("Factory reset")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

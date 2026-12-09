@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { MoreHorizontal } from "@/components/icons/platform-icons";
 import {
   AddRegular,
@@ -30,6 +31,7 @@ type Props = {
 const VIEW_KEY = "homeio.mobile-launcher.view.v1";
 
 export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoading, onAppContextMenu, onBrowseStore, onOpenApp, onAddShortcut }: Props) {
+  const t = useT();
   const [view, setView] = useState<"grid" | "list">("grid");
   const [size, setSize] = useState({ columns: 4, rows: 3 });
   const [pageAnchor, setPageAnchor] = useState(0);
@@ -162,7 +164,7 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
             </button>
           )}
           {view === "grid" && pageCount > 1 && (
-            <div ref={pagerRef} className="flex max-w-full snap-x items-center overflow-x-auto overscroll-x-contain rounded-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="App pages">
+            <div ref={pagerRef} className="flex max-w-full snap-x items-center overflow-x-auto overscroll-x-contain rounded-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label={t("App pages")}>
               {Array.from({ length: pageCount }, (_, index) => (
                 <button key={index} type="button" aria-label={`App page ${index + 1}`} aria-current={index === currentPage ? "page" : undefined} onClick={() => goToPage(index)} className="flex size-11 shrink-0 snap-center items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary">
                   <span aria-hidden="true" className={`size-1.5 rounded-full ${index === currentPage ? "bg-white shadow-[0_0_3px_rgb(0_0_0/0.5)]" : "bg-white/45 shadow-[0_0_3px_rgb(0_0_0/0.35)]"}`} />
@@ -172,7 +174,7 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
           )}
           <div role="group" aria-label="App view" className="flex rounded-full">
             {(["grid", "list"] as const).map((option) => (
-              <button key={option} type="button" aria-label={option === "grid" ? "Grid" : "List"} aria-pressed={view === option} onClick={() => chooseView(option)} className={`flex size-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-primary ${view === option ? "bg-primary/14 text-[var(--mobile-accent-text)] shadow-sm" : "text-foreground/75"}`}>
+              <button key={option} type="button" aria-label={option === "grid" ? t("Grid") : t("List")} aria-pressed={view === option} onClick={() => chooseView(option)} className={`flex size-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-primary ${view === option ? "bg-primary/14 text-[var(--mobile-accent-text)] shadow-sm" : "text-foreground/75"}`}>
                 {option === "grid" ? <GridRegular aria-hidden="true" className="size-[1.1rem]" /> : <ListRegular aria-hidden="true" className="size-[1.1rem]" />}
               </button>
             ))}

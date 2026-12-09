@@ -13,6 +13,7 @@ import type { SettingsBackend } from "@/modules/settings/components/panel/types"
 import { WeatherLocationRow } from "@/modules/settings/components/panel/sections/weather-location-row";
 import type { WeatherLocation } from "@/lib/desktop/appearance";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 type GeneralSectionProps = {
   data: SettingsBackend["general"];
@@ -34,9 +35,10 @@ type GeneralSectionProps = {
 };
 
 function InfoRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+  const t = useT();
   return (
     <div className="flex items-center justify-between gap-4 py-2.5">
-      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-xs text-muted-foreground">{t(label)}</span>
       <span className={cn("truncate text-right text-xs font-medium text-foreground", mono && "font-mono")}>
         {value}
       </span>
@@ -55,13 +57,14 @@ function HardwareRow({
   value: string;
   iconClass?: string;
 }) {
+  const t = useT();
   return (
     <div className="flex items-center gap-3 py-2.5">
       <div className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg border border-glass-border bg-background/55", iconClass)}>
         {icon}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground/60">{label}</div>
+        <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground/60">{t(label)}</div>
         <div className="truncate text-xs font-medium text-foreground">{value}</div>
       </div>
     </div>
@@ -79,11 +82,12 @@ function PreferenceRow({
   disabled?: boolean;
   children: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <div className={cn(SETTINGS_PANEL_INSET, "flex flex-col items-stretch gap-2 px-4 py-3 md:flex-row md:items-center md:justify-between md:gap-4", disabled && "opacity-50")}>
       <div className="min-w-0">
-        <div className="text-sm text-foreground">{label}</div>
-        {description && <div className="mt-0.5 text-[11px] text-muted-foreground/70">{description}</div>}
+        <div className="text-sm text-foreground">{t(label)}</div>
+        {description && <div className="mt-0.5 text-[11px] text-muted-foreground/70">{t(description)}</div>}
       </div>
       {children}
     </div>
@@ -105,6 +109,7 @@ export function GeneralSection({
   weatherLocation,
   onWeatherLocationChange,
 }: GeneralSectionProps) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-1">
       {data.warning ? (
@@ -112,51 +117,51 @@ export function GeneralSection({
       ) : null}
 
       {/* ── System Info ── */}
-      <SectionDivider title="System Info" />
+      <SectionDivider title={t("System Info")} />
       <div className={cn(SETTINGS_PANEL_INSET, "divide-y divide-glass-border/50 px-4")}>
-        <InfoRow label="Hostname" value={data.hostname} />
-        <InfoRow label="OS" value={data.platform} />
-        <InfoRow label="Kernel" value={data.kernel} mono />
-        <InfoRow label="Architecture" value={data.architecture} />
-        <InfoRow label="Uptime" value={data.uptime} />
-        <InfoRow label="Homeio Version" value={data.appVersion} />
+        <InfoRow label={t("Hostname")} value={data.hostname} />
+        <InfoRow label={t("OS")} value={data.platform} />
+        <InfoRow label={t("Kernel")} value={data.kernel} mono />
+        <InfoRow label={t("Architecture")} value={data.architecture} />
+        <InfoRow label={t("Uptime")} value={data.uptime} />
+        <InfoRow label={t("Homeio Version")} value={data.appVersion} />
       </div>
 
       {/* ── Hardware ── */}
-      <SectionDivider title="Hardware" />
+      <SectionDivider title={t("Hardware")} />
       <div className={cn(SETTINGS_PANEL_INSET, "divide-y divide-glass-border/50 px-4")}>
         <HardwareRow
           icon={<Cpu className="size-3.5 text-primary" />}
-          label="Processor"
+          label={t("Processor")}
           value={data.cpuSummary}
         />
         <HardwareRow
           icon={<MemoryStick className="size-3.5 text-primary" />}
-          label="Memory"
+          label={t("Memory")}
           value={data.memorySummary}
         />
         <HardwareRow
           icon={<Thermometer className="size-3.5 text-status-amber" />}
-          label="CPU Temperature"
+          label={t("CPU Temperature")}
           value={data.temperatureSummary}
         />
         <HardwareRow
           icon={<MonitorSpeaker className="size-3.5 text-primary" />}
-          label="User"
+          label={t("User")}
           value={`${data.username} (${data.processUptime})`}
         />
       </div>
 
       {/* ── Preferences ── */}
-      <SectionDivider title="Preferences" />
+      <SectionDivider title={t("Preferences")} />
       {preferences.error ? (
         <InfoBanner text={preferences.error} variant="warning" />
       ) : null}
 
       <div className="flex flex-col gap-1.5">
         <PreferenceRow
-          label="Hostname"
-          description="Applies immediately with hostnamectl."
+          label={t("Hostname")}
+          description={t("Applies immediately with hostnamectl.")}
           disabled={capabilities.hostname.disabled}
         >
           <input
@@ -168,8 +173,8 @@ export function GeneralSection({
         </PreferenceRow>
 
         <PreferenceRow
-          label="Timezone"
-          description="Applies immediately with timedatectl."
+          label={t("Timezone")}
+          description={t("Applies immediately with timedatectl.")}
           disabled={capabilities.timezone.disabled}
         >
           <select
@@ -187,8 +192,8 @@ export function GeneralSection({
         <WeatherLocationRow value={weatherLocation} onChange={onWeatherLocationChange} />
 
         <PreferenceRow
-          label="Language"
-          description="Saved locally for Homeio UI only."
+          label={t("Language")}
+          description={t("Saved locally for Homeio UI only.")}
           disabled={capabilities.language.disabled}
         >
           <select
@@ -204,8 +209,8 @@ export function GeneralSection({
         </PreferenceRow>
 
         <PreferenceRow
-          label="Time format"
-          description="Status bar and lock screen clock."
+          label={t("Time format")}
+          description={t("Status bar and lock screen clock.")}
           disabled={capabilities.language.disabled}
         >
           <select
@@ -215,7 +220,7 @@ export function GeneralSection({
             className="min-h-11 w-full md:min-h-0 md:h-8 md:w-44 cursor-pointer appearance-none rounded-lg border border-glass-border bg-background/55 px-3 text-xs text-foreground transition-all focus:border-primary/40 focus:outline-none disabled:cursor-not-allowed"
           >
             {timeFormatOptions.map((option) => (
-              <option key={option} value={option}>{option}</option>
+              <option key={option} value={option}>{t(option)}</option>
             ))}
           </select>
         </PreferenceRow>

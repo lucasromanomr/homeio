@@ -1,3 +1,5 @@
+import { msg } from "@/lib/i18n/core";
+
 export type DesktopTheme = "dark" | "light" | "system"
 export type DesktopIconSize = "small" | "medium" | "large"
 export type DesktopFontSize = "compact" | "default" | "large" | "extra-large"
@@ -48,13 +50,13 @@ export const APPEARANCE_RADIUS_MAX = 24
 export const DEFAULT_APPEARANCE_RADIUS = 12
 
 export const ACCENT_COLORS: AccentColorOption[] = [
-  { name: "Orange", value: "#FF6000" },
-  { name: "Teal", value: "oklch(0.72 0.14 190)" },
-  { name: "Blue", value: "oklch(0.65 0.2 250)" },
-  { name: "Green", value: "oklch(0.72 0.18 155)" },
-  { name: "Amber", value: "oklch(0.78 0.15 80)" },
-  { name: "Rose", value: "oklch(0.65 0.2 10)" },
-  { name: "Violet", value: "oklch(0.6 0.2 300)" },
+  { name: msg("Orange"), value: "#FF6000" },
+  { name: msg("Teal"), value: "oklch(0.72 0.14 190)" },
+  { name: msg("Blue"), value: "oklch(0.65 0.2 250)" },
+  { name: msg("Green"), value: "oklch(0.72 0.18 155)" },
+  { name: msg("Amber"), value: "oklch(0.78 0.15 80)" },
+  { name: msg("Rose"), value: "oklch(0.65 0.2 10)" },
+  { name: msg("Violet"), value: "oklch(0.6 0.2 300)" },
 ]
 
 export const WALLPAPER_OPTIONS: WallpaperOption[] = [
@@ -66,13 +68,13 @@ export const WALLPAPER_OPTIONS: WallpaperOption[] = [
       src: `/images/${imageNumber}.jpg`,
     }
   }),
-  { id: "wallpaper-classic", name: "Classic", src: "/images/wallpaper.jpg" },
+  { id: "wallpaper-classic", name: msg("Classic"), src: "/images/wallpaper.jpg" },
 ]
 
 export const RADIUS_PRESETS: RadiusPreset[] = [
-  { name: "Sharp", value: 4, description: "Squared corners" },
-  { name: "Default", value: DEFAULT_APPEARANCE_RADIUS, description: "Balanced corners" },
-  { name: "Soft", value: 20, description: "Rounder panels" },
+  { name: msg("Sharp"), value: 4, description: msg("Squared corners") },
+  { name: msg("Default"), value: DEFAULT_APPEARANCE_RADIUS, description: msg("Balanced corners") },
+  { name: msg("Soft"), value: 20, description: msg("Rounder panels") },
 ]
 
 export const DEFAULT_APPEARANCE_SETTINGS: AppearanceSettings = {

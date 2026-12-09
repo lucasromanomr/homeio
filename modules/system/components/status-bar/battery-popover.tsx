@@ -4,6 +4,7 @@ import { PopoverShell } from "@/modules/system/components/status-bar/popover-she
 import type { BatteryPopoverProps } from "@/modules/system/components/status-bar/types";
 import { safePercent } from "@/modules/system/components/status-bar/utils";
 import { BatteryCharging, BatteryFull } from "@/components/icons/platform-icons";
+import { useT } from "@/lib/i18n";
 
 function formatCapacityRatio(value: number | null | undefined) {
   if (typeof value !== "number" || Number.isNaN(value)) return "--";
@@ -11,6 +12,7 @@ function formatCapacityRatio(value: number | null | undefined) {
 }
 
 export function BatteryPopover({ battery, onClose }: BatteryPopoverProps) {
+  const t = useT();
   const hasBattery = Boolean(battery?.hasBattery);
   const batteryPercent =
     typeof battery?.percent === "number" ? safePercent(battery.percent) : null;
@@ -40,8 +42,7 @@ export function BatteryPopover({ battery, onClose }: BatteryPopoverProps) {
           </div>
           <div>
             <p className="text-sm font-semibold text-foreground">
-              Battery Status
-            </p>
+              {t("Battery Status")}</p>
             <p className="text-xs text-muted-foreground">{statusLabel}</p>
           </div>
         </div>
@@ -49,7 +50,7 @@ export function BatteryPopover({ battery, onClose }: BatteryPopoverProps) {
         <div className="space-y-3">
           <div>
             <div className="flex items-center justify-between text-xs mb-1">
-              <span className="text-muted-foreground">Charge Level</span>
+              <span className="text-muted-foreground">{t("Charge Level")}</span>
               <span className="text-foreground font-medium">
                 {batteryPercent === null ? "--" : `${batteryPercent}%`}
               </span>
@@ -73,36 +74,32 @@ export function BatteryPopover({ battery, onClose }: BatteryPopoverProps) {
           <div className="grid grid-cols-2 gap-3 pt-1">
             <div className="flex flex-col gap-0.5">
               <span className="text-xs text-muted-foreground uppercase tracking-wider">
-                AC Power
-              </span>
+                {t("AC Power")}</span>
               <span className="text-sm font-medium text-foreground">
                 {typeof acConnected === "boolean"
                   ? acConnected
-                    ? "Connected"
-                    : "Disconnected"
+                    ? t("Connected")
+                    : t("Disconnected")
                   : "--"}
               </span>
             </div>
             <div className="flex flex-col gap-0.5">
               <span className="text-xs text-muted-foreground uppercase tracking-wider">
-                Cycle Count
-              </span>
+                {t("Cycle Count")}</span>
               <span className="text-sm font-medium text-foreground">
                 {typeof cycleCount === "number" ? cycleCount : "--"}
               </span>
             </div>
             <div className="flex flex-col gap-0.5">
               <span className="text-xs text-muted-foreground uppercase tracking-wider">
-                Design / Max
-              </span>
+                {t("Design / Max")}</span>
               <span className="text-sm font-medium text-foreground">
                 {capacityRatio}
               </span>
             </div>
             <div className="flex flex-col gap-0.5">
               <span className="text-xs text-muted-foreground uppercase tracking-wider">
-                Manufacturer
-              </span>
+                {t("Manufacturer")}</span>
               <span className="text-sm font-medium text-foreground">
                 {manufacturer ?? "--"}
               </span>

@@ -4,15 +4,17 @@ import { InfoBanner, SectionDivider } from "@/modules/settings/components/panel/
 import { SETTINGS_PANEL_INSET } from "@/modules/settings/components/panel/surface";
 import type { SettingsBackend } from "@/modules/settings/components/panel/types";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 type NetworkSectionProps = {
   data: SettingsBackend["network"];
 };
 
 function InfoRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+  const t = useT();
   return (
     <div className="flex items-center justify-between gap-4 py-2.5">
-      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-xs text-muted-foreground">{t(label)}</span>
       <span className={cn("truncate text-right text-xs font-medium text-foreground", mono && "font-mono")}>
         {value}
       </span>
@@ -21,6 +23,7 @@ function InfoRow({ label, value, mono }: { label: string; value: string; mono?: 
 }
 
 export function NetworkSection({ data }: NetworkSectionProps) {
+  const t = useT();
   const isEthernet = data.connected && data.ssid === "--";
 
   return (
@@ -29,7 +32,7 @@ export function NetworkSection({ data }: NetworkSectionProps) {
         <InfoBanner text={data.warning} variant={data.unavailable ? "warning" : "info"} />
       )}
 
-      <SectionDivider title="Interface" />
+      <SectionDivider title={t("Interface")} />
       <div className={cn(SETTINGS_PANEL_INSET, "overflow-hidden")}>
         {/* Status header */}
         <div className="flex items-center justify-between px-4 py-3">
@@ -40,26 +43,26 @@ export function NetworkSection({ data }: NetworkSectionProps) {
             )} />
             <span className="text-sm font-medium text-foreground">{data.iface}</span>
             <span className="text-xs text-muted-foreground">
-              {data.connected ? "Connected" : "Disconnected"}
+              {data.connected ? t("Connected") : t("Disconnected")}
             </span>
           </div>
           <span className="font-mono text-xs text-muted-foreground">
-            {isEthernet ? "Ethernet" : `Signal ${data.signalPercent}`}
+            {isEthernet ? t("Ethernet") : `Signal ${data.signalPercent}`}
           </span>
         </div>
 
         {/* Detail rows */}
         <div className="divide-y divide-glass-border/50 border-t border-glass-border/50 px-4">
-          <InfoRow label="IPv4 Address" value={data.ipv4} mono />
+          <InfoRow label={t("IPv4 Address")} value={data.ipv4} mono />
           {isEthernet ? (
-            <InfoRow label="Connection type" value="Wired Ethernet" />
+            <InfoRow label={t("Connection type")} value={t("Wired Ethernet")} />
           ) : (
             <>
-              <InfoRow label="SSID" value={data.ssid} mono />
-              <InfoRow label="Nearby networks" value={String(data.wifiCount)} />
+              <InfoRow label={t("SSID")} value={data.ssid} mono />
+              <InfoRow label={t("Nearby networks")} value={String(data.wifiCount)} />
               {data.topSsids.length > 0 && (
                 <div className="py-2.5">
-                  <span className="text-xs text-muted-foreground">Nearby SSIDs</span>
+                  <span className="text-xs text-muted-foreground">{t("Nearby SSIDs")}</span>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {data.topSsids.map((ssid) => (
                       <span
@@ -77,11 +80,10 @@ export function NetworkSection({ data }: NetworkSectionProps) {
         </div>
       </div>
 
-      <SectionDivider title="Advanced" />
+      <SectionDivider title={t("Advanced")} />
       <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-3")}>
         <p className="text-xs text-muted-foreground">
-          Gateway, DNS, DHCP, IPv6, MTU, and Wake-on-LAN configuration is coming in a future update.
-        </p>
+          {t("Gateway, DNS, DHCP, IPv6, MTU, and Wake-on-LAN configuration is coming in a future update.")}</p>
       </div>
     </div>
   );

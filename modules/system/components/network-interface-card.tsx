@@ -5,6 +5,7 @@ import { formatBytesCompact } from "@/lib/client/format";
 import type { NetworkInterfaceKind, NetworkInterfaceOverview } from "@/lib/shared/contracts/network";
 import { PANEL_INSET } from "@/lib/ui/surface-tokens";
 import { cn } from "@/lib/utils";
+import { useT, msg } from "@/lib/i18n";
 
 const KIND_LABEL: Record<NetworkInterfaceKind, string> = {
   wired: "Wired",
@@ -25,9 +26,10 @@ export function formatMbps(value: number) {
 }
 
 function Row({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+  const t = useT();
   return (
     <div className="flex items-center justify-between gap-3 py-1.5">
-      <span className="shrink-0 text-xs text-muted-foreground">{label}</span>
+      <span className="shrink-0 text-xs text-muted-foreground">{t(label)}</span>
       <span
         className={cn("truncate font-mono text-xs text-foreground", warn && "text-status-amber")}
         title={value}
@@ -45,28 +47,29 @@ type NetworkInterfaceCardProps = {
 };
 
 export function NetworkInterfaceCard({ iface, wifi }: NetworkInterfaceCardProps) {
+  const t = useT();
   const Icon = KIND_ICON[iface.kind];
   const errors = (iface.rxErrors ?? 0) + (iface.txErrors ?? 0);
   const dropped = (iface.rxDropped ?? 0) + (iface.txDropped ?? 0);
 
   const rows: { label: string; value: string; warn?: boolean }[] = [];
-  if (wifi?.ssid) rows.push({ label: "Network", value: wifi.ssid });
+  if (wifi?.ssid) rows.push({ label: msg("Network"), value: wifi.ssid });
   if (wifi?.signalPercent !== undefined && wifi?.signalPercent !== null) {
-    rows.push({ label: "Signal", value: `${wifi.signalPercent}%` });
+    rows.push({ label: msg("Signal"), value: `${wifi.signalPercent}%` });
   }
   if (iface.ip4) {
-    rows.push({ label: "IPv4", value: iface.ip4Subnet ? `${iface.ip4} / ${iface.ip4Subnet}` : iface.ip4 });
+    rows.push({ label: msg("IPv4"), value: iface.ip4Subnet ? `${iface.ip4} / ${iface.ip4Subnet}` : iface.ip4 });
   }
-  if (iface.ip6) rows.push({ label: "IPv6", value: iface.ip6 });
-  if (iface.mac) rows.push({ label: "MAC", value: iface.mac });
+  if (iface.ip6) rows.push({ label: msg("IPv6"), value: iface.ip6 });
+  if (iface.mac) rows.push({ label: msg("MAC"), value: iface.mac });
   if (iface.speedMbps !== null) {
-    rows.push({ label: "Link", value: `${iface.speedMbps} Mbps${iface.duplex ? ` · ${iface.duplex}` : ""}` });
+    rows.push({ label: msg("Link"), value: `${iface.speedMbps} Mbps${iface.duplex ? ` · ${iface.duplex}` : ""}` });
   }
-  if (iface.ip4) rows.push({ label: "Address", value: iface.dhcp ? "DHCP" : "Static" });
-  if (iface.rxBytes !== null) rows.push({ label: "Received", value: formatBytesCompact(iface.rxBytes) });
-  if (iface.txBytes !== null) rows.push({ label: "Sent", value: formatBytesCompact(iface.txBytes) });
+  if (iface.ip4) rows.push({ label: msg("Address"), value: iface.dhcp ? "DHCP" : "Static" });
+  if (iface.rxBytes !== null) rows.push({ label: msg("Received"), value: formatBytesCompact(iface.rxBytes) });
+  if (iface.txBytes !== null) rows.push({ label: msg("Sent"), value: formatBytesCompact(iface.txBytes) });
   if (iface.rxErrors !== null || iface.txErrors !== null) {
-    rows.push({ label: "Errors / dropped", value: `${errors} / ${dropped}`, warn: errors > 0 });
+    rows.push({ label: msg("Errors / dropped"), value: `${errors} / ${dropped}`, warn: errors > 0 });
   }
 
   return (
@@ -79,7 +82,7 @@ export function NetworkInterfaceCard({ iface, wifi }: NetworkInterfaceCardProps)
           <div className="flex items-center gap-1.5">
             <span className="truncate font-mono text-sm font-medium text-foreground">{iface.iface}</span>
             {iface.isDefault ? (
-              <span className="rounded bg-primary/15 px-1.5 py-px text-[10px] font-medium text-primary">Default</span>
+              <span className="rounded bg-primary/15 px-1.5 py-px text-[10px] font-medium text-primary">{t("Default")}</span>
             ) : null}
           </div>
           <span className="text-[11px] text-muted-foreground/70">{KIND_LABEL[iface.kind]}</span>
@@ -95,18 +98,18 @@ export function NetworkInterfaceCard({ iface, wifi }: NetworkInterfaceCardProps)
           )}
         >
           <span className="size-1.5 rounded-full bg-current" />
-          {iface.up === true ? "Up" : iface.up === false ? "Down" : "Unknown"}
+          {iface.up === true ? t("Up") : iface.up === false ? t("Down") : t("Unknown")}
         </span>
       </div>
 
       {iface.up !== false ? (
         <div className="grid grid-cols-2 gap-2">
           {[
-            { label: "Download", value: iface.downloadMbps, color: "text-status-green" },
-            { label: "Upload", value: iface.uploadMbps, color: "text-sky-400" },
+            { label: msg("Download"), value: iface.downloadMbps, color: "text-status-green" },
+            { label: msg("Upload"), value: iface.uploadMbps, color: "text-sky-400" },
           ].map(({ label, value, color }) => (
             <div key={label} className={cn(PANEL_INSET, "flex flex-col gap-0.5 px-3 py-2")}>
-              <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground/60">{label}</span>
+              <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground/60">{t(label)}</span>
               <span className={cn("font-mono text-sm font-semibold tabular-nums", color)}>
                 {value === null ? "--" : formatMbps(value)}
               </span>
