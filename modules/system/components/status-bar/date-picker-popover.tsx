@@ -57,7 +57,9 @@ export function DatePickerPopover({
           className="w-full bg-transparent p-0"
           formatters={{
             formatWeekdayName: (date) =>
-              date.toLocaleDateString(getLanguage(), { weekday: "short" }).slice(0, 2),
+              // Short names without the trailing dot ("seg." -> "seg"); cutting to two
+              // letters would make Portuguese Monday and Friday both "se".
+              date.toLocaleDateString(getLanguage(), { weekday: "short" }).replace(/\.$/, ""),
           }}
           classNames={{
             root: "w-full",

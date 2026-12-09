@@ -44,7 +44,7 @@ export function ConfiguratorHeader({
                   : "border-glass-border text-muted-foreground hover:bg-secondary/45 hover:text-foreground"
               }`}
             >
-              {formatViewLabel(view)}
+              {t(formatViewLabel(view))}
             </button>
           ))}
         </div>
