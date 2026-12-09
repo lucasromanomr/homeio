@@ -180,7 +180,7 @@ export function StorageWidget({ onOpen }: { onOpen: () => void }) {
         <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-[var(--springboard-ring-track)]">
           <span className="block h-full rounded-full" style={{ width: `${Math.max(used ?? 0, 2)}%`, background: tone }} />
         </span>
-        {running !== null && apps && (
+        {running !== null && apps && apps.length > 0 && (
           <span className="mt-2 block text-[0.75rem] font-semibold">{running} of {apps.length} apps running</span>
         )}
       </span>
