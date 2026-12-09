@@ -14,7 +14,7 @@ import {
   WindowConsoleRegular,
   type FluentIcon,
 } from "@fluentui/react-icons";
-import { useMemo, useRef, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, type PointerEvent, type TouchEvent } from "react";
 import { useInstalledApps } from "@/modules/apps/hooks/useInstalledApps";
 import { useNotificationList, useNotifications } from "@/modules/system/hooks/useNotifications";
 import { useSystemMetrics } from "@/modules/system/hooks/useSystemMetrics";
@@ -38,14 +38,15 @@ export type SpringboardDockId = (typeof SPRINGBOARD_DOCK)[number]["id"];
 const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
 
 type StatusRowProps = {
+  onSearch: () => void;
   username: string;
   isDemoMode: boolean;
   onOpenNotifications: () => void;
   onOpenAccount: () => void;
 };
 
-/** Date on the left; notifications and the account on the right. */
-export function SpringboardStatusRow({ username, isDemoMode, onOpenNotifications, onOpenAccount }: StatusRowProps) {
+/** Date on the left; search, notifications and the account on the right. */
+export function SpringboardStatusRow({ onSearch, username, isDemoMode, onOpenNotifications, onOpenAccount }: StatusRowProps) {
   const today = useMemo(() => dateFormat.format(new Date()), []);
   return (
     <header className="springboard-status">
@@ -53,6 +54,9 @@ export function SpringboardStatusRow({ username, isDemoMode, onOpenNotifications
         {today}{isDemoMode ? " · Demo" : ""}
       </p>
       <div className="flex shrink-0 items-center gap-2">
+        <button type="button" aria-label="Search" onClick={onSearch} className="springboard-round springboard-glass grid place-items-center">
+          <SearchRegular className="size-5" aria-hidden="true" />
+        </button>
         <NotificationBell onOpen={onOpenNotifications} />
         <button
           type="button"
@@ -222,14 +226,6 @@ export function NotificationsWidget({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-export function SearchPill({ onSearch }: { onSearch: () => void }) {
-  return (
-    <button type="button" onClick={onSearch} className="springboard-search springboard-glass">
-      <SearchRegular className="size-4" aria-hidden="true" />Search
-    </button>
-  );
-}
-
 type DockProps = {
   openIds: readonly string[];
   onSelect: (id: SpringboardDockId) => void;
@@ -282,4 +278,89 @@ export function HomeIndicator({ onHome }: { onHome: () => void }) {
       <span aria-hidden="true" />
     </button>
   );
+}
+
+/** Average colour of the top strip of an image, or null when it cannot be read. */
+function readTopColor(image: HTMLImageElement): string | null {
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 24;
+    canvas.height = 4;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return null;
+    // The top tenth of the picture, squeezed into a few pixels.
+    context.drawImage(image, 0, 0, image.naturalWidth, image.naturalHeight * 0.1, 0, 0, 24, 4);
+    const { data } = context.getImageData(0, 0, 24, 4);
+    let red = 0, green = 0, blue = 0;
+    for (let index = 0; index < data.length; index += 4) {
+      red += data[index];
+      green += data[index + 1];
+      blue += data[index + 2];
+    }
+    const count = data.length / 4;
+    // The veil over the wallpaper darkens its top by about a quarter.
+    const shade = (value: number) => Math.round((value / count) * 0.72);
+    return `rgb(${shade(red)} ${shade(green)} ${shade(blue)})`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The wallpaper behind Home. It also tints the browser's status bar area to
+ * match, since Safari paints that strip itself in portrait.
+ */
+export function SpringboardWallpaper({ url }: { url: string | null }) {
+  useEffect(() => {
+    if (!url) return;
+    const metas = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));
+    const previous = metas.map((meta) => meta.content);
+    const root = document.documentElement;
+    const previousBackground = root.style.backgroundColor;
+    let cancelled = false;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => {
+      const color = cancelled ? null : readTopColor(image);
+      if (!color) return;
+      metas.forEach((meta) => { meta.content = color; });
+      root.style.backgroundColor = color;
+    };
+    image.src = url;
+    return () => {
+      cancelled = true;
+      metas.forEach((meta, index) => { meta.content = previous[index]; });
+      root.style.backgroundColor = previousBackground;
+    };
+  }, [url]);
+  if (!url) return null;
+  return <div aria-hidden="true" className="springboard-wallpaper" style={{ backgroundImage: `url('${url}')` }} />;
+}
+
+/**
+ * Touch handlers for a downward pull that starts away from the top edge (the
+ * top edge belongs to the system), like the Home search pull on iOS.
+ */
+export function usePullDown(onPull: () => void) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  return {
+    onTouchStart(event: TouchEvent<HTMLElement>) {
+      const touch = event.touches[0];
+      const target = event.target as Element;
+      start.current = event.touches.length === 1 && touch.clientY > 48 && !target.closest("input, textarea, [role='dialog'], .overflow-y-auto")
+        ? { x: touch.clientX, y: touch.clientY }
+        : null;
+    },
+    onTouchEnd(event: TouchEvent<HTMLElement>) {
+      const from = start.current;
+      start.current = null;
+      if (!from || event.changedTouches.length !== 1) return;
+      const touch = event.changedTouches[0];
+      const dy = touch.clientY - from.y;
+      if (dy > 70 && dy > Math.abs(touch.clientX - from.x) * 1.5) onPull();
+    },
+    onTouchCancel() {
+      start.current = null;
+    },
+  };
 }

@@ -57,11 +57,12 @@ import { useShellLayout } from "./mobile-navigation";
 import {
   HomeIndicator,
   NotificationsWidget,
-  SearchPill,
   ServerWidget,
   SpringboardDock,
   SpringboardStatusRow,
+  SpringboardWallpaper,
   StorageWidget,
+  usePullDown,
   type SpringboardDockId,
 } from "./springboard";
 import { RebootOverlay } from "./reboot-overlay";
@@ -511,6 +512,9 @@ function DesktopShellInner() {
   }
 
   const isMobileRoot = (id: string) => isMobile && !mobileParents[id];
+  const openSearch = () => { setIsSettingsSearchOpen(true); setSettingsSearchQuery(""); };
+  // Pull down on Home opens search, as on iPhone and iPad.
+  const pullDownToSearch = usePullDown(openSearch);
 
   // A tool picked from the Dock or a Home widget opens as a root screen. Picking
   // the tool already on screen returns it to its first screen.
@@ -792,15 +796,14 @@ function DesktopShellInner() {
 
         {/* Handheld Home: a springboard over the wallpaper, as on iPhone and iPad */}
         {isMobile && !focusedWindow && (
-          <div className="springboard relative isolate min-h-0 flex-1" data-layout={layout}>
-            {(displayWallpaper || appearance.wallpaper) && (
-              <div
-                aria-hidden="true"
-                className="springboard-wallpaper"
-                style={{ backgroundImage: `url('${displayWallpaper ?? appearance.wallpaper}')` }}
-              />
-            )}
+          <div
+            className="springboard relative min-h-0 flex-1"
+            data-layout={layout}
+            {...pullDownToSearch}
+          >
+            <SpringboardWallpaper url={displayWallpaper ?? appearance.wallpaper ?? null} />
             <SpringboardStatusRow
+              onSearch={openSearch}
               username={currentUser?.username ?? "admin"}
               isDemoMode={Boolean(currentUser?.isDemoMode)}
               onOpenNotifications={() => selectMobileDestination("notifications")}
@@ -824,9 +827,6 @@ function DesktopShellInner() {
                   openWindow("app-settings");
                 }}
               />
-            </div>
-            <div className="springboard-search-row">
-              <SearchPill onSearch={() => { setIsSettingsSearchOpen(true); setSettingsSearchQuery(""); }} />
             </div>
             <div className="springboard-dock-row">
               <SpringboardDock openIds={openWindows} onSelect={selectMobileDestination} />
