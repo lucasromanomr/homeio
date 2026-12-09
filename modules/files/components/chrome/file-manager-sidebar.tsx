@@ -91,6 +91,8 @@ export function FileManagerSidebar({
       <div className="flex-1 overflow-y-auto px-3 py-3.5">
         {sidebarSections.map((section) => {
           const isCloud = section.title === "Cloud";
+          // Built-in entries are UI labels; network hosts and cloud accounts are real names.
+          const builtIn = section.title !== "Locations" && !isCloud;
           const items =
             section.title === "Locations" ? locationItems : isCloud ? cloudItems : section.items;
           if (isCloud && cloudItems.length === 0) return null;
@@ -167,7 +169,7 @@ export function FileManagerSidebar({
                       <span className={cn("size-5 shrink-0", isActive ? "text-primary" : "text-muted-foreground/70")}>
                         {item.icon}
                       </span>
-                      <span className="flex-1 truncate text-left text-[14px] font-medium leading-5">{t(item.name)}</span>
+                      <span className="flex-1 truncate text-left text-[14px] font-medium leading-5">{builtIn ? t(item.name) : item.name}</span>
                     </button>
                   );
                 })}

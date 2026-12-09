@@ -119,7 +119,7 @@ export function StatusBar({
             />
           </div>
           <span className="text-xs font-semibold tracking-tight text-foreground/90">
-            <span className="xl:hidden">{`Hi, ${toTitleCaseUsername(username)}`}</span>
+            <span className="xl:hidden">{t("Hi, {name}", { name: toTitleCaseUsername(username) })}</span>
             <span className="hidden xl:inline">{t("Welcome back, {name}", { name: toTitleCaseUsername(username) })}</span>
           </span>
         </div>

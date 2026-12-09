@@ -169,7 +169,7 @@ describe("useSystemWidgetsData", () => {
       ipAddress: "--",
       hostname: "--",
       interfaceName: "--",
-      ssid: "offline",
+      ssid: null,
       isDemoMode: false,
     });
     expect(result.current.quickStats[0]?.value).toBe("0");

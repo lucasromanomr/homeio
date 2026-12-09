@@ -290,8 +290,8 @@ export function MetricHistoryChart({
           {partial && firstT !== undefined
             ? fitToData
               ? t("Since {time}", { time: formatTime(firstT) })
-              : `${rangeLabel} ago · data since ${formatTime(firstT)}`
-            : `${rangeLabel} ago`}
+              : t("{range} ago · data since {time}", { range: rangeLabel, time: formatTime(firstT) })
+            : t("{range} ago", { range: rangeLabel })}
         </span>
         <span>{t("Now")}</span>
       </div>

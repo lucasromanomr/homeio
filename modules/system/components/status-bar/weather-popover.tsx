@@ -75,7 +75,7 @@ export function WeatherPopover({ weather, onClose, problem, onSetLocation }: Wea
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              {weather?.current.condition ?? t("Unknown")}
+              {t(weather?.current.condition ?? "Unknown")}
             </p>
           </div>
           <Thermometer className="size-10 text-status-amber" />
@@ -109,7 +109,7 @@ export function WeatherPopover({ weather, onClose, problem, onSetLocation }: Wea
                     })}
                   </span>
                   <ForecastIcon weatherCode={day.weatherCode} />
-                  <span className="max-w-full truncate text-2xs">{day.condition}</span>
+                  <span className="max-w-full truncate text-2xs">{t(day.condition)}</span>
                   <span className="font-mono text-2xs text-foreground">
                     {formatTemperature(day.tempMaxC)}/{formatTemperature(day.tempMinC)}
                   </span>

@@ -103,5 +103,5 @@ export function RebootOverlay({ action, phase }: RebootOverlayProps) {
   const t = useT();
   const copy = PHASE_COPY[action][phase];
 
-  return <StatusScreen title={t(copy.title)} body={copy.description} />;
+  return <StatusScreen title={t(copy.title)} body={t(copy.description)} />;
 }

@@ -208,7 +208,7 @@ function MobileApp({ app, active, list = false, onOpenApp, onAppContextMenu }: {
     <li className={list ? "flex min-w-0 items-center" : "relative flex min-w-0 flex-col items-center justify-start px-0.5"}>
       <button
         type="button"
-        aria-label={`Open ${app.name} (${visual.title})`}
+        aria-label={t("Open {name} ({status})", { name: app.name, status: visual.title })}
         data-app-status={app.status}
         onPointerDown={pointerDown}
         onPointerMove={pointerMove}
@@ -238,12 +238,12 @@ function MobileApp({ app, active, list = false, onOpenApp, onAppContextMenu }: {
         {icon}
         <span className={list ? "min-w-0 flex-1" : "w-full min-w-0 text-center"}>
           <span className={list ? "block [overflow-wrap:anywhere] text-sm font-medium text-foreground" : `mobile-wallpaper-label text-[length:var(--mobile-app-label)] font-medium leading-tight ${app.name.includes(" ") ? "line-clamp-2 text-balance [overflow-wrap:anywhere]" : "block truncate"}`}>{app.name}</span>
-          {list && <span className="block text-xs text-muted-foreground">{t(visual.title)}{app.updateAvailable && app.status === "running" ? t(" · Update available") : ""}</span>}
+          {list && <span className="block text-xs text-muted-foreground">{visual.title}{app.updateAvailable && app.status === "running" ? t(" · Update available") : ""}</span>}
         </span>
       </button>
       <button
         type="button"
-        aria-label={`Actions for ${app.name}`}
+        aria-label={t("Actions for {name}", { name: app.name })}
         aria-expanded={active}
         onClick={(event) => { event.stopPropagation(); onAppContextMenu(event, app); }}
         className={`${list ? "size-11 shrink-0" : "sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:right-0 focus-visible:top-0 focus-visible:size-11 focus-visible:bg-[var(--mobile-panel)]"} flex items-center justify-center rounded-lg text-muted-foreground hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-primary`}

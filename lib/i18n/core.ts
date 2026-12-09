@@ -37,8 +37,10 @@ export function interpolate(text: string, vars?: TranslationVars) {
 }
 
 export function translate(language: DesktopLanguageCode, text: string, vars?: TranslationVars) {
-  const translated = getCatalog(language)?.[text];
-  return interpolate(translated || text, vars);
+  const catalog = getCatalog(language);
+  // Own keys only: dynamic text such as "constructor" must not hit Object.prototype.
+  const translated = catalog && Object.prototype.hasOwnProperty.call(catalog, text) ? catalog[text] : undefined;
+  return interpolate(typeof translated === "string" && translated ? translated : text, vars);
 }
 
 /** Anything that is not a string (an unset title, a React node) passes through as it is. */
