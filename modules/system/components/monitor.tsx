@@ -68,10 +68,10 @@ type MonitorTab = "overview" | "processes" | "network" | "disks";
 type SortKey = "cpu" | "memory" | "network" | "disk";
 
 const TABS: { id: MonitorTab; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "processes", label: "Processes" },
-  { id: "network", label: "Network" },
-  { id: "disks", label: "Disks" },
+  { id: "overview", label: msg("Overview") },
+  { id: "processes", label: msg("Processes") },
+  { id: "network", label: msg("Network") },
+  { id: "disks", label: msg("Disks") },
 ];
 
 // ── Metric card ───────────────────────────────────────────────────────────────
@@ -387,7 +387,7 @@ export function Monitor({ onOpenDiskManager }: MonitorProps = {}) {
           <MobileProcessesPage state={processState} containers={processContainers} />
         </div>
       ) : null}
-      <section aria-label="System overview" className={cn("@container/mobile-monitor hidden min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--mobile-canvas)] px-[var(--mobile-gutter)] py-3 text-foreground [scrollbar-width:none] handheld:block", showMobileProcesses && "handheld:hidden")}>
+      <section aria-label={t("System overview")} className={cn("@container/mobile-monitor hidden min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--mobile-canvas)] px-[var(--mobile-gutter)] py-3 text-foreground [scrollbar-width:none] handheld:block", showMobileProcesses && "handheld:hidden")}>
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h2 className="min-w-0 [overflow-wrap:anywhere] text-lg font-semibold tracking-tight">{systemMetrics?.hostname ?? t("System overview")}</h2>
           {systemMetrics && <span className="text-xs text-muted-foreground">{t("Latest reading")}</span>}
@@ -436,9 +436,9 @@ export function Monitor({ onOpenDiskManager }: MonitorProps = {}) {
           <summary className="min-h-11 cursor-pointer rounded-xl px-4 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary">{t("System details")}</summary>
           <div className="divide-y divide-[var(--mobile-divider)] px-4">
             <InfoRow label={t("Hostname")} value={systemMetrics?.hostname ?? t("Unavailable")} />
-            <InfoRow label={t("Platform")} value={systemMetrics?.platform ?? "Unavailable"} />
-            <InfoRow label={t("Uptime")} value={systemMetrics ? formatUptimeShort(systemMetrics.uptimeSeconds) : "Unavailable"} />
-            <InfoRow label={t("Containers")} value={daemonAvailable === false ? "Unavailable" : `${dockerStats.length} total`} />
+            <InfoRow label={t("Platform")} value={systemMetrics?.platform ?? t("Unavailable")} />
+            <InfoRow label={t("Uptime")} value={systemMetrics ? formatUptimeShort(systemMetrics.uptimeSeconds) : t("Unavailable")} />
+            <InfoRow label={t("Containers")} value={daemonAvailable === false ? t("Unavailable") : t("{count} total", { count: dockerStats.length })} />
           </div>
         </details>
         {onOpenDiskManager && <button type="button" onClick={onOpenDiskManager} className="mt-3 min-h-11 w-full cursor-pointer rounded-xl border border-[var(--mobile-divider)] bg-[var(--mobile-panel)] px-4 text-left text-sm font-semibold text-[var(--mobile-accent-text)] active:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary">{t("Manage disks")}</button>}
@@ -471,8 +471,8 @@ export function Monitor({ onOpenDiskManager }: MonitorProps = {}) {
             <input
               value={tab === "processes" ? processQuery : query}
               onChange={(e) => (tab === "processes" ? setProcessQuery : setQuery)(e.target.value)}
-              placeholder={tab === "processes" ? "Search processes…" : "Search containers…"}
-              aria-label={tab === "processes" ? "Search processes" : "Search containers"}
+              placeholder={tab === "processes" ? t("Search processes…") : t("Search containers…")}
+              aria-label={tab === "processes" ? t("Search processes") : t("Search containers")}
               className="w-full rounded-lg border border-glass-border bg-background/55 py-1.5 pl-8 pr-3 text-xs text-foreground outline-none placeholder:text-muted-foreground/50 focus:border-primary/40"
             />
           </div>

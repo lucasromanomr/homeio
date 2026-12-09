@@ -228,7 +228,7 @@ export function FileManagerView({
         setShowLocations(false);
       }}
     >
-      {showLocations && <button type="button" aria-label="Close locations" tabIndex={-1} onClick={() => setShowLocations(false)} data-mobile-overlay="" className="files-locations-scrim absolute inset-0 z-40 hidden bg-black/20 handheld:block" />}
+      {showLocations && <button type="button" aria-label={t("Close locations")} tabIndex={-1} onClick={() => setShowLocations(false)} data-mobile-overlay="" className="files-locations-scrim absolute inset-0 z-40 hidden bg-black/20 handheld:block" />}
       <div id="file-locations" data-open={showLocations || undefined} className={`files-sidebar-slot ${showLocations ? "flex handheld:flex" : "hidden handheld:hidden"} absolute inset-y-0 left-0 z-50 max-w-[85%] md:static md:flex md:max-w-none handheld:absolute handheld:max-w-[85%]`}>
       <FileManagerSidebar
         currentPath={currentPath}

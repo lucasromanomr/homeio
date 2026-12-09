@@ -25,6 +25,7 @@ import {
 import { PANEL_INSET } from "@/lib/ui/surface-tokens";
 import { cn } from "@/lib/utils";
 import { useId, useMemo, useState } from "react";
+import { useT, msg } from "@/lib/i18n";
 
 /** Rows drawn before "Show all"; a server has a few hundred processes, most of them idle. */
 const DESKTOP_ROW_LIMIT = 200;
@@ -104,10 +105,11 @@ function StatTile({
   sub: string;
   color: string;
 }) {
+  const t = useT();
   return (
     <div className={cn(PANEL_INSET, "flex min-w-0 flex-col gap-2 px-4 py-3")}>
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/50">{label}</span>
+        <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/50">{t(label)}</span>
         <div className={cn("flex size-6 items-center justify-center rounded-md border border-glass-border/60 bg-background/55", color)}>
           <Icon className="size-3" />
         </div>
@@ -115,19 +117,19 @@ function StatTile({
       <div className="truncate font-mono text-2xl font-bold tabular-nums text-foreground" title={value}>
         {value}
       </div>
-      <div className="truncate text-[11px] text-muted-foreground/70" title={sub}>{sub}</div>
+      <div className="truncate text-[11px] text-muted-foreground/70" title={t(sub)}>{t(sub)}</div>
     </div>
   );
 }
 
 const COLUMNS: { key: ProcessSortKey | null; label: string; className: string }[] = [
-  { key: "name", label: "Process", className: "w-auto text-left" },
-  { key: "pid", label: "PID", className: "w-20 text-right" },
-  { key: "user", label: "User", className: "w-28 text-left" },
-  { key: "cpu", label: "CPU", className: "w-32 text-right" },
-  { key: "memory", label: "Memory", className: "w-36 text-right" },
-  { key: "threads", label: "Threads", className: "w-20 text-right" },
-  { key: "state", label: "State", className: "w-28 text-left" },
+  { key: "name", label: msg("Process"), className: "w-auto text-left" },
+  { key: "pid", label: msg("PID"), className: "w-20 text-right" },
+  { key: "user", label: msg("User"), className: "w-28 text-left" },
+  { key: "cpu", label: msg("CPU"), className: "w-32 text-right" },
+  { key: "memory", label: msg("Memory"), className: "w-36 text-right" },
+  { key: "threads", label: msg("Threads"), className: "w-20 text-right" },
+  { key: "state", label: msg("State"), className: "w-28 text-left" },
 ];
 
 export function DesktopProcessesPanel({
@@ -139,6 +141,7 @@ export function DesktopProcessesPanel({
   query: string;
   containers: ProcessContainerLookup;
 }) {
+  const t = useT();
   const { data, isLoading, error } = state;
   const [sortKey, setSortKey] = useState<ProcessSortKey>("cpu");
   const [direction, setDirection] = useState<SortDirection>("desc");
@@ -171,28 +174,28 @@ export function DesktopProcessesPanel({
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
       <div className="grid shrink-0 grid-cols-2 gap-2 md:grid-cols-4">
         <StatTile
-          label="Processes"
+          label={t("Processes")}
           icon={List}
           value={totals ? String(totals.processes) : "--"}
           sub={totals ? `${totals.running} running · ${totals.threads} threads` : "--"}
           color="text-primary"
         />
         <StatTile
-          label="CPU"
+          label={t("CPU")}
           icon={Cpu}
           value={totals ? formatCpuPercent(totals.cpuPercent) : "--"}
           sub={data ? `All processes · ${data.cpuCount} ${data.cpuCount === 1 ? "core" : "cores"}` : "--"}
           color="text-primary"
         />
         <StatTile
-          label="Memory"
+          label={t("Memory")}
           icon={MemoryStick}
           value={totals ? formatBytesCompact(totals.memoryBytes, 1) : "--"}
           sub={memoryShare !== null && data ? `${memoryShare.toFixed(1)}% of ${formatBytesCompact(data.memoryTotalBytes, 1)} (RSS)` : "--"}
           color="text-chart-2"
         />
         <StatTile
-          label="Top CPU"
+          label={t("Top CPU")}
           icon={Gauge}
           value={top ? top.name : "--"}
           sub={top ? `${formatCpuPercent(top.cpuPercent)} CPU · PID ${top.pid}` : "--"}
@@ -202,21 +205,19 @@ export function DesktopProcessesPanel({
 
       {data?.inContainer ? (
         <p className={cn(PANEL_INSET, "shrink-0 px-4 py-2.5 text-xs text-muted-foreground")}>
-          Homeio runs in Docker, so this lists the processes of its own container. Run it with{" "}
-          <code className="font-mono text-foreground/80">pid: host</code> to see every process on the host.
-        </p>
+          {t("Homeio runs in Docker, so this lists the processes of its own container. Run it with")}{" "}
+          <code className="font-mono text-foreground/80">{t("pid: host")}</code> {t("to see every process on the host.")}</p>
       ) : null}
 
       <div className={cn(PANEL_INSET, "flex min-h-0 flex-1 flex-col overflow-hidden")}>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-glass-border/50 px-4 py-2.5">
           <div className="flex items-center gap-2">
             <Cpu className="size-3.5 text-primary" />
-            <span className="text-xs font-semibold text-foreground">Processes</span>
+            <span className="text-xs font-semibold text-foreground">{t("Processes")}</span>
             {data?.available ? (
               <span className="flex items-center gap-1 text-[11px] text-status-green">
                 <span className="size-1.5 rounded-full bg-status-green" />
-                Live
-              </span>
+                {t("Live")}</span>
             ) : null}
           </div>
           <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground hover:text-foreground">
@@ -226,12 +227,11 @@ export function DesktopProcessesPanel({
               onChange={(e) => setShowKernelThreads(e.target.checked)}
               className="size-3.5 accent-[var(--primary)]"
             />
-            Show kernel threads
-          </label>
+            {t("Show kernel threads")}</label>
         </div>
 
         {isLoading ? (
-          <p className="px-4 py-8 text-center text-sm text-muted-foreground">Reading processes…</p>
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground">{t("Reading processes…")}</p>
         ) : error ? (
           <p className="flex items-center justify-center gap-2 px-4 py-8 text-sm text-status-amber">
             <AlertTriangle className="size-4" />
@@ -242,7 +242,7 @@ export function DesktopProcessesPanel({
         ) : (
           <div className="min-h-0 flex-1 overflow-auto">
             <table className="w-full min-w-[760px] table-fixed border-collapse text-xs">
-              <caption className="sr-only">Processes, sorted by {sortKey} {direction === "asc" ? "ascending" : "descending"}</caption>
+              <caption className="sr-only">{t("Processes, sorted by")}{" "}{sortKey} {direction === "asc" ? "ascending" : "descending"}</caption>
               <thead className="sticky top-0 z-10 bg-card/95 backdrop-blur">
                 <tr className="border-b border-glass-border/40 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/60">
                   {COLUMNS.map((column) => {
@@ -263,7 +263,7 @@ export function DesktopProcessesPanel({
                               active && "text-primary",
                             )}
                           >
-                            {column.label}
+                            {t(column.label)}
                             {active ? (direction === "asc" ? <ArrowUp className="size-3" aria-hidden="true" /> : <ArrowDown className="size-3" aria-hidden="true" />) : null}
                           </button>
                         ) : (
@@ -278,7 +278,7 @@ export function DesktopProcessesPanel({
                 {visibleRows.length === 0 ? (
                   <tr>
                     <td colSpan={COLUMNS.length} className="px-4 py-8 text-center text-sm text-muted-foreground">
-                      {query ? "No processes match your search" : "No processes"}
+                      {query ? t("No processes match your search") : t("No processes")}
                     </td>
                   </tr>
                 ) : (
@@ -293,13 +293,13 @@ export function DesktopProcessesPanel({
                               <p className="flex min-w-0 items-center gap-1.5">
                                 <span className="truncate text-[13px] font-medium text-foreground">{p.name}</span>
                                 {containerName ? (
-                                  <span className="shrink-0 truncate rounded bg-primary/12 px-1.5 py-px text-[10px] font-medium text-primary" title={`Container ${containerName}`}>
+                                  <span className="shrink-0 truncate rounded bg-primary/12 px-1.5 py-px text-[10px] font-medium text-primary" title={t("Container {name}", { name: containerName })}>
                                     {containerName}
                                   </span>
                                 ) : null}
                               </p>
                               <p className="truncate font-mono text-[11px] text-muted-foreground/60" title={p.command || undefined}>
-                                {p.command || (p.kernelThread ? "kernel thread" : "—")}
+                                {p.command || (p.kernelThread ? t("kernel thread") : "—")}
                               </p>
                             </div>
                           </div>
@@ -325,8 +325,7 @@ export function DesktopProcessesPanel({
             {rows.length > visibleRows.length ? (
               <div className="border-t border-glass-border/40 px-4 py-2.5 text-center">
                 <button type="button" onClick={() => setShowAll(true)} className="text-xs font-medium text-primary hover:underline">
-                  Show all {rows.length} processes
-                </button>
+                  {t("Show all")}{" "}{rows.length} {t("processes")}</button>
               </div>
             ) : null}
           </div>
@@ -340,9 +339,9 @@ export function DesktopProcessesPanel({
 
 type MobileSortKey = "cpu" | "memory" | "name";
 const MOBILE_SORTS: { key: MobileSortKey; label: string }[] = [
-  { key: "cpu", label: "CPU" },
-  { key: "memory", label: "Memory" },
-  { key: "name", label: "Name" },
+  { key: "cpu", label: msg("CPU") },
+  { key: "memory", label: msg("Memory") },
+  { key: "name", label: msg("Name") },
 ];
 
 function SegmentedControl<T extends string>({
@@ -356,6 +355,7 @@ function SegmentedControl<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  const t = useT();
   // A radio group: one tab stop, and the arrow keys move focus and selection together.
   function onKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
     const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
@@ -370,7 +370,7 @@ function SegmentedControl<T extends string>({
   }
 
   return (
-    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-[0.7rem] bg-foreground/[0.07] p-0.5">
+    <div role="radiogroup" aria-label={t(label)} className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-[0.7rem] bg-foreground/[0.07] p-0.5">
       {options.map((option, index) => (
         <button
           key={option.key}
@@ -387,7 +387,7 @@ function SegmentedControl<T extends string>({
               : "text-muted-foreground active:bg-foreground/5",
           )}
         >
-          {option.label}
+          {t(option.label)}
         </button>
       ))}
     </div>
@@ -411,6 +411,7 @@ function MobileProcessRow({
   expanded?: boolean;
   onToggle?: () => void;
 }) {
+  const t = useT();
   const detailsId = useId();
   const containerName = p.containerId ? containers.names.get(p.containerId) : undefined;
   const barPercent = sortKey === "memory" ? p.memoryPercent : p.cpuPercent;
@@ -452,8 +453,8 @@ function MobileProcessRow({
       {expanded ? (
         <dl id={detailsId} className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-[var(--mobile-divider)] bg-foreground/[0.025] px-3.5 py-3 text-xs">
           <div className="col-span-2">
-            <dt className="text-muted-foreground">Command</dt>
-            <dd className="mt-0.5 break-all font-mono text-[11px] text-foreground">{p.command || (p.kernelThread ? "Kernel thread" : "—")}</dd>
+            <dt className="text-muted-foreground">{t("Command")}</dt>
+            <dd className="mt-0.5 break-all font-mono text-[11px] text-foreground">{p.command || (p.kernelThread ? t("Kernel thread") : "—")}</dd>
           </div>
           {[
             ["CPU", formatCpuPercent(p.cpuPercent)],
@@ -465,7 +466,7 @@ function MobileProcessRow({
             ...(containerName ? [["Container", containerName]] : []),
           ].map(([label, value]) => (
             <div key={label} className="min-w-0">
-              <dt className="text-muted-foreground">{label}</dt>
+              <dt className="text-muted-foreground">{t(label)}</dt>
               <dd className="mt-0.5 truncate font-medium tabular-nums text-foreground">{value}</dd>
             </div>
           ))}
@@ -476,8 +477,9 @@ function MobileProcessRow({
 }
 
 function MobileState({ state }: { state: ProcessListState }) {
+  const t = useT();
   const { data, isLoading, error } = state;
-  if (isLoading) return <p className="px-4 py-5 text-sm text-muted-foreground">Reading processes…</p>;
+  if (isLoading) return <p className="px-4 py-5 text-sm text-muted-foreground">{t("Reading processes…")}</p>;
   if (error) return <p className="px-4 py-5 text-sm text-status-amber">{errorText(error)}</p>;
   if (data && !data.available) return <p className="px-4 py-5 text-sm text-muted-foreground">{data.unavailableReason}</p>;
   return null;
@@ -493,6 +495,7 @@ export function MobileTopProcesses({
   containers: ProcessContainerLookup;
   onOpenAll: () => void;
 }) {
+  const t = useT();
   const [sortKey, setSortKey] = useState<"cpu" | "memory">("cpu");
   const filter = useMemo(() => ({ query: "", showKernelThreads: false, containerNames: containers.names }), [containers.names]);
   const top = useSortedProcesses(state.data, filter, sortKey, "desc").slice(0, MOBILE_TOP_COUNT);
@@ -501,11 +504,11 @@ export function MobileTopProcesses({
   return (
     <section aria-labelledby="mobile-top-processes" className="mt-3">
       <div className="mb-2 flex items-center justify-between gap-3 px-1">
-        <h3 id="mobile-top-processes" className="text-sm font-semibold">Top processes</h3>
+        <h3 id="mobile-top-processes" className="text-sm font-semibold">{t("Top processes")}</h3>
         <div className="w-44">
           <SegmentedControl
-            label="Rank processes by"
-            options={[{ key: "cpu", label: "CPU" }, { key: "memory", label: "Memory" }]}
+            label={t("Rank processes by")}
+            options={[{ key: "cpu", label: msg("CPU") }, { key: "memory", label: msg("Memory") }]}
             value={sortKey}
             onChange={setSortKey}
           />
@@ -525,7 +528,7 @@ export function MobileTopProcesses({
           onClick={onOpenAll}
           className="flex min-h-12 w-full cursor-pointer items-center gap-3 border-t border-[var(--mobile-divider)] px-3.5 text-left text-[15px] text-[var(--mobile-accent-text)] active:bg-foreground/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         >
-          <span className="flex-1 font-medium">All processes</span>
+          <span className="flex-1 font-medium">{t("All processes")}</span>
           {state.data?.available ? (
             <span className="text-sm tabular-nums text-muted-foreground">{state.data.totals.processes}</span>
           ) : null}
@@ -544,6 +547,7 @@ export function MobileProcessesPage({
   state: ProcessListState;
   containers: ProcessContainerLookup;
 }) {
+  const t = useT();
   const { data } = state;
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<MobileSortKey>("cpu");
@@ -560,30 +564,30 @@ export function MobileProcessesPage({
   const memoryShare = data && totals && data.memoryTotalBytes > 0 ? (totals.memoryBytes / data.memoryTotalBytes) * 100 : null;
 
   return (
-    <section aria-label="Processes" className="@container/mobile-processes min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--mobile-canvas)] px-[var(--mobile-gutter)] pb-6 pt-3 text-foreground [scrollbar-width:none]">
+    <section aria-label={t("Processes")} className="@container/mobile-processes min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--mobile-canvas)] px-[var(--mobile-gutter)] pb-6 pt-3 text-foreground [scrollbar-width:none]">
       <dl className="mb-3 grid grid-cols-3 divide-x divide-[var(--mobile-divider)] rounded-2xl border border-[var(--mobile-divider)] bg-[var(--mobile-panel)] py-3 text-center">
         {[
-          { label: "Processes", value: totals ? String(totals.processes) : "--", detail: totals ? `${totals.running} running` : null },
-          { label: "CPU", value: totals ? formatCpuPercent(totals.cpuPercent) : "--", detail: data ? `${data.cpuCount} ${data.cpuCount === 1 ? "core" : "cores"}` : null },
-          { label: "Memory", value: totals ? formatBytesCompact(totals.memoryBytes, 1) : "--", detail: memoryShare !== null ? `${memoryShare.toFixed(0)}% in use` : null },
+          { label: msg("Processes"), value: totals ? String(totals.processes) : "--", detail: totals ? `${totals.running} running` : null },
+          { label: msg("CPU"), value: totals ? formatCpuPercent(totals.cpuPercent) : "--", detail: data ? `${data.cpuCount} ${data.cpuCount === 1 ? "core" : "cores"}` : null },
+          { label: msg("Memory"), value: totals ? formatBytesCompact(totals.memoryBytes, 1) : "--", detail: memoryShare !== null ? `${memoryShare.toFixed(0)}% in use` : null },
         ].map((stat) => (
           <div key={stat.label} className="min-w-0 px-2">
-            <dt className="text-xs text-muted-foreground">{stat.label}</dt>
+            <dt className="text-xs text-muted-foreground">{t(stat.label)}</dt>
             <dd className="mt-1 truncate font-mono text-lg font-semibold tabular-nums">{stat.value}</dd>
-            {stat.detail ? <dd className="truncate text-[11px] text-muted-foreground">{stat.detail}</dd> : null}
+            {stat.detail ? <dd className="truncate text-[11px] text-muted-foreground">{t(stat.detail)}</dd> : null}
           </div>
         ))}
       </dl>
 
       <div className="sticky top-0 z-10 -mx-[var(--mobile-gutter)] mb-3 flex flex-col gap-2 bg-[var(--mobile-canvas)]/92 px-[var(--mobile-gutter)] pb-2 pt-1 backdrop-blur-xl @xl/mobile-processes:flex-row @xl/mobile-processes:items-center">
         <label className="relative block flex-1">
-          <span className="sr-only">Search processes</span>
+          <span className="sr-only">{t("Search processes")}</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 opacity-60" aria-hidden="true" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search name, command, user or app"
+            placeholder={t("Search name, command, user or app")}
             enterKeyHint="search"
             autoCapitalize="none"
             autoCorrect="off"
@@ -591,22 +595,21 @@ export function MobileProcessesPage({
           />
         </label>
         <div className="@xl/mobile-processes:w-72">
-          <SegmentedControl label="Sort processes by" options={MOBILE_SORTS} value={sortKey} onChange={setSortKey} />
+          <SegmentedControl label={t("Sort processes by")} options={MOBILE_SORTS} value={sortKey} onChange={setSortKey} />
         </div>
       </div>
 
       {data?.inContainer ? (
         <p className="mb-3 px-1 text-xs text-muted-foreground">
-          Homeio runs in Docker, so this lists its own container&apos;s processes. Run it with{" "}
-          <code className="font-mono">pid: host</code> to see the whole server.
-        </p>
+          {t("Homeio runs in Docker, so this lists its own container's processes. Run it with")}{" "}
+          <code className="font-mono">{t("pid: host")}</code> {t("to see the whole server.")}</p>
       ) : null}
 
       <div className="mobile-list-group">
         <MobileState state={state} />
         {data?.available && !state.isLoading && !state.error ? (
           rows.length === 0 ? (
-            <p className="px-4 py-5 text-sm text-muted-foreground">{query ? "No processes match your search." : "No processes."}</p>
+            <p className="px-4 py-5 text-sm text-muted-foreground">{query ? t("No processes match your search.") : t("No processes.")}</p>
           ) : (
             <ul className="divide-y divide-[var(--mobile-divider)]">
               {rows.slice(0, limit).map((p) => (
@@ -627,12 +630,12 @@ export function MobileProcessesPage({
       <div className="mt-3 flex flex-col gap-2">
         {rows.length > limit ? (
           <button type="button" onClick={() => setLimit((n) => n + MOBILE_ROW_LIMIT)} className="mobile-list-group min-h-11 cursor-pointer px-4 text-[15px] font-medium text-[var(--mobile-accent-text)] active:bg-foreground/10">
-            Show {Math.min(MOBILE_ROW_LIMIT, rows.length - limit)} more of {rows.length - limit}
+            {t("Show")}{" "}{Math.min(MOBILE_ROW_LIMIT, rows.length - limit)} {t("more of")}{" "}{rows.length - limit}
           </button>
         ) : null}
         {kernelThreads > 0 ? (
           <label className="mobile-list-group flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 text-[15px]">
-            <span>Show kernel threads <span className="text-muted-foreground">({kernelThreads})</span></span>
+            <span>{t("Show kernel threads")}{" "}<span className="text-muted-foreground">({kernelThreads})</span></span>
             <input
               type="checkbox"
               role="switch"
@@ -643,8 +646,7 @@ export function MobileProcessesPage({
           </label>
         ) : null}
         <p className="px-1 text-[11px] text-muted-foreground">
-          CPU is each process&apos;s share of the whole server over the last few seconds. Memory is resident memory (RSS).
-        </p>
+          {t("CPU is each process's share of the whole server over the last few seconds. Memory is resident memory (RSS).")}</p>
       </div>
     </section>
   );

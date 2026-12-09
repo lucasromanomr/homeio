@@ -24,19 +24,21 @@ import {
   STORAGE_CRITICAL_PERCENT,
   STORAGE_WARNING_PERCENT,
 } from "@/modules/system/components/mobile-server-summary";
+import { getLanguage, msg, t as translateNow, useLanguage, useT } from "@/lib/i18n";
 
 /** The tools pinned to the handheld Dock, in the desktop Dock's order. */
 export const SPRINGBOARD_DOCK = [
-  { id: "files", label: "Files", icon: FolderRegular },
-  { id: "app-store", label: "Store", icon: ShoppingBagRegular },
-  { id: "monitor", label: "Monitor", icon: PulseRegular },
-  { id: "terminal", label: "Terminal", icon: WindowConsoleRegular },
-  { id: "settings", label: "Settings", icon: SettingsRegular },
+  { id: "files", label: msg("Files"), icon: FolderRegular },
+  { id: "app-store", label: msg("Store"), icon: ShoppingBagRegular },
+  { id: "monitor", label: msg("Monitor"), icon: PulseRegular },
+  { id: "terminal", label: msg("Terminal"), icon: WindowConsoleRegular },
+  { id: "settings", label: msg("Settings"), icon: SettingsRegular },
 ] as const satisfies readonly { id: string; label: string; icon: FluentIcon }[];
 
 export type SpringboardDockId = (typeof SPRINGBOARD_DOCK)[number]["id"];
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
+const formatToday = () =>
+  new Intl.DateTimeFormat(getLanguage(), { weekday: "short", month: "short", day: "numeric" }).format(new Date());
 
 type StatusRowProps = {
   onSearch: () => void;
@@ -48,11 +50,12 @@ type StatusRowProps = {
 
 /** Today's date, kept current past midnight and when the page comes back. */
 function useToday() {
-  const [today, setToday] = useState(() => dateFormat.format(new Date()));
+  const language = useLanguage();
+  const [today, setToday] = useState(formatToday);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const refresh = () => {
-      setToday(dateFormat.format(new Date()));
+      setToday(formatToday());
       clearTimeout(timer);
       const now = new Date();
       const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
@@ -67,26 +70,28 @@ function useToday() {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, []);
+    // Rerun on a language change so the date is written in the new one.
+  }, [language]);
   return today;
 }
 
 /** Date on the left; search, notifications and the account on the right. */
 export function SpringboardStatusRow({ onSearch, username, isDemoMode, onOpenNotifications, onOpenAccount }: StatusRowProps) {
+  const t = useT();
   const today = useToday();
   return (
     <header className="springboard-status">
       <p className="springboard-label min-w-0 truncate text-[0.875rem] font-semibold first-letter:uppercase">
-        {today}{isDemoMode ? " · Demo" : ""}
+        {today}{isDemoMode ? t(" · Demo") : ""}
       </p>
       <div className="flex shrink-0 items-center gap-2">
-        <button type="button" aria-label="Search" onClick={onSearch} className="springboard-round springboard-glass grid place-items-center">
+        <button type="button" aria-label={t("Search")} onClick={onSearch} className="springboard-round springboard-glass grid place-items-center">
           <SearchRegular className="size-5" aria-hidden="true" />
         </button>
         <NotificationBell onOpen={onOpenNotifications} />
         <button
           type="button"
-          aria-label={`Account: ${username}`}
+          aria-label={t("Account: {name}", { name: username })}
           onClick={onOpenAccount}
           className="springboard-round grid place-items-center bg-primary text-base font-extrabold text-primary-foreground"
         >
@@ -98,11 +103,12 @@ export function SpringboardStatusRow({ onSearch, username, isDemoMode, onOpenNot
 }
 
 function NotificationBell({ onOpen }: { onOpen: () => void }) {
+  const t = useT();
   const { unreadCount } = useNotifications();
   return (
     <button
       type="button"
-      aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+      aria-label={unreadCount > 0 ? t("Notifications, {count} unread", { count: unreadCount }) : t("Notifications")}
       onClick={onOpen}
       className="springboard-round springboard-glass relative grid place-items-center"
     >
@@ -130,13 +136,14 @@ function ringColor(id: string, percent: number | null) {
 
 function formatUptime(seconds: number) {
   const days = Math.floor(seconds / 86_400);
-  if (days >= 1) return `Up ${days} ${days === 1 ? "day" : "days"}`;
+  if (days >= 1) return days === 1 ? translateNow("Up 1 day") : translateNow("Up {n} days", { n: days });
   const hours = Math.floor(seconds / 3_600);
-  return hours >= 1 ? `Up ${hours} h` : `Up ${Math.max(1, Math.floor(seconds / 60))} min`;
+  return hours >= 1 ? translateNow("Up {n} h", { n: hours }) : translateNow("Up {n} min", { n: Math.max(1, Math.floor(seconds / 60)) });
 }
 
 /** Server name, uptime and CPU, memory and disk rings. Opens Monitor. */
 export function ServerWidget({ onOpen }: { onOpen: () => void }) {
+  const t = useT();
   const { data: snapshot } = useSystemMetrics();
   const metrics = readSummaryMetrics(snapshot);
   const temperature = snapshot?.temperature.mainCelsius;
@@ -148,15 +155,14 @@ export function ServerWidget({ onOpen }: { onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${snapshot?.hostname ?? "Server"} online. ${metrics.map((metric) => `${metric.label} ${formatPercent(metric.percent)}`).join(", ")}. Open Monitor`}
+      aria-label={t("{host} online. {metrics}. Open Monitor", { host: snapshot?.hostname ?? t("Server"), metrics: metrics.map((metric) => `${t(metric.label)} ${formatPercent(metric.percent)}`).join(", ") })}
       className="springboard-widget springboard-glass squircle"
     >
       <span className="springboard-widget-title">
         <ServerRegular className="size-3.5 shrink-0" aria-hidden="true" />
-        <span className="min-w-0 truncate">{snapshot?.hostname ?? "Server"}</span>
+        <span className="min-w-0 truncate">{snapshot?.hostname ?? t("Server")}</span>
         <span className="ml-auto flex shrink-0 items-center gap-1 normal-case tracking-normal">
-          <span className="size-[7px] rounded-full bg-status-green" aria-hidden="true" />Online
-        </span>
+          <span className="size-[7px] rounded-full bg-status-green" aria-hidden="true" />{t("Online")}</span>
       </span>
       {details && <span className="springboard-widget-detail">{details}</span>}
       <span className="mt-auto grid grid-cols-3 gap-1">
@@ -169,7 +175,7 @@ export function ServerWidget({ onOpen }: { onOpen: () => void }) {
             >
               <span>{formatPercent(metric.percent)}</span>
             </span>
-            <span className="text-[0.6875rem] font-semibold opacity-75">{metric.id === "memory" ? "Mem" : metric.label}</span>
+            <span className="text-[0.6875rem] font-semibold opacity-75">{metric.id === "memory" ? t("Mem") : t(metric.label)}</span>
           </span>
         ))}
       </span>
@@ -186,6 +192,7 @@ function formatSize(bytes: number) {
 
 /** Free space on the main disk and how many apps run. Opens Disks. */
 export function StorageWidget({ onOpen }: { onOpen: () => void }) {
+  const t = useT();
   const { data: snapshot } = useSystemMetrics();
   const { data: apps } = useInstalledApps();
   const storage = snapshot?.storage;
@@ -196,36 +203,35 @@ export function StorageWidget({ onOpen }: { onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      aria-label={storage ? `${formatSize(storage.availableBytes)} free of ${formatSize(storage.totalBytes)}. Open Disks` : "Storage. Open Disks"}
+      aria-label={storage ? t("{free} free of {total}. Open Disks", { free: formatSize(storage.availableBytes), total: formatSize(storage.totalBytes) }) : t("Storage. Open Disks")}
       className="springboard-widget springboard-glass squircle"
     >
       <span className="springboard-widget-title">
-        <StorageRegular className="size-3.5 shrink-0" aria-hidden="true" />Storage
-      </span>
+        <StorageRegular className="size-3.5 shrink-0" aria-hidden="true" />{t("Storage")}</span>
       <span className="mt-auto">
         <span className="block text-[1.75rem] leading-none font-bold tracking-[-0.02em] tabular-nums">{storage ? formatSize(storage.availableBytes) : "–"}</span>
-        <span className="springboard-widget-detail mt-1 block">{storage ? `free of ${formatSize(storage.totalBytes)}` : "Reading disks…"}</span>
+        <span className="springboard-widget-detail mt-1 block">{storage ? t("free of {total}", { total: formatSize(storage.totalBytes) }) : t("Reading disks…")}</span>
       </span>
       <span className="mt-auto block">
         <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-[var(--springboard-ring-track)]">
           <span className="springboard-meter block h-full rounded-full" style={{ width: `${Math.max(used ?? 0, 2)}%`, background: tone }} />
         </span>
         {running !== null && apps && apps.length > 0 && (
-          <span className="mt-2 block text-[0.75rem] font-semibold">{running} of {apps.length} apps running</span>
+          <span className="mt-2 block text-[0.75rem] font-semibold">{running} {t("of")}{" "}{apps.length} {t("apps running")}</span>
         )}
       </span>
     </button>
   );
 }
 
-const relativeTime = new Intl.RelativeTimeFormat(undefined, { numeric: "auto", style: "short" });
+const relativeTimeFormat = () => new Intl.RelativeTimeFormat(getLanguage(), { numeric: "auto", style: "short" });
 
 function ago(iso: string) {
   const minutes = Math.round((Date.parse(iso) - Date.now()) / 60_000);
   if (!Number.isFinite(minutes)) return "";
-  if (Math.abs(minutes) < 60) return relativeTime.format(minutes, "minute");
+  if (Math.abs(minutes) < 60) return relativeTimeFormat().format(minutes, "minute");
   const hours = Math.round(minutes / 60);
-  return Math.abs(hours) < 24 ? relativeTime.format(hours, "hour") : relativeTime.format(Math.round(hours / 24), "day");
+  return Math.abs(hours) < 24 ? relativeTimeFormat().format(hours, "hour") : relativeTimeFormat().format(Math.round(hours / 24), "day");
 }
 
 /**
@@ -233,18 +239,18 @@ function ago(iso: string) {
  * the live stream open, so this only reads the shared cache.
  */
 export function NotificationsWidget({ onOpen }: { onOpen: () => void }) {
+  const t = useT();
   const notifications = useNotificationList();
   const latest = notifications.slice(0, 2);
   return (
-    <button type="button" onClick={onOpen} aria-label="Notifications. Open all" className="springboard-widget springboard-glass squircle gap-2">
+    <button type="button" onClick={onOpen} aria-label={t("Notifications. Open all")} className="springboard-widget springboard-glass squircle gap-2">
       <span className="springboard-widget-title">
-        <AlertRegular className="size-3.5 shrink-0" aria-hidden="true" />Notifications
-      </span>
+        <AlertRegular className="size-3.5 shrink-0" aria-hidden="true" />{t("Notifications")}</span>
       {latest.length === 0 ? (
-        <span className="springboard-widget-detail">You are all caught up.</span>
+        <span className="springboard-widget-detail">{t("You are all caught up.")}</span>
       ) : latest.map((item, index) => (
         <span key={item.id} className={`block min-w-0 ${index > 0 ? "border-t border-[var(--springboard-ring-track)] pt-2" : ""}`}>
-          <span className="block truncate text-[0.8125rem] font-semibold">{item.title}</span>
+          <span className="block truncate text-[0.8125rem] font-semibold">{t(item.title)}</span>
           <span className="springboard-widget-detail block">{ago(item.createdAt)}</span>
         </span>
       ))}
@@ -260,12 +266,13 @@ type DockProps = {
 
 /** The glass Dock: the same tools as the desktop Dock, with a mark under the open ones. */
 export function SpringboardDock({ openIds, onSelect, vertical = false }: DockProps) {
+  const t = useT();
   return (
-    <nav aria-label="Dock" data-vertical={vertical ? "" : undefined} className="springboard-dock springboard-glass squircle">
+    <nav aria-label={t("Dock")} data-vertical={vertical ? "" : undefined} className="springboard-dock springboard-glass squircle">
       {SPRINGBOARD_DOCK.map(({ id, label, icon: Icon }) => {
         const open = openIds.includes(id);
         return (
-          <button key={id} type="button" aria-label={open ? `${label}, open` : label} onClick={() => onSelect(id)} className="springboard-dock-item">
+          <button key={id} type="button" aria-label={open ? t("{name}, open", { name: t(label) }) : t(label)} onClick={() => onSelect(id)} className="springboard-dock-item">
             <span className="springboard-tile squircle-tile">
               <OsIcon src={APP_ICONS[id]} alt="" className="size-[80%] object-contain" fallback={<Icon className="size-[60%] text-zinc-700" />} />
             </span>
@@ -282,6 +289,7 @@ export function SpringboardDock({ openIds, onSelect, vertical = false }: DockPro
  * back to Home, as with the iPhone home indicator.
  */
 export function HomeIndicator({ onHome }: { onHome: () => void }) {
+  const t = useT();
   const start = useRef<number | null>(null);
   function down(event: PointerEvent<HTMLButtonElement>) {
     start.current = event.clientY;
@@ -294,7 +302,7 @@ export function HomeIndicator({ onHome }: { onHome: () => void }) {
   return (
     <button
       type="button"
-      aria-label="Home"
+      aria-label={t("Home")}
       onPointerDown={down}
       onPointerUp={up}
       onPointerCancel={() => { start.current = null; }}

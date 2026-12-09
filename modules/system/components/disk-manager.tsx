@@ -93,6 +93,7 @@ function DiskCard({ disk, selected, onClick }: { disk: DiskDevice; selected: boo
 }
 
 function PartitionBar({ partitions, totalBytes }: { partitions: DiskPartition[]; totalBytes: number | null }) {
+  const t = useT();
   if (!totalBytes || totalBytes === 0) return null;
 
   const sized = partitions.filter((p) => p.sizeBytes !== null && p.sizeBytes > 0);
@@ -107,7 +108,7 @@ function PartitionBar({ partitions, totalBytes }: { partitions: DiskPartition[];
         return (
           <div
             key={p.name}
-            title={`${p.device} — ${p.fstype ?? "unformatted"} — ${formatBytes(p.sizeBytes)}`}
+            title={`${p.device} — ${p.fstype ?? t("unformatted")} — ${formatBytes(p.sizeBytes)}`}
             className={cn("h-full transition-all", fsColor(p.fstype))}
             style={{ width: `${pct}%` }}
           />
@@ -116,7 +117,7 @@ function PartitionBar({ partitions, totalBytes }: { partitions: DiskPartition[];
       {freePct > 0.5 && (
         <div
           className="h-full flex-1 bg-background/50"
-          title={`Unallocated — ${formatBytes(freeBytes)}`}
+          title={t("Unallocated — {size}", { size: formatBytes(freeBytes) })}
         />
       )}
     </div>
@@ -374,7 +375,7 @@ function PartitionRow({
       <div className="flex items-center gap-1 handheld:col-span-2">
         <button
           onClick={onFormat}
-          aria-label={`Format ${partition.device}`}
+          aria-label={t("Format {device}", { device: partition.device })}
           title={t("Format")}
           className="rounded-md p-1 handheld:min-h-11 handheld:min-w-11 text-muted-foreground/50 transition-colors hover:bg-background/60 hover:text-status-amber"
         >
@@ -383,7 +384,7 @@ function PartitionRow({
         {isMounted ? (
           <button
             onClick={onUnmount}
-            aria-label={`Unmount ${partition.device}`}
+            aria-label={t("Unmount {device}", { device: partition.device })}
             title={t("Unmount")}
             className="rounded-md p-1 handheld:min-h-11 handheld:min-w-11 text-muted-foreground/50 transition-colors hover:bg-background/60 hover:text-foreground"
           >
@@ -392,7 +393,7 @@ function PartitionRow({
         ) : (
           <button
             onClick={onMount}
-            aria-label={`Mount ${partition.device}`}
+            aria-label={t("Mount {device}", { device: partition.device })}
             title={t("Mount")}
             className="rounded-md p-1 handheld:min-h-11 handheld:min-w-11 text-muted-foreground/50 transition-colors hover:bg-background/60 hover:text-primary"
           >
@@ -401,7 +402,7 @@ function PartitionRow({
         )}
         <button
           onClick={onDelete}
-          aria-label={`Delete ${partition.device}`}
+          aria-label={t("Delete {device}", { device: partition.device })}
           title={t("Delete partition")}
           className="rounded-md p-1 handheld:min-h-11 handheld:min-w-11 text-muted-foreground/50 transition-colors hover:bg-background/60 hover:text-status-red"
         >

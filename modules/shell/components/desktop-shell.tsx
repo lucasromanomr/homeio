@@ -618,7 +618,7 @@ function DesktopShellInner() {
       return;
     }
     if (id === "terminal" && currentUser?.isDemoMode) {
-      toast.info("Terminal is disabled in demo mode.");
+      toast.info(t("Terminal is disabled in demo mode."));
       return;
     }
     if (id === "settings" && !openWindows.includes(id)) setSettingsSectionRequest(null);
@@ -1068,7 +1068,7 @@ function DesktopShellInner() {
             mobileRoot={isMobileRoot("app-store")}
             mobileResetRequest={mobileResetRequests["app-store"]}
             inactive={isMobile && focusedWindow !== "app-store"}
-            title={isMobile ? "Store" : "App Store"}
+            title={isMobile ? t("Store") : t("App Store")}
             icon={<ShoppingBag className="size-4 text-sky-400" />}
             onClose={() => closeWindow("app-store")}
             onMinimize={() => minimizeWindow("app-store")}
@@ -1193,7 +1193,7 @@ function DesktopShellInner() {
             mobileRoot={isMobileRoot("disk-manager")}
             mobileResetRequest={mobileResetRequests["disk-manager"]}
             inactive={isMobile && focusedWindow !== "disk-manager"}
-            title={isMobile ? "Disks" : "Disk Manager"}
+            title={isMobile ? t("Disks") : t("Disk Manager")}
             icon={<HardDrive className="size-4 text-amber-400" />}
             onClose={() => closeWindow("disk-manager")}
             onMinimize={() => minimizeWindow("disk-manager")}

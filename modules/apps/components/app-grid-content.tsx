@@ -148,7 +148,7 @@ export function AppGridContent({
                 } ${animationsEnabled ? "transition-all duration-200" : ""} ${
                   animationsEnabled ? "group-active:scale-95" : ""
                 }`}
-                aria-label={`Open ${app.name}`}
+                aria-label={t("Open {name}", { name: app.name })}
                 data-app-status={app.status}
                 title={t(visualState.title)}
               >
@@ -237,7 +237,7 @@ export function AppGridContent({
               </button>
               <button
                 type="button"
-                aria-label={`Actions for ${app.name}`}
+                aria-label={t("Actions for {name}", { name: app.name })}
                 aria-expanded={activeAppId === app.id}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -261,8 +261,8 @@ export function AppGridContent({
                 className={`group flex flex-col items-center gap-2 rounded-xl p-2 cursor-pointer hover:bg-foreground/5 ${
                   animationsEnabled ? "transition-all duration-200" : ""
                 }`}
-                aria-label="Add Shortcut"
-                title="Add a shortcut to a URL or a port"
+                aria-label={t("Add Shortcut")}
+                title={t("Add a shortcut to a URL or a port")}
               >
                 <div
                   className={`${iconContainerClass} flex items-center justify-center border border-dashed border-foreground/25 bg-foreground/5 text-foreground/60 ${
@@ -272,8 +272,7 @@ export function AppGridContent({
                   <Plus className={iconGlyphClass} aria-hidden="true" />
                 </div>
                 <span className="max-w-[4.5rem] truncate text-center text-2xs font-medium leading-tight tracking-tight text-foreground/60 group-hover:text-foreground">
-                  Add Shortcut
-                </span>
+                  {t("Add Shortcut")}</span>
               </button>
             </div>
           ) : null}

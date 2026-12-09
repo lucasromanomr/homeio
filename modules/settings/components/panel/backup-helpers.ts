@@ -1,18 +1,19 @@
+import { msg } from "@/lib/i18n/core";
 import type {
   SystemBackupFolder,
   SystemBackupScope,
 } from "@/lib/shared/contracts/system";
 
 export const BACKUP_SCOPE_LABELS: Record<SystemBackupScope, string> = {
-  full: "Full system",
-  apps: "Apps & settings",
-  settings: "Settings only",
+  full: msg("Full system"),
+  apps: msg("Apps & settings"),
+  settings: msg("Settings only"),
 };
 
 export const BACKUP_SCOPE_DESCRIPTIONS: Record<SystemBackupScope, string> = {
-  full: "Database, apps and every folder in the data root. Skip large folders below.",
-  apps: "Database, app configuration and app data (AppData). Your own files are left out.",
-  settings: "Database and app configuration only. Small and quick; files and app data are left out.",
+  full: msg("Database, apps and every folder in the data root. Skip large folders below."),
+  apps: msg("Database, app configuration and app data (AppData). Your own files are left out."),
+  settings: msg("Database and app configuration only. Small and quick; files and app data are left out."),
 };
 
 /**

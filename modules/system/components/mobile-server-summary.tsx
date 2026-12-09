@@ -3,6 +3,7 @@
 import { ChevronRightRegular, WarningRegular } from "@fluentui/react-icons";
 import type { SystemMetricsSnapshot } from "@/lib/shared/contracts/system";
 import { useSystemMetrics } from "@/modules/system/hooks/useSystemMetrics";
+import { msg, useT } from "@/lib/i18n";
 
 /** Disk use at which Home warns that storage is running out. */
 export const STORAGE_WARNING_PERCENT = 85;
@@ -18,9 +19,9 @@ function clampPercent(value: number | null | undefined): number | null {
 
 export function readSummaryMetrics(snapshot: SystemMetricsSnapshot | undefined): Metric[] {
   return [
-    { id: "cpu", label: "CPU", percent: clampPercent(snapshot?.cpu.normalizedPercent) },
-    { id: "memory", label: "Memory", percent: clampPercent(snapshot?.memory.usedPercent) },
-    { id: "disk", label: "Disk", percent: clampPercent(snapshot?.storage?.usedPercent) },
+    { id: "cpu", label: msg("CPU"), percent: clampPercent(snapshot?.cpu.normalizedPercent) },
+    { id: "memory", label: msg("Memory"), percent: clampPercent(snapshot?.memory.usedPercent) },
+    { id: "disk", label: msg("Disk"), percent: clampPercent(snapshot?.storage?.usedPercent) },
   ];
 }
 
@@ -70,6 +71,7 @@ type Props = {
  * use, and a storage warning when the main disk is running out of space.
  */
 export function MobileServerSummary({ onOpenMonitor, onOpenStorage }: Props) {
+  const t = useT();
   const { data: snapshot } = useSystemMetrics();
   const metrics = readSummaryMetrics(snapshot);
   const alert = readStorageAlert(snapshot);
@@ -79,12 +81,12 @@ export function MobileServerSummary({ onOpenMonitor, onOpenStorage }: Props) {
       <button
         type="button"
         onClick={onOpenMonitor}
-        aria-label={`Server health: ${metrics.map((metric) => `${metric.label} ${formatPercent(metric.percent)}`).join(", ")}. Open Monitor`}
+        aria-label={t("Server health: {metrics}. Open Monitor", { metrics: metrics.map((metric) => `${t(metric.label)} ${formatPercent(metric.percent)}`).join(", ") })}
         className="mobile-summary-health grid w-full cursor-pointer touch-manipulation grid-cols-3 gap-3 rounded-[1.375rem] border border-[var(--mobile-divider)] bg-[var(--mobile-panel)] p-4 text-left active:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-primary"
       >
         {metrics.map((metric) => (
           <span key={metric.id} className="flex min-w-0 flex-col gap-1.5">
-            <span className="text-xs font-semibold text-muted-foreground">{metric.label}</span>
+            <span className="text-xs font-semibold text-muted-foreground">{t(metric.label)}</span>
             <span className="text-[1.375rem] leading-none font-bold tracking-[-0.02em] tabular-nums">{formatPercent(metric.percent)}</span>
             <span aria-hidden="true" className="mobile-summary-bar h-[5px] overflow-hidden rounded-full bg-foreground/10">
               <span className={`block h-full rounded-full ${barTone(metric)}`} style={{ width: `${Math.max(metric.percent ?? 0, 2)}%` }} />
@@ -102,8 +104,8 @@ export function MobileServerSummary({ onOpenMonitor, onOpenStorage }: Props) {
             <WarningRegular className="size-[1.1rem]" />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-[0.9375rem] font-semibold">{alert.title}</span>
-            <span className="text-[0.8125rem] text-muted-foreground [overflow-wrap:anywhere]">{alert.detail}</span>
+            <span className="text-[0.9375rem] font-semibold">{t(alert.title)}</span>
+            <span className="text-[0.8125rem] text-muted-foreground [overflow-wrap:anywhere]">{t(alert.detail)}</span>
           </span>
           <ChevronRightRegular aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         </button>

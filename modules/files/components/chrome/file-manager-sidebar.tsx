@@ -98,7 +98,7 @@ export function FileManagerSidebar({
             <div key={section.title} className="mb-3">
               <div className="mb-1.5 flex items-center justify-between px-3">
                 <span className="text-[11px] font-semibold text-muted-foreground/75">
-                  {section.title}
+                  {t(section.title)}
                 </span>
                 {section.title === "Locations" && !isDemoMode && (
                   <div ref={addMenuRef} className="relative">
@@ -175,8 +175,7 @@ export function FileManagerSidebar({
                 {section.title === "Locations" && removableItems.length > 0 && (
                   <>
                     <div className="mb-1 mt-2.5 px-3 text-[11px] font-semibold text-muted-foreground/70">
-                      Removable
-                    </div>
+                      {t("Removable")}</div>
                     {removableItems.map((item) => {
                       const isActive = item.isMounted && isPathActive(item.path, currentPath);
                       return (

@@ -25,10 +25,11 @@ import { haptic } from "@/lib/client/native";
 import { FILES_MENU_SHELL } from "@/modules/files/components/file-manager-surface";
 import { Divider, MenuItem } from "@/modules/files/components/menus/file-manager-overlays";
 import { useEffect, useRef, useState } from "react";
+import { msg, useT } from "@/lib/i18n";
 
 type SortBy = "name" | "modified" | "size";
 
-const SORT_LABELS: Record<SortBy, string> = { name: "Name", modified: "Date Modified", size: "Size" };
+const SORT_LABELS: Record<SortBy, string> = { name: msg("Name"), modified: msg("Date Modified"), size: msg("Size") };
 
 /**
  * The handheld bar of Files, laid out like the iOS Files app: the locations
@@ -97,6 +98,7 @@ export function FileManagerMobileBar({
   onToggleSortDir: () => void;
   onUpload: (files: File[]) => void;
 }) {
+  const t = useT();
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuMaxHeight, setMenuMaxHeight] = useState<number | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -121,7 +123,7 @@ export function FileManagerMobileBar({
       <button
         type="button"
         onClick={onToggleLocations}
-        aria-label={locationsOpen ? "Close locations" : "Locations"}
+        aria-label={locationsOpen ? t("Close locations") : t("Locations")}
         aria-expanded={locationsOpen}
         aria-controls="file-locations"
         className={cn("files-locations-toggle files-bar-button", locationsOpen && "bg-primary/15")}
@@ -134,15 +136,15 @@ export function FileManagerMobileBar({
         <Search20Regular aria-hidden="true" className={cn("pointer-events-none absolute left-2.5 size-5 text-muted-foreground", globalSearchIsFetching && "animate-pulse text-primary")} />
         <input
           type="search"
-          aria-label="Search files"
+          aria-label={t("Search files")}
           enterKeyHint="search"
           value={searchQuery}
           onChange={(event) => onSearchQueryChange(event.target.value)}
-          placeholder={globalSearch ? "Search everywhere" : "Search"}
+          placeholder={globalSearch ? t("Search everywhere") : t("Search")}
           className="h-9 w-full min-w-0 rounded-[10px] bg-foreground/[0.07] pl-9 pr-16 text-[17px] text-foreground outline-none placeholder:text-muted-foreground focus:bg-foreground/[0.09] [&::-webkit-search-cancel-button]:hidden"
         />
         {searchQuery && (
-          <button type="button" aria-label="Clear search" onClick={() => onSearchQueryChange("")} className="absolute right-9 inline-flex size-7 items-center justify-center text-muted-foreground/70">
+          <button type="button" aria-label={t("Clear search")} onClick={() => onSearchQueryChange("")} className="absolute right-9 inline-flex size-7 items-center justify-center text-muted-foreground/70">
             <DismissCircle16Filled aria-hidden="true" />
           </button>
         )}
@@ -150,7 +152,7 @@ export function FileManagerMobileBar({
           type="button"
           onClick={onToggleGlobalSearch}
           aria-pressed={globalSearch}
-          aria-label={globalSearch ? "Search this folder" : "Search everywhere"}
+          aria-label={globalSearch ? t("Search this folder") : t("Search everywhere")}
           className={cn("absolute right-1 inline-flex size-7 items-center justify-center rounded-md", globalSearch ? "text-[var(--mobile-accent-text)]" : "text-muted-foreground")}
         >
           <Globe24Regular aria-hidden="true" className="size-[18px]" />
@@ -162,7 +164,7 @@ export function FileManagerMobileBar({
       )}
 
       {!localControls ? null : selecting ? (
-        <button type="button" onClick={onToggleSelecting} className="files-bar-text">Done</button>
+        <button type="button" onClick={onToggleSelecting} className="files-bar-text">{t("Done")}</button>
       ) : (
         <div
           ref={menuRef}
@@ -180,7 +182,7 @@ export function FileManagerMobileBar({
         >
           <button
             type="button"
-            aria-label="More"
+            aria-label={t("More")}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={(event) => {
@@ -205,17 +207,17 @@ export function FileManagerMobileBar({
             >
               {canCreate && (
                 <>
-                  <MenuItem icon={<FolderAdd24Regular className="size-3.5" />} label="New Folder" onClick={run(onNewFolder)} />
-                  <MenuItem icon={<DocumentAdd24Regular className="size-3.5" />} label="New File" onClick={run(onNewFile)} />
-                  <MenuItem icon={<ArrowUpload24Regular className="size-3.5" />} label={uploadPending ? "Uploading…" : "Upload Files"} disabled={uploadPending} onClick={() => { uploadRef.current?.click(); setMenuOpen(false); }} />
-                  <MenuItem icon={<ClipboardPaste24Regular className="size-3.5" />} label="Paste" disabled={pasteDisabled} onClick={run(onPaste)} />
+                  <MenuItem icon={<FolderAdd24Regular className="size-3.5" />} label={t("New Folder")} onClick={run(onNewFolder)} />
+                  <MenuItem icon={<DocumentAdd24Regular className="size-3.5" />} label={t("New File")} onClick={run(onNewFile)} />
+                  <MenuItem icon={<ArrowUpload24Regular className="size-3.5" />} label={uploadPending ? t("Uploading…") : t("Upload Files")} disabled={uploadPending} onClick={() => { uploadRef.current?.click(); setMenuOpen(false); }} />
+                  <MenuItem icon={<ClipboardPaste24Regular className="size-3.5" />} label={t("Paste")} disabled={pasteDisabled} onClick={run(onPaste)} />
                   <Divider />
                 </>
               )}
-              {canSelect && <MenuItem icon={<CheckmarkCircle24Regular className="size-3.5" />} label="Select" onClick={run(onToggleSelecting)} />}
+              {canSelect && <MenuItem icon={<CheckmarkCircle24Regular className="size-3.5" />} label={t("Select")} onClick={run(onToggleSelecting)} />}
               <MenuItem
                 icon={viewMode === "grid" ? <TextBulletListLtr24Regular className="size-3.5" /> : <Grid24Regular className="size-3.5" />}
-                label={viewMode === "grid" ? "View as List" : "View as Icons"}
+                label={viewMode === "grid" ? t("View as List") : t("View as Icons")}
                 onClick={run(() => onSetViewMode(viewMode === "grid" ? "list" : "grid"))}
               />
               <Divider />
@@ -223,23 +225,23 @@ export function FileManagerMobileBar({
                 <MenuItem
                   key={by}
                   icon={sortBy === by ? <Checkmark24Regular className="size-3.5" /> : <span className="size-3.5" />}
-                  label={SORT_LABELS[by]}
+                  label={t(SORT_LABELS[by])}
                   onClick={() => onSetSortBy(by)}
                 />
               ))}
               <MenuItem
                 icon={sortDir === "asc" ? <ArrowSortUp24Regular className="size-3.5" /> : <ArrowSortDown24Regular className="size-3.5" />}
-                label={sortDir === "asc" ? "Ascending" : "Descending"}
+                label={sortDir === "asc" ? t("Ascending") : t("Descending")}
                 onClick={onToggleSortDir}
               />
               <Divider />
               <MenuItem
                 icon={includeHidden ? <EyeOff24Regular className="size-3.5" /> : <Eye24Regular className="size-3.5" />}
-                label={includeHidden ? "Hide Hidden Files" : "Show Hidden Files"}
+                label={includeHidden ? t("Hide Hidden Files") : t("Show Hidden Files")}
                 onClick={run(onToggleIncludeHidden)}
               />
               {isTrashView && (
-                <MenuItem icon={<Delete24Regular className="size-3.5" />} label="Empty Trash" danger disabled={!canEmptyTrash} onClick={run(onEmptyTrash)} />
+                <MenuItem icon={<Delete24Regular className="size-3.5" />} label={t("Empty Trash")} danger disabled={!canEmptyTrash} onClick={run(onEmptyTrash)} />
               )}
             </div>
           )}

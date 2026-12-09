@@ -277,8 +277,8 @@ export function Window({
       {mobile ? (
         largeTitle ? (
         <header className="mobile-window-header mobile-window-header-large flex shrink-0 items-end" data-scrolled={scrolled || undefined}>
-          <h1 className="mobile-large-title min-w-0 flex-1 truncate">{title}</h1>
-          <MobileCloseButton title={title} onClose={onClose} />
+          <h1 className="mobile-large-title min-w-0 flex-1 truncate">{t(title)}</h1>
+          <MobileCloseButton title={t(title)} onClose={onClose} />
         </header>
         ) : (
         <header
@@ -304,7 +304,7 @@ export function Window({
             <ChevronLeftRegular className="size-5" aria-hidden="true" />
           </button>
           <h1 className="min-w-0 flex-1 truncate text-base font-semibold tracking-[-0.025em]">{mobilePage?.title ?? title}</h1>
-          <MobileCloseButton title={title} onClose={onClose} />
+          <MobileCloseButton title={t(title)} onClose={onClose} />
         </header>
         )
       ) : (
@@ -398,9 +398,10 @@ export function Window({
  * iOS sheet: a grey disc with an X, in a 44px target at the top right.
  */
 function MobileCloseButton({ title, onClose }: { title: string; onClose?: () => void }) {
+  const t = useT();
   if (!onClose) return null;
   return (
-    <button type="button" onClick={() => { haptic("light"); onClose(); }} aria-label={`Close ${title}`} className="mobile-close">
+    <button type="button" onClick={() => { haptic("light"); onClose(); }} aria-label={t("Close {name}", { name: title })} className="mobile-close">
       <span aria-hidden="true"><Dismiss16Filled className="size-3.5" /></span>
     </button>
   );

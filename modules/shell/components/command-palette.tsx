@@ -124,8 +124,8 @@ export function CommandPalette({
     <CommandDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Search Homeio"
-      description="Find settings, apps, and tools."
+      title={t("Search Homeio")}
+      description={t("Find settings, apps, and tools.")}
       className="overflow-hidden border border-white/[0.09] bg-black/60 p-0 shadow-[var(--system-shadow-floating)] [backdrop-filter:blur(40px)_saturate(160%)] [border-radius:var(--system-radius-floating)] max-w-[min(92vw,44rem)] handheld:top-[calc(var(--mobile-safe-top)+0.5rem)] handheld:max-h-[min(75dvh,38rem,calc(100dvh-var(--mobile-safe-top)-var(--mobile-safe-bottom)-1rem))] handheld:max-w-[min(36rem,calc(100%-var(--mobile-overlay-gutter)*2))] handheld:translate-y-0 handheld:border-[var(--mobile-divider)] handheld:bg-[var(--mobile-panel)] handheld:[backdrop-filter:none] handheld:[&_[data-slot=command]]:bg-[var(--mobile-panel)] handheld:[&_[cmdk-item]]:min-h-11 handheld:[&_[cmdk-item]]:aria-selected:bg-primary/14 handheld:[&_[cmdk-item]]:aria-selected:text-foreground"
       showCloseButton={false}
     >

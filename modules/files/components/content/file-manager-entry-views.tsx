@@ -277,10 +277,10 @@ export function FileList({
   return (
     <div className="files-list flex flex-col">
       <div className="files-list-header hidden items-center gap-3 border-b md:flex border-glass-border/60 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/50">
-        <span className="min-w-0 flex-1">Name</span>
-        {isTrashView && <span className="hidden w-48 text-right lg:block">Original Location</span>}
-        {showLocation && <span className="hidden w-48 text-right lg:block">Location</span>}
-        <span className="hidden w-20 text-right sm:block">Size</span>
+        <span className="min-w-0 flex-1">{t("Name")}</span>
+        {isTrashView && <span className="hidden w-48 text-right lg:block">{t("Original Location")}</span>}
+        {showLocation && <span className="hidden w-48 text-right lg:block">{t("Location")}</span>}
+        <span className="hidden w-20 text-right sm:block">{t("Size")}</span>
         <span className="hidden w-32 text-right md:block">
           {isTrashView ? t("Deleted") : t("Modified")}
         </span>
@@ -354,7 +354,7 @@ export function FileList({
               : entry.modified}
           </span>
         </button>
-        {selecting ? <span className="hidden px-3 handheld:flex"><SelectionMark selected={selectedFiles.has(entry.path)} className="size-6" /></span> : <button type="button" onClick={(event) => onEntryContextMenu(event, entry)} aria-label={`Actions for ${entry.name}`} className="hidden min-h-11 min-w-11 rounded-full text-muted-foreground transition-colors active:bg-foreground/10 handheld:inline-flex handheld:items-center handheld:justify-center"><MoreHorizontal24Filled aria-hidden="true" className="size-5" /></button>}
+        {selecting ? <span className="hidden px-3 handheld:flex"><SelectionMark selected={selectedFiles.has(entry.path)} className="size-6" /></span> : <button type="button" onClick={(event) => onEntryContextMenu(event, entry)} aria-label={t("Actions for {name}", { name: entry.name })} className="hidden min-h-11 min-w-11 rounded-full text-muted-foreground transition-colors active:bg-foreground/10 handheld:inline-flex handheld:items-center handheld:justify-center"><MoreHorizontal24Filled aria-hidden="true" className="size-5" /></button>}
         </div>
         );
       })}

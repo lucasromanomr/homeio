@@ -8,10 +8,12 @@ import {
   WindowConsoleRegular,
 } from "@fluentui/react-icons";
 import { useSystemMetrics } from "@/modules/system/hooks/useSystemMetrics";
+import { useT } from "@/lib/i18n";
 
 type AccountProps = { username: string };
 
 export function MobileSettingsAccount({ username }: AccountProps) {
+  const t = useT();
   const { data: snapshot } = useSystemMetrics();
   const hostname = snapshot?.hostname ?? null;
   return (
@@ -21,7 +23,7 @@ export function MobileSettingsAccount({ username }: AccountProps) {
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-base font-semibold">{username}</span>
-        <span className="truncate text-[0.8125rem] text-muted-foreground">{hostname ? `${hostname} · Homeio` : "Homeio"}</span>
+        <span className="truncate text-[0.8125rem] text-muted-foreground">{hostname ? `${hostname} · Homeio` : t("Homeio")}</span>
       </span>
     </div>
   );
@@ -40,20 +42,21 @@ const rowClass = "flex min-h-12 w-full cursor-pointer touch-manipulation items-c
 
 /** Terminal and Disks, then Lock and Sign out, below the Settings sections. */
 export function MobileSettingsTools({ showTools, isLogoutPending, onOpenTerminal, onOpenDisks, onLock, onLogout }: ToolsProps) {
+  const t = useT();
   return (
     <div className="grid gap-4">
       {showTools && (
         <section>
-          <h3 className="mb-2 px-1 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Tools</h3>
+          <h3 className="mb-2 px-1 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{t("Tools")}</h3>
           <div className="mobile-list-group divide-y divide-[var(--mobile-divider)]">
             <button type="button" onClick={onOpenTerminal} className={rowClass}>
               <WindowConsoleRegular className="size-4 shrink-0 text-primary" aria-hidden="true" />
-              <span className="min-w-0 flex-1">Terminal</span>
+              <span className="min-w-0 flex-1">{t("Terminal")}</span>
               <ChevronRightRegular className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </button>
             <button type="button" onClick={onOpenDisks} className={rowClass}>
               <HardDriveRegular className="size-4 shrink-0 text-primary" aria-hidden="true" />
-              <span className="min-w-0 flex-1">Disks</span>
+              <span className="min-w-0 flex-1">{t("Disks")}</span>
               <ChevronRightRegular className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </button>
           </div>
@@ -61,10 +64,9 @@ export function MobileSettingsTools({ showTools, isLogoutPending, onOpenTerminal
       )}
       <div className="mobile-list-group grid grid-cols-2 divide-x divide-[var(--mobile-divider)]">
         <button type="button" onClick={onLock} className={`${rowClass} justify-center font-semibold`}>
-          <LockClosedRegular className="size-4 shrink-0" aria-hidden="true" />Lock
-        </button>
+          <LockClosedRegular className="size-4 shrink-0" aria-hidden="true" />{t("Lock")}</button>
         <button type="button" disabled={isLogoutPending} onClick={onLogout} className={`${rowClass} justify-center font-semibold text-status-red`}>
-          <SignOutRegular className="size-4 shrink-0" aria-hidden="true" />{isLogoutPending ? "Signing out…" : "Sign out"}
+          <SignOutRegular className="size-4 shrink-0" aria-hidden="true" />{isLogoutPending ? t("Signing out…") : t("Sign out")}
         </button>
       </div>
     </div>
