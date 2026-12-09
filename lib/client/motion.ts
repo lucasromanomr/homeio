@@ -10,7 +10,9 @@ export function withViewTransition(type: string, update: () => void) {
   if (typeof document === "undefined") { update(); return; }
   const doc = document as Document & { startViewTransition?: (callback: () => void) => { finished: Promise<void> } };
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!doc.startViewTransition || reduced || document.visibilityState !== "visible") { update(); return; }
+  // The Animations switch in Settings (useDesktopAppearance) turns them off too.
+  const switchedOff = document.documentElement.dataset.desktopAnimations === "off";
+  if (!doc.startViewTransition || reduced || switchedOff || document.visibilityState !== "visible") { update(); return; }
   const root = document.documentElement;
   root.dataset.vt = type;
   try {

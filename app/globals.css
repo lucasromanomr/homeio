@@ -1386,15 +1386,15 @@
    pressed, View Transitions for moving between Home and a tool and between
    app pages, @starting-style for first values. Reduced motion turns all of it
    off (see the end of this block). */
-@property --ring {
+@property --springboard-ring-progress {
   syntax: "<number>";
   inherits: false;
   initial-value: 0;
 }
 
 .springboard-ring {
-  background: conic-gradient(var(--ring-color) calc(var(--ring) * 1turn), var(--springboard-ring-track) 0);
-  transition: --ring 900ms var(--ease-spring);
+  background: conic-gradient(var(--ring-color) calc(var(--springboard-ring-progress) * 1turn), var(--springboard-ring-track) 0);
+  transition: --springboard-ring-progress 900ms var(--ease-spring);
 }
 
 .springboard-meter {
@@ -1402,7 +1402,7 @@
 }
 
 @starting-style {
-  .springboard-ring { --ring: 0 !important; }
+  .springboard-ring { --springboard-ring-progress: 0 !important; }
   .springboard-meter { width: 0 !important; }
 }
 
@@ -1585,4 +1585,27 @@ html[data-vt="page-prev"]::view-transition-new(app-page) { animation: vt-page-in
   .springboard-open-mark {
     animation: none;
   }
+}
+
+/* The Animations switch in Settings turns them off too. */
+:root[data-desktop-animations="off"] .springboard-ring,
+:root[data-desktop-animations="off"] .springboard-meter,
+:root[data-desktop-animations="off"] .springboard-app .springboard-tile,
+:root[data-desktop-animations="off"] .springboard-dock-item .springboard-tile,
+:root[data-desktop-animations="off"] .springboard > :not(.springboard-wallpaper),
+:root[data-desktop-animations="off"] .mobile-window-header-large,
+:root[data-desktop-animations="off"] .mobile-window-header-large .mobile-large-title {
+  transition: none;
+}
+
+:root[data-desktop-animations="off"] .springboard-widget,
+:root[data-desktop-animations="off"] .springboard-app,
+:root[data-desktop-animations="off"] [data-status-mark],
+:root[data-desktop-animations="off"] .springboard-badge,
+:root[data-desktop-animations="off"] .springboard-open-mark {
+  animation: none;
+}
+
+:root[data-desktop-animations="off"] .ios-menu {
+  animation: none;
 }

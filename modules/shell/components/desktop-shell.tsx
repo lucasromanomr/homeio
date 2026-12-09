@@ -73,7 +73,7 @@ import { RebootOverlay } from "./reboot-overlay";
 import { SessionLoadingScreen } from "./session-loading-screen";
 import { Terminal, type TerminalAttachRequest } from "./terminal";
 import { UpdateRecoveryScreen } from "./update-recovery-screen";
-import { Window } from "./window";
+import { MOBILE_BACK_EVENT, Window } from "./window";
 
 const WINDOW_CLOSE_ANIMATION_MS = 180;
 // Long enough to read as a change rather than a flicker; the image is already
@@ -355,7 +355,9 @@ function DesktopShellInner() {
       onBack: () => {
         const { focusedWindow: top, closeWindow: close } = nativeState.current;
         if (!top) return false;
-        close(top);
+        // A tool inside a folder or section goes back one level first.
+        const stepped = !window.dispatchEvent(new Event(MOBILE_BACK_EVENT, { cancelable: true }));
+        if (!stepped) close(top);
         return true;
       },
       // Treat a return to the app like a window refocus, which refetches the
