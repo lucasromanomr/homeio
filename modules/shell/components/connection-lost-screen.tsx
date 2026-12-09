@@ -133,7 +133,7 @@ function RestartCommand({ label, command }: { label: string; command: string }) 
           type="button"
           onClick={() => void copy()}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-[calc(var(--system-radius-control)-2px)] px-2.5 py-1.5 text-xs text-foreground/70 transition hover:bg-white/8 hover:text-foreground"
-          aria-label={`Copy ${command}`}
+          aria-label={t("Copy {command}", { command })}
         >
           {copyState === "copied" ? (
             <CheckGlyph className="size-3.5 text-status-green" />
@@ -159,24 +159,24 @@ function getCopy(
 ) {
   if (phase === "restored") {
     return serverRestarted
-      ? { title: msg("Homeio is back"), body: "The server restarted. Loading the latest version for you…" }
-      : { title: msg("Back online"), body: "Reconnected to Homeio. Everything is where you left it." };
+      ? { title: msg("Homeio is back"), body: msg("The server restarted. Loading the latest version for you…") }
+      : { title: msg("Back online"), body: msg("Reconnected to Homeio. Everything is where you left it.") };
   }
   if (isBrowserOffline) {
     return {
       title: msg("You're offline"),
-      body: "This device lost its network connection. Homeio will pick up where you left off as soon as you're back online.",
+      body: msg("This device lost its network connection. Homeio will pick up where you left off as soon as you're back online."),
     };
   }
   if (isLongWait) {
     return {
       title: msg("Homeio is still unreachable"),
-      body: "This is taking longer than a normal restart. Homeio keeps trying in the background, and you can also restart it yourself.",
+      body: msg("This is taking longer than a normal restart. Homeio keeps trying in the background, and you can also restart it yourself."),
     };
   }
   return {
     title: msg("Reconnecting to Homeio…"),
-    body: "The server stopped answering — it may be restarting or updating. Your apps and files are safe, and this page reconnects on its own.",
+    body: msg("The server stopped answering — it may be restarting or updating. Your apps and files are safe, and this page reconnects on its own."),
   };
 }
 
@@ -275,7 +275,7 @@ export function ConnectionLostScreen({
             {t(copy.title)}
           </p>
           <p id="connection-lost-body" className="mx-auto mt-1 max-w-sm text-sm leading-6 text-muted-foreground/78">
-            {copy.body}
+            {t(copy.body)}
           </p>
 
           {!restored ? (

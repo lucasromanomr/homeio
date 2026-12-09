@@ -148,7 +148,7 @@ export function AppGridContent({
                 } ${animationsEnabled ? "transition-all duration-200" : ""} ${
                   animationsEnabled ? "group-active:scale-95" : ""
                 }`}
-                aria-label={`Open ${app.name}`}
+                aria-label={t("Open {name}", { name: app.name })}
                 data-app-status={app.status}
                 title={t(visualState.title)}
               >
@@ -237,7 +237,7 @@ export function AppGridContent({
               </button>
               <button
                 type="button"
-                aria-label={`Actions for ${app.name}`}
+                aria-label={t("Actions for {name}", { name: app.name })}
                 aria-expanded={activeAppId === app.id}
                 onClick={(event) => {
                   event.stopPropagation();

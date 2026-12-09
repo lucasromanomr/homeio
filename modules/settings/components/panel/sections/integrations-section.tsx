@@ -678,7 +678,7 @@ function SecretField({
         {locked ? (
           <button
             type="button"
-            aria-label={`Edit ${label}`}
+            aria-label={t("Edit {name}", { name: label })}
             disabled={busy}
             onClick={() => setEditing(true)}
             className="flex h-8 items-center rounded-lg border border-glass-border bg-background/55 px-3 text-xs font-medium text-foreground disabled:cursor-not-allowed disabled:opacity-40"
@@ -700,7 +700,7 @@ function SecretField({
             )}
             <button
               type="button"
-              aria-label={`Save ${label}`}
+              aria-label={t("Save {name}", { name: label })}
               disabled={busy || value.trim().length === 0}
               onClick={() => void submit()}
               className="flex h-8 items-center rounded-lg border border-glass-border bg-background/55 px-3 text-xs font-medium text-foreground disabled:cursor-not-allowed disabled:opacity-40"
@@ -732,7 +732,7 @@ function TunnelExposureRow({
     <div className="flex flex-wrap items-center gap-2 border-t border-glass-border/60 px-1 py-2 first:border-t-0">
       <input
         type="checkbox"
-        aria-label={`Expose ${exposure.name}`}
+        aria-label={t("Expose {name}", { name: exposure.name })}
         checked={exposure.exposed}
         disabled={disabled}
         onChange={(event) =>
@@ -754,7 +754,7 @@ function TunnelExposureRow({
 
       <div className="flex items-center gap-1">
         <input
-          aria-label={`Subdomain for ${exposure.name}`}
+          aria-label={t("Subdomain for {name}", { name: exposure.name })}
           value={subdomain}
           onChange={(event) => setSubdomain(event.target.value)}
           onBlur={() => {

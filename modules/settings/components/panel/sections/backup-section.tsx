@@ -55,7 +55,7 @@ import {
 } from "@/components/icons/platform-icons";
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
-import { useT } from "@/lib/i18n";
+import { getLanguage, t as translateNow, useT } from "@/lib/i18n";
 
 type BackupSectionProps = {
   data: SettingsBackend["backup"];
@@ -74,10 +74,8 @@ const SCOPE_ICONS: Record<SystemBackupScope, typeof HardDrive> = {
   settings: Settings,
 };
 
-const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
 function formatBackupDate(value: string) {
-  return dateFormatter.format(new Date(value));
+  return new Intl.DateTimeFormat(getLanguage(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
 function PreferenceRow({
@@ -154,10 +152,10 @@ function ScopePicker({
           >
             <span className="flex items-center gap-2">
               <Icon className={cn("size-4", selected ? "text-primary" : "text-muted-foreground")} />
-              <span className="text-sm font-medium text-foreground">{BACKUP_SCOPE_LABELS[scope]}</span>
+              <span className="text-sm font-medium text-foreground">{t(BACKUP_SCOPE_LABELS[scope])}</span>
             </span>
             <span className="text-[11px] leading-snug text-muted-foreground/80">
-              {BACKUP_SCOPE_DESCRIPTIONS[scope]}
+              {t(BACKUP_SCOPE_DESCRIPTIONS[scope])}
             </span>
           </button>
         );
@@ -279,7 +277,7 @@ function SkippedFolders({
                       checked={included}
                       disabled={included && atLimit}
                       onChange={() => toggleFolder(folder.path)}
-                      aria-label={`Include ${folder.path} in backups`}
+                      aria-label={t("Include {path} in backups", { path: folder.path })}
                       className="size-4 shrink-0 cursor-pointer accent-primary disabled:cursor-not-allowed"
                     />
                   </label>
@@ -335,7 +333,7 @@ function SkippedFolders({
                 <button
                   type="button"
                   onClick={() => onChange(excludedPaths.filter((item) => item !== entry))}
-                  aria-label={`Stop skipping ${entry}`}
+                  aria-label={t("Stop skipping {path}", { path: entry })}
                   className="rounded p-0.5 hover:bg-background/75 hover:text-foreground"
                 >
                   <X className="size-3" />
@@ -372,7 +370,7 @@ function RunStatusCard({ run }: { run: SettingsBackend["backup"]["run"] }) {
         <span className="min-w-0 flex-1 text-sm text-foreground">
           {isCancelling
             ? t("Cancelling backup…")
-            : `Backing up${run.scope ? ` · ${BACKUP_SCOPE_LABELS[run.scope]}` : ""}`}
+            : `${t("Backing up")}${run.scope ? ` · ${t(BACKUP_SCOPE_LABELS[run.scope])}` : ""}`}
         </span>
         {isCancelling ? null : confirming ? (
           <span className="flex items-center gap-1.5">
@@ -402,23 +400,28 @@ function RunStatusCard({ run }: { run: SettingsBackend["backup"]["run"] }) {
 function describeBackupContents(backup: SystemBackupSummary) {
   if (backup.scope === "full" && backup.excludedPaths.length > 0) {
     const count = backup.excludedPaths.length;
-    return `${BACKUP_SCOPE_LABELS.full} · ${count} folder${count === 1 ? "" : "s"} skipped`;
+    return count === 1
+      ? translateNow("{scope} · 1 folder skipped", { scope: translateNow(BACKUP_SCOPE_LABELS.full) })
+      : translateNow("{scope} · {count} folders skipped", { scope: translateNow(BACKUP_SCOPE_LABELS.full), count });
   }
-  return BACKUP_SCOPE_LABELS[backup.scope];
+  return translateNow(BACKUP_SCOPE_LABELS[backup.scope]);
 }
 
 function describeRestore(backup: SystemBackupSummary, dataRoot: string) {
-  const base = `Homeio will restore ${formatBackupDate(backup.createdAt)} (${describeBackupContents(backup)}), then reboot the server.`;
+  const base = translateNow("Homeio will restore {date} ({contents}), then reboot the server.", {
+    date: formatBackupDate(backup.createdAt),
+    contents: describeBackupContents(backup),
+  });
   if (backup.scope === "full") {
     const skipped = backup.excludedPaths.length > 0
-      ? " Folders that were skipped are left as they are."
+      ? ` ${translateNow("Folders that were skipped are left as they are.")}`
       : "";
-    return `${base} The database and the contents of ${dataRoot} are replaced.${skipped}`;
+    return `${base} ${translateNow("The database and the contents of {path} are replaced.", { path: dataRoot })}${skipped}`;
   }
   if (backup.scope === "apps") {
-    return `${base} The database, app configuration and app data are replaced. Your own files are not touched.`;
+    return `${base} ${translateNow("The database, app configuration and app data are replaced. Your own files are not touched.")}`;
   }
-  return `${base} The database and app configuration are replaced. Your files and app data are not touched.`;
+  return `${base} ${translateNow("The database and app configuration are replaced. Your files and app data are not touched.")}`;
 }
 
 export function BackupSection({
@@ -488,7 +491,7 @@ export function BackupSection({
         <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-1")}>
           <Toggle
             label={t("Automatic backups")}
-            description={`Run a "${BACKUP_SCOPE_LABELS[settingsDraft.scope]}" backup on the schedule below.`}
+            description={t("Run a \"{scope}\" backup on the schedule below.", { scope: t(BACKUP_SCOPE_LABELS[settingsDraft.scope]) })}
             enabled={settingsDraft.enabled}
             onToggle={() => onSettingsChange({ enabled: !settingsDraft.enabled })}
             disabled={capabilities.schedule.disabled}
@@ -545,7 +548,7 @@ export function BackupSection({
 
         <PreferenceRow
           label={t("Local path")}
-          description={data.freeBytes !== null ? `${formatStorageSize(data.freeBytes)} free on this disk` : t("Backups are stored locally only")}
+          description={data.freeBytes !== null ? t("{size} free on this disk", { size: formatStorageSize(data.freeBytes) }) : t("Backups are stored locally only")}
         >
           <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{data.backupRoot}</span>
         </PreferenceRow>
@@ -560,7 +563,7 @@ export function BackupSection({
             <div className="mt-0.5 text-[11px] text-muted-foreground/70">
               {contentsChanged
                 ? t("Uses the saved contents. Save your changes first to use the new ones.")
-                : `Creates a "${BACKUP_SCOPE_LABELS[data.settings.scope]}" backup in the background`}
+                : t("Creates a \"{scope}\" backup in the background", { scope: t(BACKUP_SCOPE_LABELS[data.settings.scope]) })}
             </div>
           </div>
           <button

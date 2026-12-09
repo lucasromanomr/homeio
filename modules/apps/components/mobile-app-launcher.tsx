@@ -166,7 +166,7 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
           {view === "grid" && pageCount > 1 && (
             <div ref={pagerRef} className="flex max-w-full snap-x items-center overflow-x-auto overscroll-x-contain rounded-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label={t("App pages")}>
               {Array.from({ length: pageCount }, (_, index) => (
-                <button key={index} type="button" aria-label={`App page ${index + 1}`} aria-current={index === currentPage ? "page" : undefined} onClick={() => goToPage(index)} className="flex size-11 shrink-0 snap-center items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary">
+                <button key={index} type="button" aria-label={t("App page {page}", { page: index + 1 })} aria-current={index === currentPage ? "page" : undefined} onClick={() => goToPage(index)} className="flex size-11 shrink-0 snap-center items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary">
                   <span aria-hidden="true" className={`size-1.5 rounded-full ${index === currentPage ? "bg-white shadow-[0_0_3px_rgb(0_0_0/0.5)]" : "bg-white/45 shadow-[0_0_3px_rgb(0_0_0/0.35)]"}`} />
                 </button>
               ))}
@@ -232,7 +232,7 @@ function MobileApp({ app, active, index = 0, list = false, onOpenApp, onAppConte
     <li className={list ? "flex min-w-0 items-center" : "springboard-app relative flex min-w-0 flex-col items-center justify-start px-0.5"} style={list ? undefined : { "--i": index } as CSSProperties}>
       <button
         type="button"
-        aria-label={`Open ${app.name} (${visual.title})`}
+        aria-label={t("Open {name} ({status})", { name: app.name, status: t(visual.title) })}
         data-app-status={app.status}
         onPointerDown={pointerDown}
         onPointerMove={pointerMove}
@@ -267,7 +267,7 @@ function MobileApp({ app, active, index = 0, list = false, onOpenApp, onAppConte
       </button>
       <button
         type="button"
-        aria-label={`Actions for ${app.name}`}
+        aria-label={t("Actions for {name}", { name: app.name })}
         aria-expanded={active}
         onClick={(event) => { event.stopPropagation(); onAppContextMenu(event, app); }}
         className={`${list ? "size-11 shrink-0" : "sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:right-0 focus-visible:top-0 focus-visible:size-11 focus-visible:bg-[var(--mobile-panel)]"} flex items-center justify-center rounded-lg text-muted-foreground hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-primary`}

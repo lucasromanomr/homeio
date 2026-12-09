@@ -211,7 +211,7 @@ export function FileManagerToolbar({
         </button>
         <button
           onClick={onCycleSortBy}
-          title={t("Sort by: {field} (click to change)", { field: t(sortBy) })}
+          title={t("Sort by: {field} (click to change)", { field: t({ name: "Name", modified: "Date Modified", size: "Size" }[sortBy] ?? sortBy) })}
           className="rounded-lg px-2 py-1 text-xs capitalize text-muted-foreground transition-colors hover:bg-background/50 hover:text-foreground"
         >
           <span className="text-muted-foreground/70">{t("Sort:")}</span> <span className="text-foreground/90">{sortBy === "modified" ? t("Date") : sortBy}</span>

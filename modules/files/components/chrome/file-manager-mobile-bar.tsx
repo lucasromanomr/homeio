@@ -25,11 +25,11 @@ import { haptic } from "@/lib/client/native";
 import { FILES_MENU_SHELL } from "@/modules/files/components/file-manager-surface";
 import { Divider, MenuItem } from "@/modules/files/components/menus/file-manager-overlays";
 import { useEffect, useRef, useState } from "react";
-import { useT } from "@/lib/i18n";
+import { msg, useT } from "@/lib/i18n";
 
 type SortBy = "name" | "modified" | "size";
 
-const SORT_LABELS: Record<SortBy, string> = { name: "Name", modified: "Date Modified", size: "Size" };
+const SORT_LABELS: Record<SortBy, string> = { name: msg("Name"), modified: msg("Date Modified"), size: msg("Size") };
 
 /**
  * The handheld bar of Files, laid out like the iOS Files app: the locations
@@ -224,7 +224,7 @@ export function FileManagerMobileBar({
                 <MenuItem
                   key={by}
                   icon={sortBy === by ? <Checkmark24Regular className="size-3.5" /> : <span className="size-3.5" />}
-                  label={SORT_LABELS[by]}
+                  label={t(SORT_LABELS[by])}
                   onClick={() => onSetSortBy(by)}
                 />
               ))}

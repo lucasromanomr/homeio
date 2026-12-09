@@ -436,9 +436,9 @@ export function Monitor({ onOpenDiskManager }: MonitorProps = {}) {
           <summary className="min-h-11 cursor-pointer rounded-xl px-4 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary">{t("System details")}</summary>
           <div className="divide-y divide-[var(--mobile-divider)] px-4">
             <InfoRow label={t("Hostname")} value={systemMetrics?.hostname ?? t("Unavailable")} />
-            <InfoRow label={t("Platform")} value={systemMetrics?.platform ?? "Unavailable"} />
-            <InfoRow label={t("Uptime")} value={systemMetrics ? formatUptimeShort(systemMetrics.uptimeSeconds) : "Unavailable"} />
-            <InfoRow label={t("Containers")} value={daemonAvailable === false ? "Unavailable" : `${dockerStats.length} total`} />
+            <InfoRow label={t("Platform")} value={systemMetrics?.platform ?? t("Unavailable")} />
+            <InfoRow label={t("Uptime")} value={systemMetrics ? formatUptimeShort(systemMetrics.uptimeSeconds) : t("Unavailable")} />
+            <InfoRow label={t("Containers")} value={daemonAvailable === false ? t("Unavailable") : t("{count} total", { count: dockerStats.length })} />
           </div>
         </details>
         {onOpenDiskManager && <button type="button" onClick={onOpenDiskManager} className="mt-3 min-h-11 w-full cursor-pointer rounded-xl border border-[var(--mobile-divider)] bg-[var(--mobile-panel)] px-4 text-left text-sm font-semibold text-[var(--mobile-accent-text)] active:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary">{t("Manage disks")}</button>}

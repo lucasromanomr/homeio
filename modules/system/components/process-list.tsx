@@ -293,7 +293,7 @@ export function DesktopProcessesPanel({
                               <p className="flex min-w-0 items-center gap-1.5">
                                 <span className="truncate text-[13px] font-medium text-foreground">{p.name}</span>
                                 {containerName ? (
-                                  <span className="shrink-0 truncate rounded bg-primary/12 px-1.5 py-px text-[10px] font-medium text-primary" title={`Container ${containerName}`}>
+                                  <span className="shrink-0 truncate rounded bg-primary/12 px-1.5 py-px text-[10px] font-medium text-primary" title={t("Container {name}", { name: containerName })}>
                                     {containerName}
                                   </span>
                                 ) : null}

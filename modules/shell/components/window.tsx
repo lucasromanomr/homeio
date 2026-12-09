@@ -398,9 +398,10 @@ export function Window({
  * iOS sheet: a grey disc with an X, in a 44px target at the top right.
  */
 function MobileCloseButton({ title, onClose }: { title: string; onClose?: () => void }) {
+  const t = useT();
   if (!onClose) return null;
   return (
-    <button type="button" onClick={() => { haptic("light"); onClose(); }} aria-label={`Close ${title}`} className="mobile-close">
+    <button type="button" onClick={() => { haptic("light"); onClose(); }} aria-label={t("Close {name}", { name: title })} className="mobile-close">
       <span aria-hidden="true"><Dismiss16Filled className="size-3.5" /></span>
     </button>
   );

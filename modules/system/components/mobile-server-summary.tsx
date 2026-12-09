@@ -81,7 +81,7 @@ export function MobileServerSummary({ onOpenMonitor, onOpenStorage }: Props) {
       <button
         type="button"
         onClick={onOpenMonitor}
-        aria-label={`Server health: ${metrics.map((metric) => `${metric.label} ${formatPercent(metric.percent)}`).join(", ")}. Open Monitor`}
+        aria-label={t("Server health: {metrics}. Open Monitor", { metrics: metrics.map((metric) => `${t(metric.label)} ${formatPercent(metric.percent)}`).join(", ") })}
         className="mobile-summary-health grid w-full cursor-pointer touch-manipulation grid-cols-3 gap-3 rounded-[1.375rem] border border-[var(--mobile-divider)] bg-[var(--mobile-panel)] p-4 text-left active:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-primary"
       >
         {metrics.map((metric) => (

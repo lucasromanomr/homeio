@@ -54,7 +54,7 @@ export function BackupRunCard({ run, isCancelling, error, onHide, onCancel, onOp
             <span className="block truncate text-sm text-foreground">
               {isCancelling ? t("Cancelling backup…") : t("Backing up")}
               {run.scope && !isCancelling ? (
-                <span className="text-foreground/60"> · {BACKUP_SCOPE_LABELS[run.scope]}</span>
+                <span className="text-foreground/60"> · {t(BACKUP_SCOPE_LABELS[run.scope])}</span>
               ) : null}
             </span>
             <span className="block truncate text-xs text-muted-foreground/75">

@@ -354,7 +354,7 @@ export function FileList({
               : entry.modified}
           </span>
         </button>
-        {selecting ? <span className="hidden px-3 handheld:flex"><SelectionMark selected={selectedFiles.has(entry.path)} className="size-6" /></span> : <button type="button" onClick={(event) => onEntryContextMenu(event, entry)} aria-label={`Actions for ${entry.name}`} className="hidden min-h-11 min-w-11 rounded-full text-muted-foreground transition-colors active:bg-foreground/10 handheld:inline-flex handheld:items-center handheld:justify-center"><MoreHorizontal24Filled aria-hidden="true" className="size-5" /></button>}
+        {selecting ? <span className="hidden px-3 handheld:flex"><SelectionMark selected={selectedFiles.has(entry.path)} className="size-6" /></span> : <button type="button" onClick={(event) => onEntryContextMenu(event, entry)} aria-label={t("Actions for {name}", { name: entry.name })} className="hidden min-h-11 min-w-11 rounded-full text-muted-foreground transition-colors active:bg-foreground/10 handheld:inline-flex handheld:items-center handheld:justify-center"><MoreHorizontal24Filled aria-hidden="true" className="size-5" /></button>}
         </div>
         );
       })}
