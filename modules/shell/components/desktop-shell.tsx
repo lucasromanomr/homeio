@@ -93,6 +93,21 @@ const SETTINGS_SEARCH_SECTIONS = [
   { id: "power", label: "Power" },
 ] as const;
 
+/**
+ * The open layer on top (a Radix dialog, alert, sheet or menu, or one of the
+ * Files menus and dialogs marked data-mobile-overlay), if any. Each closes on
+ * an Escape keydown, which is what Android Back should do. Only what is on
+ * screen counts: an overlay left in a hidden tool must not swallow Back.
+ */
+function topmostDismissableLayer(): HTMLElement | null {
+  const layers = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [data-mobile-overlay]',
+    ),
+  ).filter((element) => element.getClientRects().length > 0 && !element.closest('[inert], [aria-hidden="true"]'));
+  return layers.at(-1) ?? null;
+}
+
 export function DesktopShell() {
   return (
     <StoreActionsProvider>
@@ -354,15 +369,14 @@ function DesktopShellInner() {
     if (!isMobile) return;
     return connectNativeShell({
       onBack: () => {
-        // An open dialog, sheet or menu closes first, through its own Escape
-        // handling, so an editor can still ask before discarding changes.
-        // Only what is on screen counts: a menu left in a hidden tool must not
-        // swallow Back on another screen.
-        const overlays = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [data-mobile-overlay]'))
-          .filter((element) => element.getClientRects().length > 0 && !element.closest('[inert], [aria-hidden="true"]'));
-        const overlay = overlays.at(-1);
-        if (overlay) {
-          const target = document.activeElement instanceof HTMLElement && overlay.contains(document.activeElement) ? document.activeElement : overlay;
+        // An open dialog, sheet or menu is on top of everything: Back
+        // dismisses it first (as Escape does), so a draft is not lost with
+        // the tool under it.
+        const layer = topmostDismissableLayer();
+        if (layer) {
+          // Send it from the focused control when it is inside the layer, so
+          // an editor can still ask before discarding changes.
+          const target = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement) ? document.activeElement : layer;
           target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
           return true;
         }

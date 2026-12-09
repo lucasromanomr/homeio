@@ -67,10 +67,17 @@ export function FileManagerContextMenu({
 }) {
   return (
     <div
-      data-mobile-overlay=""
       className={cn("ios-menu absolute z-[200] max-h-[min(70vh,28rem)] min-w-44 overflow-y-auto py-1.5", FILES_MENU_SHELL)}
       style={{ left: x, top: y, maxHeight: `calc(100% - ${y + 8}px)` }}
       onClick={(e) => e.stopPropagation()}
+      // Escape, and Android Back through the shell, close the menu first.
+      data-mobile-overlay=""
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          onClose();
+        }
+      }}
     >
       <MenuItem icon={<FolderOpen className="size-3.5" />} label="Open" onClick={() => { onOpen(); onClose(); }} />
       <MenuItem icon={<Info className="size-3.5" />} label="Get Info" onClick={() => { onGetInfo(); onClose(); }} />
@@ -143,10 +150,17 @@ export function FileManagerBackgroundContextMenu({
 }) {
   return (
     <div
-      data-mobile-overlay=""
       className={cn("ios-menu absolute z-[200] max-h-[min(70vh,28rem)] min-w-44 overflow-y-auto py-1.5", FILES_MENU_SHELL)}
       style={{ left: x, top: y, maxHeight: `calc(100% - ${y + 8}px)` }}
       onClick={(e) => e.stopPropagation()}
+      // Escape, and Android Back through the shell, close the menu first.
+      data-mobile-overlay=""
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          onClose();
+        }
+      }}
     >
       <MenuItem icon={<ClipboardPaste className="size-3.5" />} label="Paste" disabled={pasteDisabled} onClick={() => { onPaste(); onClose(); }} />
       <Divider />
@@ -156,11 +170,11 @@ export function FileManagerBackgroundContextMenu({
   );
 }
 
-function Divider() {
+export function Divider() {
   return <div className="menu-separator mx-2 my-1 h-px bg-glass-border/60" />;
 }
 
-function MenuItem({
+export function MenuItem({
   danger,
   disabled,
   icon,
