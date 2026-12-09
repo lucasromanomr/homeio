@@ -8,7 +8,7 @@ import { validateEntryName } from "@/modules/files/components/manager/file-manag
 import { GoogleDrivePanel } from "@/modules/files/components/panels/google-drive-panel";
 import { buildAssetUrl, toFilePath } from "@/modules/files/hooks/useFiles";
 import { useMobileWindowPage } from "@/components/ui/mobile-window-page";
-import { useCallback, useState, type MouseEvent, type RefObject, type SetStateAction } from "react";
+import { useCallback, useEffect, useState, type MouseEvent, type RefObject, type SetStateAction } from "react";
 import type { FileEntry } from "@/modules/files/components/file-manager-presenters";
 import type { FileInfoResponse, FileReadResponse } from "@/lib/shared/contracts/files";
 import type { ClipboardState, CreateEntryDialogState, FileManagerAction, OpenFileState, PasteConflictState, RenameDialogState, ViewMode } from "@/modules/files/components/manager/file-manager-state";
@@ -207,6 +207,16 @@ export function FileManagerView({
   const goUp = useCallback(() => dispatch({ type: "NAVIGATE_UP" }), [dispatch]);
   const folderTitle = activeDriveConnection ? null : (currentPathForDisplay.at(-1) ?? currentPath.at(-1) ?? null);
   const usesWindowBack = useMobileWindowPage(folderTitle, goUp);
+  // Escape (and the Android Back, which sends it) dismisses an open menu.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !rootRef.current?.querySelector("[data-mobile-overlay]")) return;
+      dispatch({ type: "HIDE_CONTEXT_MENU" });
+      dispatch({ type: "HIDE_BACKGROUND_CONTEXT_MENU" });
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [dispatch, rootRef]);
   return (
     <div
       ref={rootRef}
