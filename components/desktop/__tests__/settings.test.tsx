@@ -196,6 +196,7 @@ function createBackendMock() {
         startedAt: null as string | null,
         scope: null as "full" | "apps" | "settings" | null,
         bytesWritten: null as number | null,
+        cancelRequested: false,
         lastResult: null,
       },
       isLoading: false,
@@ -708,6 +709,7 @@ describe("SettingsPanel", () => {
 
     render(
       <SettingsPanel
+        wallpaperAccentColor={null}
         appearance={appearance}
         wallpaperOptions={[]}
         accentOptions={[]}
@@ -751,6 +753,7 @@ describe("SettingsPanel", () => {
       running: true,
       startedAt: new Date(Date.now() - 5 * 60_000).toISOString(),
       scope: "settings",
+      cancelRequested: false,
       bytesWritten: 3 * 1024 ** 2,
       lastResult: null,
     };
@@ -783,6 +786,7 @@ describe("SettingsPanel", () => {
 
     render(
       <SettingsPanel
+        wallpaperAccentColor={null}
         appearance={appearance}
         wallpaperOptions={[]}
         accentOptions={[]}

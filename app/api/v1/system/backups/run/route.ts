@@ -7,6 +7,8 @@ import {
 } from "@/lib/server/logging/logger";
 import {
   BackupAlreadyRunningError,
+  BackupNotRunningError,
+  cancelSystemBackup,
   startSystemBackup,
 } from "@/lib/server/modules/system/backup-service";
 import { requireApiSession } from "@/lib/server/modules/auth/api";
@@ -67,5 +69,39 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json({ error: "Failed to run backup" }, { status: 500 });
+  }
+}
+
+/** Cancels the running backup; it stops within a few seconds and keeps nothing. */
+export async function DELETE(request: NextRequest) {
+  const apiSession = await requireApiSession(request);
+  if (apiSession.response) return apiSession.response;
+  const requestId = createRequestId();
+
+  try {
+    await cancelSystemBackup();
+    logServerAction({
+      layer: "api",
+      action: "system.backups.run.delete",
+      status: "success",
+      requestId,
+      message: "System backup cancel requested",
+      meta: { userId: apiSession.session.userId, username: apiSession.session.username },
+    });
+    return NextResponse.json({ data: { cancelRequested: true } }, { status: 202 });
+  } catch (error) {
+    if (error instanceof BackupNotRunningError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+    logServerAction({
+      level: "error",
+      layer: "api",
+      action: "system.backups.run.delete",
+      status: "error",
+      requestId,
+      message: "Failed to cancel system backup",
+      error,
+    });
+    return NextResponse.json({ error: "Failed to cancel backup" }, { status: 500 });
   }
 }

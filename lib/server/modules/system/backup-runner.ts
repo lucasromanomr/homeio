@@ -18,14 +18,21 @@ function loadInstallEnvironment() {
 
 export async function runScheduledBackup() {
   loadInstallEnvironment();
-  const { BackupAlreadyRunningError, runSystemBackupNow } = await import("./backup-service");
+  const { BackupAlreadyRunningError, BackupCancelledError, runSystemBackupNow } = await import(
+    "./backup-service"
+  );
 
   try {
-    await runSystemBackupNow();
+    // Set when the API started this run; scheduled runs reserve their own.
+    await runSystemBackupNow(process.env.HOMEIO_BACKUP_RUN_ID || undefined);
   } catch (error) {
     // A manual run is already doing the work; that is not a failure.
     if (error instanceof BackupAlreadyRunningError) {
       console.log(`[${new Date().toISOString()}] ${error.message}; skipping this run`);
+      return;
+    }
+    if (error instanceof BackupCancelledError) {
+      console.log(`[${new Date().toISOString()}] Backup cancelled by the user`);
       return;
     }
     throw error;

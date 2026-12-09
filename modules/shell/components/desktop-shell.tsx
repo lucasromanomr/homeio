@@ -49,6 +49,7 @@ import { UpdateReminder } from "@/modules/system/components/update-reminder";
 import { connectNativeShell, haptic, keepScreenOn, setStatusBarContent } from "@/lib/client/native";
 import { withViewTransition } from "@/lib/client/motion";
 import { useQueryClient } from "@tanstack/react-query";
+import { BackupRunIndicator } from "@/modules/system/components/backup-run-indicator";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1227,6 +1228,11 @@ function DesktopShellInner() {
           position={appearance.dockPosition}
           animationsEnabled={appearance.animationsEnabled}
         />}
+
+        <BackupRunIndicator
+          enabled={!isLocked && !currentUser?.isDemoMode}
+          onOpenDetails={() => openSettingsSection("backup")}
+        />
 
         <UpdateReminder
           enabled={!isLocked && !currentUser?.isDemoMode}

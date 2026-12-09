@@ -29,6 +29,7 @@ describe("GET /api/v1/system/backups", () => {
         startedAt: null,
         scope: null,
         bytesWritten: null,
+        cancelRequested: false,
         lastResult: null,
       },
       freeBytes: null,

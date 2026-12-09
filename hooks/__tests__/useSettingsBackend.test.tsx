@@ -757,6 +757,8 @@ describe("useSettingsBackend", () => {
         dayOfWeek: "monday",
         time: "02:30",
         retentionCount: 14,
+        scope: "full",
+        excludedPaths: [],
       });
     });
 
@@ -771,6 +773,8 @@ describe("useSettingsBackend", () => {
         dayOfWeek: "monday",
         time: "02:30",
         retentionCount: 14,
+        scope: "full",
+        excludedPaths: [],
       }),
     });
     expect(invalidateSpy).toHaveBeenCalledWith({
