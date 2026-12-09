@@ -25,12 +25,15 @@ export function useBackupRun({ enabled }: { enabled: boolean }) {
   });
   const run = query.data?.run ?? null;
 
-  const wasRunningRef = useRef(false);
+  // Results already there when the desktop loads are old news; any new one is
+  // reported, even a quick run that started and ended between two polls.
+  const seenFinishedAtRef = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     if (!run) return;
-    const wasRunning = wasRunningRef.current;
-    wasRunningRef.current = run.running;
-    if (!wasRunning || run.running || !run.lastResult) return;
+    const finishedAt = run.lastResult?.finishedAt ?? null;
+    const seen = seenFinishedAtRef.current;
+    seenFinishedAtRef.current = finishedAt;
+    if (seen === undefined || run.running || !run.lastResult || finishedAt === seen) return;
 
     const result = run.lastResult;
     if (result.status === "completed") {

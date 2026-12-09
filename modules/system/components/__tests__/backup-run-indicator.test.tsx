@@ -5,10 +5,16 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SystemBackupRunStatus } from "@/lib/shared/contracts/system";
+import { queryKeys } from "@/lib/shared/query-keys";
 
-const { fetchMock, cancelMock } = vi.hoisted(() => ({
+const { fetchMock, cancelMock, notifyMock } = vi.hoisted(() => ({
   fetchMock: vi.fn(),
   cancelMock: vi.fn(),
+  notifyMock: vi.fn(),
+}));
+
+vi.mock("@/lib/desktop/notification-events", () => ({
+  dispatchDesktopNotificationEvent: notifyMock,
 }));
 
 vi.mock("@/modules/settings/hooks/backend/api", () => ({
@@ -34,8 +40,7 @@ function snapshot(run: Partial<SystemBackupRunStatus>) {
   };
 }
 
-function renderIndicator() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderIndicator(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -47,6 +52,7 @@ describe("BackupRunIndicator", () => {
     window.localStorage.clear();
     fetchMock.mockReset();
     cancelMock.mockReset();
+    notifyMock.mockReset();
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -86,5 +92,28 @@ describe("BackupRunIndicator", () => {
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(screen.queryByRole("status", { name: "Backup in progress" })).toBeNull();
+  });
+
+  it("reports a backup that ran entirely between two polls", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const old = { status: "completed" as const, finishedAt: "2026-01-01T00:00:00.000Z", backupId: "old", error: null };
+    fetchMock.mockResolvedValue(snapshot({ running: false, startedAt: null, lastResult: old }));
+    renderIndicator(client);
+    await waitFor(() => expect(client.getQueryData(queryKeys.systemBackups)).toBeTruthy());
+    expect(notifyMock).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValue(
+      snapshot({
+        running: false,
+        startedAt: null,
+        lastResult: { status: "completed", finishedAt: "2026-01-01T03:00:01.000Z", backupId: "quick", error: null },
+      }),
+    );
+    await client.refetchQueries();
+
+    await waitFor(() =>
+      expect(notifyMock).toHaveBeenCalledWith(expect.objectContaining({ title: "Backup Completed" })),
+    );
+    expect(notifyMock).toHaveBeenCalledTimes(1);
   });
 });
