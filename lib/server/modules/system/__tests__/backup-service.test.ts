@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,19 +30,46 @@ const tempRoots = {
 vi.mock("@/lib/server/storage/data-root", () => ({
   resolveDataRootDirectory: () => tempRoots.dataRoot,
   resolveStoreStacksRoot: () => tempRoots.stacksRoot,
+  resolveStoreAppDataRoot: () => serverEnvMock.STORE_APP_DATA_ROOT,
 }));
+
+const { storedSettings } = vi.hoisted(() => ({
+  storedSettings: { value: null as string | null },
+}));
+
+// The schedule lives in /etc; tests hand the service their own copy.
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  return {
+    ...actual,
+    readFile: (async (target: Parameters<typeof actual.readFile>[0], ...rest: unknown[]) => {
+      if (target === "/etc/homeio/backup-schedule.json") {
+        if (storedSettings.value === null) {
+          throw Object.assign(new Error("missing"), { code: "ENOENT" });
+        }
+        return storedSettings.value;
+      }
+      return (actual.readFile as (...args: unknown[]) => unknown)(target, ...rest);
+    }) as typeof actual.readFile,
+  };
+});
 
 vi.mock("@/lib/server/env", () => ({
   serverEnv: serverEnvMock,
 }));
 
 import {
+    BackupAlreadyRunningError,
     buildRestoreShellCommand,
+    getSystemBackupRunStatus,
     getSystemBackupsSnapshot,
+    normalizeExcludedPaths,
     resolveManagedBackupRoot,
     runSystemBackupNow,
     scheduleSystemBackupRestore,
+    startSystemBackup,
 } from "@/lib/server/modules/system/backup-service";
+import type { SystemBackupSummary } from "@/lib/shared/contracts/system";
 
 function resolveExecFileCallback(args: unknown[]) {
   const maybeCallback = args.at(-1);
@@ -107,6 +134,7 @@ describe("backup-service", () => {
     );
     serverEnvMock.FILES_ROOT = tempRoots.dataRoot;
     serverEnvMock.NODE_ENV = "test";
+    storedSettings.value = null;
   });
 
   it("pins the managed backup root to /DATA in production", () => {
@@ -254,6 +282,9 @@ describe("backup-service", () => {
       stacksRootIncluded: true,
       storeConfigIncluded: true,
       status: "completed",
+      scope: "full",
+      dataRootPaths: null,
+      excludedPaths: [],
     });
     expect(command).toContain("docker compose -f");
     expect(command).toContain("set -Eeuo pipefail");
@@ -276,6 +307,9 @@ describe("backup-service", () => {
       stacksRootIncluded: true,
       storeConfigIncluded: true,
       status: "completed",
+      scope: "full",
+      dataRootPaths: null,
+      excludedPaths: [],
     });
 
     const restoreRoot = "/var/tmp/homeio-restore-backup-guard";
@@ -326,6 +360,9 @@ describe("backup-service", () => {
       stacksRootIncluded: true,
       storeConfigIncluded: true,
       status: "completed",
+      scope: "full",
+      dataRootPaths: null,
+      excludedPaths: [],
     });
 
     // Backups sit outside this data root here, so there is nothing to spare
@@ -357,6 +394,9 @@ describe("backup-service", () => {
       stacksRootIncluded: true,
       storeConfigIncluded: true,
       status: "completed",
+      scope: "full",
+      dataRootPaths: null,
+      excludedPaths: [],
     });
 
     expect(command).toContain(
@@ -410,6 +450,9 @@ describe("backup-service", () => {
       stacksRootIncluded: true,
       storeConfigIncluded: false,
       status: "completed",
+      scope: "full",
+      dataRootPaths: null,
+      excludedPaths: [],
     });
 
     // The copy is guarded on the archive actually carrying the member, so an
@@ -432,6 +475,9 @@ describe("backup-service", () => {
       stacksRootIncluded: true,
       storeConfigIncluded: true,
       status: "completed",
+      scope: "full",
+      dataRootPaths: null,
+      excludedPaths: [],
     });
 
     // `docker compose down` removes the containers, so without this a
@@ -460,5 +506,245 @@ describe("backup-service", () => {
 
     const tarArgs = tarInvocation?.[1] as string[];
     expect(tarArgs).not.toContain("stacks-root");
+  });
+
+  describe("backup contents and runs", () => {
+    function storeSettings(patch: Record<string, unknown>) {
+      storedSettings.value = JSON.stringify({
+        enabled: false,
+        frequency: "weekly",
+        dayOfWeek: "sunday",
+        time: "03:00",
+        retentionCount: 7,
+        ...patch,
+      });
+    }
+
+    function tarArgsOfLastRun() {
+      return execFileMock.mock.calls.findLast(([command]) => command === "tar")?.[1] as string[];
+    }
+
+    function summary(patch: Partial<SystemBackupSummary>): SystemBackupSummary {
+      return {
+        id: "backup-x",
+        createdAt: "2026-03-08T09:00:00.000Z",
+        sizeBytes: 10,
+        appVersion: "1.12.0",
+        hostname: "home-node",
+        backupPath: "/DATA/Backups/homeio/backup-x.tar.gz",
+        dbDumpIncluded: true,
+        dataRootIncluded: true,
+        stacksRootIncluded: false,
+        storeConfigIncluded: false,
+        status: "completed",
+        scope: "full",
+        dataRootPaths: null,
+        excludedPaths: [],
+        ...patch,
+      };
+    }
+
+    it("leaves skipped folders out of a full backup, as literal anchored paths", async () => {
+      storeSettings({ scope: "full", excludedPaths: ["Downloads", "Media/cache [old]"] });
+      mockExecFileForBackup();
+
+      const backup = await runSystemBackupNow();
+
+      const args = tarArgsOfLastRun();
+      expect(args.indexOf("--anchored")).toBeLessThan(args.indexOf("--exclude"));
+      expect(args).toContain("--no-wildcards");
+      expect(args).toContain("DATA/Downloads");
+      expect(args).toContain("DATA/Media/cache [old]");
+      expect(backup.excludedPaths).toEqual(["Downloads", "Media/cache [old]"]);
+      expect(backup.dataRootPaths).toBeNull();
+    });
+
+    it("archives only the database and app configuration for a settings backup", async () => {
+      storeSettings({ scope: "settings", excludedPaths: ["Downloads"] });
+      await mkdir(serverEnvMock.STORE_APP_DATA_ROOT, { recursive: true });
+      mockExecFileForBackup();
+
+      const backup = await runSystemBackupNow();
+
+      const args = tarArgsOfLastRun();
+      // Stacks sit under the data root in this layout: only they come along.
+      expect(args).toContain("DATA/Apps");
+      expect(args).not.toContain("DATA");
+      expect(args).not.toContain("DATA/AppData");
+      expect(args).not.toContain("DATA/Downloads");
+      expect(backup.scope).toBe("settings");
+      expect(backup.dataRootPaths).toEqual(["Apps"]);
+      // Exclusions only mean something for a full backup.
+      expect(backup.excludedPaths).toEqual([]);
+      expect(backup.dataRootIncluded).toBe(false);
+    });
+
+    it("adds the apps' own data to an apps backup", async () => {
+      storeSettings({ scope: "apps" });
+      await mkdir(serverEnvMock.STORE_APP_DATA_ROOT, { recursive: true });
+      mockExecFileForBackup();
+
+      const backup = await runSystemBackupNow();
+
+      expect(backup.dataRootPaths).toEqual(["AppData", "Apps"]);
+      expect(tarArgsOfLastRun()).toEqual(expect.arrayContaining(["DATA/AppData", "DATA/Apps"]));
+    });
+
+    it("writes to a partial file and only names the archive once tar is done", async () => {
+      mockExecFileForBackup();
+
+      const backup = await runSystemBackupNow();
+
+      expect(tarArgsOfLastRun()[1]).toBe(`${backup.backupPath}.partial`);
+      await expect(stat(backup.backupPath)).resolves.toBeTruthy();
+      await expect(stat(`${backup.backupPath}.partial`)).rejects.toBeTruthy();
+      const run = await getSystemBackupRunStatus();
+      expect(run.running).toBe(false);
+      expect(run.lastResult).toMatchObject({ status: "completed", backupId: backup.id });
+    });
+
+    it("removes the half-written archive and reports the failure when tar fails", async () => {
+      execFileMock.mockImplementation((command: string, args: string[], ...rest: unknown[]) => {
+        const callback = resolveExecFileCallback(rest);
+        if (command === "tar") {
+          void writeFile(args[1]!, "half").then(() => {
+            callback(Object.assign(new Error("tar: write error"), { code: 2 }));
+          });
+          return;
+        }
+        if (command === "pg_dump") {
+          const dumpIndex = args.indexOf("--file");
+          void writeFile(args[dumpIndex + 1]!, "db").then(() => callback(null, "", ""));
+          return;
+        }
+        callback(new Error("disabled"));
+      });
+
+      await expect(runSystemBackupNow()).rejects.toThrow("tar: write error");
+
+      const backupRoot = resolveManagedBackupRoot();
+      const entries = await readdir(backupRoot);
+      expect(entries.filter((entry) => entry.endsWith(".partial") || entry.startsWith(".tmp-"))).toEqual([]);
+      const run = await getSystemBackupRunStatus();
+      expect(run.running).toBe(false);
+      expect(run.lastResult).toMatchObject({ status: "failed", error: "tar: write error" });
+    });
+
+    it("treats tar's 'file changed as we read it' exit as success", async () => {
+      execFileMock.mockImplementation((command: string, args: string[], ...rest: unknown[]) => {
+        const callback = resolveExecFileCallback(rest);
+        if (command === "tar") {
+          void writeFile(args[1]!, "archive").then(() => {
+            callback(Object.assign(new Error("file changed as we read it"), { code: 1 }));
+          });
+          return;
+        }
+        if (command === "pg_dump") {
+          const dumpIndex = args.indexOf("--file");
+          void writeFile(args[dumpIndex + 1]!, "db").then(() => callback(null, "", ""));
+          return;
+        }
+        callback(new Error("disabled"));
+      });
+
+      const backup = await runSystemBackupNow();
+      expect(backup.status).toBe("completed");
+    });
+
+    it("cleans up what interrupted runs left behind", async () => {
+      const backupRoot = resolveManagedBackupRoot();
+      await mkdir(path.join(backupRoot, ".tmp-abandoned"), { recursive: true });
+      await writeFile(path.join(backupRoot, "backup-old.tar.gz.partial"), "half");
+      await writeFile(path.join(backupRoot, "backup-orphan.tar.gz"), "no manifest");
+      mockExecFileForBackup();
+
+      await runSystemBackupNow();
+
+      const entries = await readdir(backupRoot);
+      expect(entries).not.toContain(".tmp-abandoned");
+      expect(entries).not.toContain("backup-old.tar.gz.partial");
+      expect(entries).not.toContain("backup-orphan.tar.gz");
+    });
+
+    it("refuses to start while another backup process is alive", async () => {
+      const backupRoot = resolveManagedBackupRoot();
+      await mkdir(backupRoot, { recursive: true });
+      // The parent of this test process is alive and is not us.
+      await writeFile(
+        path.join(backupRoot, ".backup-run.json"),
+        JSON.stringify({ startedAt: new Date().toISOString(), pid: process.ppid, scope: "full" }),
+      );
+      mockExecFileForBackup();
+
+      await expect(runSystemBackupNow()).rejects.toBeInstanceOf(BackupAlreadyRunningError);
+      await expect(startSystemBackup()).rejects.toBeInstanceOf(BackupAlreadyRunningError);
+      expect((await getSystemBackupRunStatus()).running).toBe(true);
+    });
+
+    it("starts a backup without waiting for it and reports it as running", async () => {
+      mockExecFileForBackup();
+
+      const accepted = await startSystemBackup();
+
+      expect(accepted.accepted).toBe(true);
+      await vi.waitFor(async () => {
+        const run = await getSystemBackupRunStatus();
+        expect(run.lastResult?.status).toBe("completed");
+      });
+    });
+
+    it("reports run status and free space in the snapshot", async () => {
+      mockExecFileForBackup();
+      const snapshot = await getSystemBackupsSnapshot();
+
+      expect(snapshot.run.running).toBe(false);
+      expect(snapshot.dataRoot).toBe(tempRoots.dataRoot);
+      expect(snapshot.settings.scope).toBe("full");
+      expect(snapshot.settings.excludedPaths).toEqual([]);
+    });
+
+    it("rejects skipped folders that could reach outside the data root", () => {
+      expect(normalizeExcludedPaths(["Downloads/", "./Media", "Downloads"])).toEqual(["Downloads", "Media"]);
+      expect(() => normalizeExcludedPaths(["../etc"])).toThrow();
+      expect(() => normalizeExcludedPaths(["/etc"])).toThrow();
+      expect(() => normalizeExcludedPaths(["a/../../b"])).toThrow();
+      expect(() => normalizeExcludedPaths([""])).toThrow();
+    });
+
+    it("restores a settings backup without touching the user's files", () => {
+      const command = buildRestoreShellCommand(
+        summary({ scope: "settings", dataRootPaths: ["Apps"], dataRootIncluded: false }),
+      );
+
+      expect(command).not.toContain("-exec rm -rf {} +");
+      expect(command).not.toContain("data-root/.");
+      expect(command).toContain(`rm -rf '${path.join(tempRoots.dataRoot, "Apps")}'`);
+      expect(command).toContain("--single-transaction");
+    });
+
+    it("keeps folders a full backup skipped when restoring it", () => {
+      const command = buildRestoreShellCommand(
+        summary({ excludedPaths: ["Downloads", "Media/cache*"] }),
+      );
+
+      expect(command).toContain("! -name 'Downloads'");
+      expect(command).toContain("! -name 'Media'");
+      expect(command).toContain("-exec rm -rf {} +");
+    });
+
+    it("refuses manifests whose folders could escape the data root", async () => {
+      const backupRoot = resolveManagedBackupRoot();
+      await mkdir(backupRoot, { recursive: true });
+      await writeFile(
+        path.join(backupRoot, "backup-evil.manifest.json"),
+        JSON.stringify({ ...summary({ id: "backup-evil" }), dataRootPaths: ["../../etc"] }),
+      );
+      execFileMock.mockImplementation((...rest: unknown[]) => {
+        resolveExecFileCallback(rest)(new Error("disabled"));
+      });
+
+      const snapshot = await getSystemBackupsSnapshot();
+      expect(snapshot.backups.map((backup) => backup.id)).not.toContain("backup-evil");
+    });
   });
 });

@@ -1,18 +1,39 @@
 import "server-only";
 
 import { execFile } from "node:child_process";
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  statfs,
+  writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { serverEnv } from "@/lib/server/env";
 import { resolveStoreConfigDirectory } from "@/lib/server/modules/store/catalog-config";
-import { resolveDataRootDirectory, resolveStoreStacksRoot } from "@/lib/server/storage/data-root";
-import type {
-  SystemBackupDayOfWeek,
-  SystemBackupListResponse,
-  SystemBackupSettings,
-  SystemBackupSummary,
+import {
+  resolveDataRootDirectory,
+  resolveStoreAppDataRoot,
+  resolveStoreStacksRoot,
+} from "@/lib/server/storage/data-root";
+import {
+  SYSTEM_BACKUP_MAX_EXCLUDED_PATHS,
+  SYSTEM_BACKUP_SCOPE_OPTIONS,
+  type SystemBackupDayOfWeek,
+  type SystemBackupFoldersResponse,
+  type SystemBackupListResponse,
+  type SystemBackupRunAcceptedResponse,
+  type SystemBackupRunStatus,
+  type SystemBackupScope,
+  type SystemBackupSettings,
+  type SystemBackupSummary,
 } from "@/lib/shared/contracts/system";
 
 const execFileAsync = promisify(execFile);
@@ -22,6 +43,23 @@ const SYSTEMD_TIMER_PATH = "/etc/systemd/system/homeio-scheduled-backup.timer";
 const SYSTEMD_SERVICE_PATH = "/etc/systemd/system/homeio-scheduled-backup.service";
 const BACKUP_LOG_PATH = "/var/log/homeio-backup.log";
 const RESTORE_LOG_PATH = "/var/log/homeio-restore.log";
+const RUN_MARKER_FILE = ".backup-run.json";
+const LAST_RESULT_FILE = ".backup-last-result.json";
+const PARTIAL_SUFFIX = ".partial";
+// A run the API queued has not written its pid yet; past this it never started.
+const QUEUED_RUN_GRACE_MS = 2 * 60_000;
+const DISK_CHECK_INTERVAL_MS = 5_000;
+const MIN_FREE_BYTES = 1024 ** 3;
+const MIN_FREE_RATIO = 0.02;
+const FOLDER_SIZE_TIMEOUT_MS = 15_000;
+const FOLDER_SIZE_CACHE_MS = 5 * 60_000;
+
+export class BackupSettingsValidationError extends Error {}
+export class BackupAlreadyRunningError extends Error {
+  constructor() {
+    super("A backup is already running");
+  }
+}
 
 const BACKUP_DAY_OPTIONS: SystemBackupDayOfWeek[] = [
   "monday",
@@ -49,6 +87,8 @@ const DEFAULT_SETTINGS: SystemBackupSettings = {
   dayOfWeek: "sunday",
   time: "03:00",
   retentionCount: 7,
+  scope: "full",
+  excludedPaths: [],
 };
 
 function resolveConfiguredPath(inputPath: string) {
@@ -63,6 +103,11 @@ function shellEscape(value: string) {
 
 function escapeTarTransformPattern(value: string) {
   return value.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+}
+
+/** `find -name` takes a glob; a folder literally named "a*" must not match "abc". */
+function escapeFindNamePattern(value: string) {
+  return value.replace(/[*?[\]\\]/g, "\\$&");
 }
 
 function normalizeTarPath(value: string) {
@@ -96,27 +141,72 @@ async function directoryExists(target: string) {
     });
 }
 
+/**
+ * A data-root-relative folder, in a form that is safe to hand to tar and to the
+ * restore script's `rm -rf`: no absolute paths, no "..", nothing that
+ * normalizes to something else.
+ */
+function normalizeRelativeDataPath(value: string): string | null {
+  const trimmed = value.trim().replace(/^\.\/+/, "").replace(/\/+$/, "");
+  if (!trimmed || trimmed.length > 512 || /[\0\n\r]/.test(trimmed)) return null;
+  if (path.posix.isAbsolute(trimmed)) return null;
+  const normalized = path.posix.normalize(trimmed);
+  if (normalized !== trimmed || normalized === "." || normalized === ".." || normalized.startsWith("../")) {
+    return null;
+  }
+  return normalized;
+}
+
+export function normalizeExcludedPaths(input: unknown): string[] {
+  if (!Array.isArray(input)) {
+    throw new BackupSettingsValidationError("Excluded folders must be a list");
+  }
+  if (input.length > SYSTEM_BACKUP_MAX_EXCLUDED_PATHS) {
+    throw new BackupSettingsValidationError(
+      `You can skip at most ${SYSTEM_BACKUP_MAX_EXCLUDED_PATHS} folders`,
+    );
+  }
+
+  const normalized = input.map((entry) => {
+    const value = typeof entry === "string" ? normalizeRelativeDataPath(entry) : null;
+    if (!value) {
+      throw new BackupSettingsValidationError(
+        `"${String(entry)}" is not a folder inside the data root`,
+      );
+    }
+    return value;
+  });
+
+  return [...new Set(normalized)].sort();
+}
+
 function validateBackupSettings(input: SystemBackupSettings) {
   if (input.frequency !== "daily" && input.frequency !== "weekly") {
-    throw new Error("Backup frequency must be daily or weekly");
+    throw new BackupSettingsValidationError("Backup frequency must be daily or weekly");
   }
 
   if (!BACKUP_DAY_OPTIONS.includes(input.dayOfWeek)) {
-    throw new Error("Backup day must be a valid weekday");
+    throw new BackupSettingsValidationError("Backup day must be a valid weekday");
   }
 
   if (!/^\d{2}:\d{2}$/.test(input.time)) {
-    throw new Error("Backup time must use HH:MM format");
+    throw new BackupSettingsValidationError("Backup time must use HH:MM format");
   }
 
   const [hour, minute] = input.time.split(":").map(Number);
   if (!Number.isInteger(hour) || !Number.isInteger(minute) || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
-    throw new Error("Backup time must use a valid 24-hour clock value");
+    throw new BackupSettingsValidationError("Backup time must use a valid 24-hour clock value");
   }
 
   if (!Number.isInteger(input.retentionCount) || input.retentionCount < 1 || input.retentionCount > 365) {
-    throw new Error("Retention count must be between 1 and 365");
+    throw new BackupSettingsValidationError("Retention count must be between 1 and 365");
   }
+
+  if (!SYSTEM_BACKUP_SCOPE_OPTIONS.includes(input.scope)) {
+    throw new BackupSettingsValidationError("Backup contents must be full, apps or settings");
+  }
+
+  normalizeExcludedPaths(input.excludedPaths);
 }
 
 function parseBackupSettings(rawValue: string | null): SystemBackupSettings {
@@ -134,10 +224,16 @@ function parseBackupSettings(rawValue: string | null): SystemBackupSettings {
         : DEFAULT_SETTINGS.dayOfWeek,
       time: typeof parsed.time === "string" ? parsed.time : DEFAULT_SETTINGS.time,
       retentionCount: typeof parsed.retentionCount === "number" ? parsed.retentionCount : DEFAULT_SETTINGS.retentionCount,
+      scope: parsed.scope && SYSTEM_BACKUP_SCOPE_OPTIONS.includes(parsed.scope)
+        ? parsed.scope
+        : DEFAULT_SETTINGS.scope,
+      excludedPaths: Array.isArray(parsed.excludedPaths)
+        ? normalizeExcludedPaths(parsed.excludedPaths)
+        : DEFAULT_SETTINGS.excludedPaths,
     };
 
     validateBackupSettings(settings);
-    return settings;
+    return { ...settings, excludedPaths: normalizeExcludedPaths(settings.excludedPaths) };
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -232,17 +328,32 @@ function buildOnCalendar(settings: SystemBackupSettings) {
   return `${DAY_TO_ON_CALENDAR[settings.dayOfWeek]} *-*-* ${hour}:${minute}:00`;
 }
 
+function resolveBackupRunnerPath() {
+  return path.join(process.cwd(), "dist-server/lib/server/modules/system/backup-runner.js");
+}
+
+/**
+ * The unit reads the install's own .env, like home-server.service does. It
+ * used to export only NODE_ENV and DATABASE_URL (the latter in plain text in a
+ * world-readable file), so the runner died on the first required variable it
+ * lacked and no scheduled backup ever ran.
+ */
 function buildScheduledBackupServiceFile() {
   const workdir = process.cwd();
-  const runnerPath = path.join(workdir, "dist-server/lib/server/modules/system/backup-runner.js");
-  const command = [
-    `cd ${shellEscape(workdir)}`,
-    `export NODE_ENV=production`,
-    `export DATABASE_URL=${shellEscape(serverEnv.DATABASE_URL)}`,
-    `exec /usr/bin/env node ${shellEscape(runnerPath)} >> ${shellEscape(BACKUP_LOG_PATH)} 2>&1`,
-  ].join("; ");
-
-  return `[Unit]\nDescription=Homeio scheduled backup\n\n[Service]\nType=oneshot\nExecStart=/usr/bin/env bash -lc ${shellEscape(command)}\n`;
+  return [
+    "[Unit]",
+    "Description=Homeio scheduled backup",
+    "",
+    "[Service]",
+    "Type=oneshot",
+    `WorkingDirectory=${workdir}`,
+    "Environment=NODE_ENV=production",
+    `EnvironmentFile=-${path.join(workdir, ".env")}`,
+    `ExecStart=/usr/bin/env node ${resolveBackupRunnerPath()}`,
+    `StandardOutput=append:${BACKUP_LOG_PATH}`,
+    `StandardError=append:${BACKUP_LOG_PATH}`,
+    "",
+  ].join("\n");
 }
 
 function buildScheduledBackupTimerFile(settings: SystemBackupSettings) {
@@ -288,8 +399,28 @@ export async function clearSystemBackupSchedule() {
   await runSystemctl("daemon-reload").catch(() => undefined);
 }
 
-export async function updateSystemBackupSettings(settings: SystemBackupSettings) {
-  validateBackupSettings(settings);
+export type SystemBackupSettingsInput = Omit<SystemBackupSettings, "scope" | "excludedPaths"> &
+  Partial<Pick<SystemBackupSettings, "scope" | "excludedPaths">>;
+
+export async function updateSystemBackupSettings(input: SystemBackupSettingsInput) {
+  // Clients that predate backup contents send only the schedule; keep what
+  // was chosen rather than silently widening the backup back to everything.
+  const stored = await readStoredBackupSettings();
+  const merged: SystemBackupSettings = {
+    ...input,
+    scope: input.scope ?? stored.scope,
+    excludedPaths: input.excludedPaths ?? stored.excludedPaths,
+  };
+  validateBackupSettings(merged);
+  const settings: SystemBackupSettings = {
+    enabled: merged.enabled,
+    frequency: merged.frequency,
+    dayOfWeek: merged.dayOfWeek,
+    time: merged.time,
+    retentionCount: merged.retentionCount,
+    scope: merged.scope,
+    excludedPaths: normalizeExcludedPaths(merged.excludedPaths),
+  };
 
   await mkdir(path.dirname(BACKUP_CONFIG_PATH), { recursive: true });
   await writeFile(BACKUP_CONFIG_PATH, `${JSON.stringify(settings, null, 2)}\n`, "utf8");
@@ -330,6 +461,25 @@ async function parseBackupManifest(manifestPath: string): Promise<SystemBackupSu
       return null;
     }
 
+    // These paths reach the restore script's `rm -rf`; one that does not
+    // normalize cleanly makes the whole manifest untrustworthy.
+    let dataRootPaths: string[] | null = null;
+    if (Array.isArray(parsed.dataRootPaths)) {
+      const normalized = parsed.dataRootPaths.map((entry) =>
+        typeof entry === "string" ? normalizeRelativeDataPath(entry) : null,
+      );
+      if (normalized.some((entry) => entry === null)) return null;
+      dataRootPaths = normalized as string[];
+    }
+    let excludedPaths: string[] = [];
+    if (Array.isArray(parsed.excludedPaths)) {
+      try {
+        excludedPaths = normalizeExcludedPaths(parsed.excludedPaths);
+      } catch {
+        return null;
+      }
+    }
+
     return {
       id: parsed.id,
       createdAt: parsed.createdAt,
@@ -344,6 +494,10 @@ async function parseBackupManifest(manifestPath: string): Promise<SystemBackupSu
       // it, so absence means false here rather than the usual "assume true".
       storeConfigIncluded: parsed.storeConfigIncluded === true,
       status: parsed.status === "failed" ? "failed" : "completed",
+      // Backups before contents existed always carried everything.
+      scope: parsed.scope && SYSTEM_BACKUP_SCOPE_OPTIONS.includes(parsed.scope) ? parsed.scope : "full",
+      dataRootPaths,
+      excludedPaths,
     };
   } catch {
     return null;
@@ -373,17 +527,316 @@ export async function listSystemBackups(): Promise<SystemBackupSummary[]> {
   }
 }
 
+type RunMarker = {
+  startedAt: string;
+  /** Null while the API has queued a run whose process has not started yet. */
+  pid: number | null;
+  scope: SystemBackupScope;
+};
+
+type LastRunResult = NonNullable<SystemBackupRunStatus["lastResult"]>;
+
+function isProcessAlive(pid: number) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // EPERM still means the process exists.
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+async function readJsonFile<T>(filePath: string): Promise<T | null> {
+  try {
+    return JSON.parse(await readFile(filePath, "utf8")) as T;
+  } catch {
+    return null;
+  }
+}
+
+async function readRunMarker(backupRoot: string) {
+  const marker = await readJsonFile<Partial<RunMarker>>(path.join(backupRoot, RUN_MARKER_FILE));
+  if (!marker || typeof marker.startedAt !== "string") return null;
+  return {
+    startedAt: marker.startedAt,
+    pid: typeof marker.pid === "number" ? marker.pid : null,
+    scope: marker.scope && SYSTEM_BACKUP_SCOPE_OPTIONS.includes(marker.scope) ? marker.scope : "full",
+  } satisfies RunMarker;
+}
+
+function isRunMarkerLive(marker: RunMarker) {
+  if (marker.pid !== null) return isProcessAlive(marker.pid);
+  return Date.now() - Date.parse(marker.startedAt) < QUEUED_RUN_GRACE_MS;
+}
+
+async function writeRunMarker(backupRoot: string, marker: RunMarker) {
+  await writeFile(path.join(backupRoot, RUN_MARKER_FILE), `${JSON.stringify(marker)}\n`, "utf8");
+}
+
+/**
+ * One backup at a time: a scheduled run and a manual one used to be able to
+ * write into the same folder at once. A marker the API queued (no pid yet) is
+ * taken over by the run it launched.
+ */
+async function acquireRunLock(backupRoot: string, scope: SystemBackupScope) {
+  const existing = await readRunMarker(backupRoot);
+  if (existing && existing.pid !== null && existing.pid !== process.pid && isProcessAlive(existing.pid)) {
+    throw new BackupAlreadyRunningError();
+  }
+
+  const marker: RunMarker = {
+    startedAt: existing?.pid === null && isRunMarkerLive(existing) ? existing.startedAt : new Date().toISOString(),
+    pid: process.pid,
+    scope,
+  };
+  await writeRunMarker(backupRoot, marker);
+}
+
+async function releaseRunLock(backupRoot: string) {
+  const marker = await readRunMarker(backupRoot);
+  if (marker?.pid === process.pid) {
+    await rm(path.join(backupRoot, RUN_MARKER_FILE), { force: true }).catch(() => undefined);
+  }
+}
+
+async function writeLastResult(backupRoot: string, result: LastRunResult) {
+  await writeFile(path.join(backupRoot, LAST_RESULT_FILE), `${JSON.stringify(result)}\n`, "utf8").catch(
+    () => undefined,
+  );
+}
+
+/**
+ * Leftovers of runs that never finished: work folders, half-written archives
+ * and archives that never got a manifest (which the list cannot show and a
+ * restore cannot use). Only called while holding the run lock.
+ */
+async function removeAbandonedBackupFiles(backupRoot: string) {
+  const entries = await readdir(backupRoot).catch(() => [] as string[]);
+  const manifests = new Set(entries.filter((entry) => entry.endsWith(".manifest.json")));
+  const abandoned = entries.filter(
+    (entry) =>
+      entry.startsWith(".tmp-") ||
+      entry.endsWith(PARTIAL_SUFFIX) ||
+      (entry.startsWith("backup-") &&
+        entry.endsWith(".tar.gz") &&
+        !manifests.has(entry.replace(/\.tar\.gz$/, ".manifest.json"))),
+  );
+
+  await Promise.all(
+    abandoned.map((entry) =>
+      rm(path.join(backupRoot, entry), { recursive: true, force: true }).catch(() => undefined),
+    ),
+  );
+}
+
+async function readFreeSpace(target: string) {
+  try {
+    const stats = await statfs(target);
+    return {
+      freeBytes: stats.bavail * stats.bsize,
+      totalBytes: stats.blocks * stats.bsize,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function minimumFreeBytes(totalBytes: number) {
+  return Math.max(MIN_FREE_BYTES, totalBytes * MIN_FREE_RATIO);
+}
+
+async function isDiskNearlyFull(target: string) {
+  const space = await readFreeSpace(target);
+  return space !== null && space.freeBytes < minimumFreeBytes(space.totalBytes);
+}
+
+const DISK_FULL_MESSAGE =
+  "Backup stopped: the disk is almost full. Skip large folders or choose a smaller backup.";
+
+/**
+ * Runs tar while watching the disk: a full backup of a data root with
+ * downloads in it used to fill the disk and be cut off mid-archive.
+ * GNU tar exits 1 when a file changed while it was read, which is normal for
+ * a live server; the archive is still usable.
+ */
+function runTarWithDiskGuard(args: string[], watchDirectory: string) {
+  return new Promise<void>((resolve, reject) => {
+    let stopReason: string | null = null;
+    const child = execFile("tar", args, { env: process.env, maxBuffer: 16 * 1024 * 1024 }, (error) => {
+      clearInterval(timer);
+      if (stopReason) {
+        reject(new Error(stopReason));
+        return;
+      }
+      if (error && (error as { code?: unknown }).code !== 1) {
+        reject(error);
+        return;
+      }
+      resolve();
+    });
+    const timer = setInterval(() => {
+      void isDiskNearlyFull(watchDirectory).then((full) => {
+        if (!full || stopReason) return;
+        stopReason = DISK_FULL_MESSAGE;
+        child?.kill("SIGTERM");
+      });
+    }, DISK_CHECK_INTERVAL_MS);
+  });
+}
+
+function relativeInsideDataRoot(target: string, dataRoot: string) {
+  if (isOutsideDataRoot(target, dataRoot)) return null;
+  const relative = normalizeTarPath(path.relative(dataRoot, target));
+  return relative ? normalizeRelativeDataPath(relative) : null;
+}
+
+/**
+ * The data-root folders a scope carries; null for the whole data root. Stacks
+ * and the store registry ride along here when they live under the data root,
+ * and as their own members otherwise.
+ */
+async function resolveScopeDataRootPaths(scope: SystemBackupScope, dataRoot: string) {
+  if (scope === "full") return null;
+
+  const candidates = [
+    resolveStoreStacksRoot(),
+    resolveStoreConfigDirectory(),
+    ...(scope === "apps" ? [resolveStoreAppDataRoot()] : []),
+  ];
+  const paths: string[] = [];
+  for (const candidate of candidates) {
+    const relative = relativeInsideDataRoot(candidate, dataRoot);
+    if (relative && (await directoryExists(candidate))) paths.push(relative);
+  }
+
+  // A folder already carried by a parent in the list would be archived twice.
+  return [...new Set(paths)]
+    .sort()
+    .filter((entry, _index, all) => !all.some((other) => other !== entry && entry.startsWith(`${other}/`)));
+}
+
+function getBackupRunStatusFromFiles(
+  marker: RunMarker | null,
+  lastResult: LastRunResult | null,
+  bytesWritten: number | null,
+): SystemBackupRunStatus {
+  const running = marker !== null && isRunMarkerLive(marker);
+  return {
+    running,
+    startedAt: running ? marker.startedAt : null,
+    scope: running ? marker.scope : null,
+    bytesWritten: running ? bytesWritten : null,
+    lastResult,
+  };
+}
+
+async function readPartialArchiveBytes(backupRoot: string) {
+  const entries = await readdir(backupRoot).catch(() => [] as string[]);
+  const sizes = await Promise.all(
+    entries
+      .filter((entry) => entry.endsWith(PARTIAL_SUFFIX))
+      .map((entry) => stat(path.join(backupRoot, entry)).then((info) => info.size).catch(() => 0)),
+  );
+  return sizes.length > 0 ? sizes.reduce((sum, size) => sum + size, 0) : null;
+}
+
+export async function getSystemBackupRunStatus(): Promise<SystemBackupRunStatus> {
+  const backupRoot = resolveManagedBackupRoot();
+  const [marker, lastResult, bytesWritten] = await Promise.all([
+    readRunMarker(backupRoot),
+    readJsonFile<LastRunResult>(path.join(backupRoot, LAST_RESULT_FILE)),
+    readPartialArchiveBytes(backupRoot),
+  ]);
+  return getBackupRunStatusFromFiles(marker, lastResult, bytesWritten);
+}
+
+/** Before the first backup the folder does not exist; measure the disk it will be on. */
+async function findExistingAncestor(target: string) {
+  let current = target;
+  while (!(await directoryExists(current).catch(() => false))) {
+    const parent = path.dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  return current;
+}
+
+function describeBackupError(error: unknown) {
+  const err = error as NodeJS.ErrnoException & { path?: string };
+  if (err?.code === "ENOENT" && typeof err.path === "string" && !err.path.includes("/")) {
+    return `${err.path} is not installed on this server, so backups cannot run.`;
+  }
+  return error instanceof Error ? error.message : "Backup failed";
+}
+
 export async function getSystemBackupsSnapshot(): Promise<SystemBackupListResponse> {
-  const [settings, backups] = await Promise.all([
+  const backupRoot = resolveManagedBackupRoot();
+  const [settings, backups, run, space] = await Promise.all([
     getSystemBackupSettings(),
     listSystemBackups(),
+    getSystemBackupRunStatus(),
+    readFreeSpace(await findExistingAncestor(backupRoot)),
   ]);
 
   return {
     settings,
     backups,
-    backupRoot: resolveManagedBackupRoot(),
+    backupRoot,
+    dataRoot: resolveManagedRestoreDataRoot(),
+    run,
+    freeBytes: space?.freeBytes ?? null,
   };
+}
+
+let folderSizeCache: { at: number; value: SystemBackupFoldersResponse } | null = null;
+
+async function measureFolderBytes(target: string) {
+  try {
+    // -k is the one unit both GNU and BSD du agree on.
+    const { stdout } = await execFileAsync("du", ["-sk", "-x", target], {
+      timeout: FOLDER_SIZE_TIMEOUT_MS,
+    });
+    const kilobytes = Number.parseInt(stdout.trim().split(/\s+/)[0] ?? "", 10);
+    return Number.isFinite(kilobytes) ? kilobytes * 1024 : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Top-level folders of the data root, to choose what a full backup skips. */
+export async function listSystemBackupFolders(): Promise<SystemBackupFoldersResponse> {
+  if (folderSizeCache && Date.now() - folderSizeCache.at < FOLDER_SIZE_CACHE_MS) {
+    return folderSizeCache.value;
+  }
+
+  const dataRoot = resolveManagedRestoreDataRoot();
+  const backupsFolder = relativeInsideDataRoot(resolveManagedBackupRoot(), dataRoot)?.split("/")[0];
+  const entries = await readdir(dataRoot, { withFileTypes: true }).catch(() => []);
+  const appFolders = new Set(
+    [resolveStoreStacksRoot(), resolveStoreConfigDirectory(), resolveStoreAppDataRoot()]
+      .map((candidate) => relativeInsideDataRoot(candidate, dataRoot)?.split("/")[0])
+      .filter(Boolean),
+  );
+  const names = entries
+    .filter((entry) => entry.isDirectory() && entry.name !== backupsFolder && normalizeRelativeDataPath(entry.name))
+    .map((entry) => entry.name)
+    // Hidden system folders (.Trash, .Shared) after the user's own.
+    .sort((left, right) =>
+      Number(left.startsWith(".")) - Number(right.startsWith(".")) || left.localeCompare(right),
+    );
+  const sizes = await Promise.all(names.map((name) => measureFolderBytes(path.join(dataRoot, name))));
+
+  const value: SystemBackupFoldersResponse = {
+    dataRoot,
+    folders: names.map((name, index) => ({
+      path: name,
+      sizeBytes: sizes[index] ?? null,
+      usedByApps: appFolders.has(name),
+    })),
+    sizesComplete: sizes.every((size) => size !== null),
+  };
+  folderSizeCache = { at: Date.now(), value };
+  return value;
 }
 
 async function pruneStoredBackups(retentionCount: number) {
@@ -399,18 +852,20 @@ async function pruneStoredBackups(retentionCount: number) {
   );
 }
 
-export async function runSystemBackupNow(): Promise<SystemBackupSummary> {
-  const settings = await getSystemBackupSettings();
-  validateBackupSettings(settings);
-
-  const backupRoot = resolveManagedBackupRoot();
+async function createBackupArchive(settings: SystemBackupSettings, backupRoot: string) {
   const dataRoot = resolveManagedRestoreDataRoot();
   const stacksRoot = resolveStoreStacksRoot();
   const backupId = createBackupId();
   const archivePath = getBackupArchivePath(backupRoot, backupId);
+  const partialPath = `${archivePath}${PARTIAL_SUFFIX}`;
   const manifestPath = getBackupManifestPath(backupRoot, backupId);
+  const dataRootPaths = await resolveScopeDataRootPaths(settings.scope, dataRoot);
+  const excludedPaths = settings.scope === "full" ? settings.excludedPaths : [];
 
-  await mkdir(backupRoot, { recursive: true });
+  if (await isDiskNearlyFull(backupRoot)) {
+    throw new Error("Not enough free disk space to start a backup.");
+  }
+
   const workRoot = await mkdtemp(path.join(backupRoot, ".tmp-"));
 
   const dumpPath = path.join(workRoot, "database.sql");
@@ -419,9 +874,13 @@ export async function runSystemBackupNow(): Promise<SystemBackupSummary> {
   const backupRootRelative = path.relative(dataRootParent, backupRoot);
   const tarArgs = [
     "-czf",
-    archivePath,
+    partialPath,
+    // Exclusions are literal paths from the archive's root, not patterns.
+    "--anchored",
+    "--no-wildcards",
     "--exclude",
     normalizeTarPath(backupRootRelative),
+    ...excludedPaths.flatMap((excluded) => ["--exclude", `${dataRootBase}/${excluded}`]),
     "-C",
     workRoot,
     "--transform",
@@ -431,7 +890,9 @@ export async function runSystemBackupNow(): Promise<SystemBackupSummary> {
     dataRootParent,
     "--transform",
     `s,^${escapeTarTransformPattern(dataRootBase)},data-root,`,
-    dataRootBase,
+    ...(dataRootPaths === null
+      ? [dataRootBase]
+      : dataRootPaths.map((relative) => `${dataRootBase}/${relative}`)),
   ];
   const stacksRootOutsideDataRoot = isOutsideDataRoot(stacksRoot, dataRoot);
   const stacksRootExists = await directoryExists(stacksRoot);
@@ -459,9 +920,10 @@ export async function runSystemBackupNow(): Promise<SystemBackupSummary> {
       tarArgs.push("-C", workRoot, "store-config");
     }
 
-    await execFileAsync("tar", tarArgs, {
-      env: process.env,
-    });
+    await runTarWithDiskGuard(tarArgs, backupRoot);
+    // Only a finished archive gets the real name, so an interrupted run can
+    // never leave something that looks like a backup.
+    await rename(partialPath, archivePath);
 
     const archiveStats = await stat(archivePath);
     const summary: SystemBackupSummary = {
@@ -472,19 +934,100 @@ export async function runSystemBackupNow(): Promise<SystemBackupSummary> {
       hostname: os.hostname(),
       backupPath: archivePath,
       dbDumpIncluded: true,
-      dataRootIncluded: true,
+      dataRootIncluded: dataRootPaths === null,
       stacksRootIncluded: stacksRootOutsideDataRoot && stacksRootExists,
       storeConfigIncluded: storeConfigArchived,
       status: "completed",
+      scope: settings.scope,
+      dataRootPaths,
+      excludedPaths,
     };
 
     await writeFile(manifestPath, `${JSON.stringify(summary, null, 2)}\n`, "utf8");
-    await pruneStoredBackups(settings.retentionCount);
-
     return summary;
+  } catch (error) {
+    await rm(partialPath, { force: true }).catch(() => undefined);
+    throw error;
   } finally {
     await rm(workRoot, { recursive: true, force: true }).catch(() => undefined);
   }
+}
+
+export async function runSystemBackupNow(): Promise<SystemBackupSummary> {
+  const settings = await getSystemBackupSettings();
+  validateBackupSettings(settings);
+
+  const backupRoot = resolveManagedBackupRoot();
+  await mkdir(backupRoot, { recursive: true });
+  await acquireRunLock(backupRoot, settings.scope);
+
+  try {
+    await removeAbandonedBackupFiles(backupRoot);
+    const summary = await createBackupArchive(settings, backupRoot);
+    await pruneStoredBackups(settings.retentionCount);
+    await writeLastResult(backupRoot, {
+      status: "completed",
+      finishedAt: new Date().toISOString(),
+      backupId: summary.id,
+      error: null,
+    });
+    return summary;
+  } catch (error) {
+    await writeLastResult(backupRoot, {
+      status: "failed",
+      finishedAt: new Date().toISOString(),
+      backupId: null,
+      error: describeBackupError(error),
+    });
+    throw error;
+  } finally {
+    await releaseRunLock(backupRoot);
+  }
+}
+
+/**
+ * Starts a backup without waiting for it. On a systemd host it runs in its own
+ * transient unit, so it survives the home-server restart an update triggers;
+ * backups used to run inside the HTTP request and died with the service.
+ */
+export async function startSystemBackup(): Promise<SystemBackupRunAcceptedResponse> {
+  const settings = await getSystemBackupSettings();
+  validateBackupSettings(settings);
+
+  const backupRoot = resolveManagedBackupRoot();
+  await mkdir(backupRoot, { recursive: true });
+  const existing = await readRunMarker(backupRoot);
+  if (existing && isRunMarkerLive(existing)) {
+    throw new BackupAlreadyRunningError();
+  }
+
+  const startedAt = new Date().toISOString();
+  await writeRunMarker(backupRoot, { startedAt, pid: null, scope: settings.scope });
+
+  const launchedDetached =
+    serverEnv.NODE_ENV === "production" &&
+    (await execFileAsync("systemd-run", [
+      `--unit=homeio-backup-${Date.now()}`,
+      "--description=Homeio backup",
+      "--no-block",
+      "--collect",
+      `--property=WorkingDirectory=${process.cwd()}`,
+      "--setenv=NODE_ENV=production",
+      `--property=StandardOutput=append:${BACKUP_LOG_PATH}`,
+      `--property=StandardError=append:${BACKUP_LOG_PATH}`,
+      "/usr/bin/env",
+      "node",
+      resolveBackupRunnerPath(),
+    ])
+      .then(() => true)
+      .catch(() => false));
+
+  if (!launchedDetached) {
+    // No systemd (Docker, development): run in this process.
+    void runSystemBackupNow().catch(() => undefined);
+  }
+
+  return { accepted: true, startedAt };
 }
 
 export function buildRestoreShellCommand(backup: SystemBackupSummary) {
@@ -526,8 +1069,34 @@ export function buildRestoreShellCommand(backup: SystemBackupSummary) {
     !path.isAbsolute(backupRootRelativeToData)
       ? backupRootRelativeToData.split(path.sep)[0]
       : null;
-  // Nothing to spare when the backups live outside the data root.
-  const keepBackups = backupDirName ? `! -name ${shellEscape(backupDirName)} ` : "";
+  // Folders a full backup skipped are not in the archive, so a restore must
+  // leave them as they are; a folder holding a skipped subfolder is merged
+  // rather than replaced. Nothing to spare when the backups live outside the
+  // data root and nothing was skipped.
+  const keptTopLevel = [
+    ...new Set([
+      ...(backupDirName ? [backupDirName] : []),
+      ...backup.excludedPaths.map((excluded) => excluded.split("/")[0]!),
+    ]),
+  ];
+  const keepTopLevel = keptTopLevel
+    .map((name) => `! -name ${shellEscape(escapeFindNamePattern(name))} `)
+    .join("");
+  const restoredDataRoot = path.join(restoreRoot, "data-root");
+  const dataRootSteps =
+    backup.dataRootPaths === null
+      ? [
+          `if [ -d ${shellEscape(dataRoot)} ]; then find ${shellEscape(dataRoot)} -mindepth 1 -maxdepth 1 ${keepTopLevel}-exec rm -rf {} +; else mkdir -p ${shellEscape(dataRoot)}; fi`,
+          `mkdir -p ${shellEscape(dataRoot)}`,
+          `cp -a ${shellEscape(restoredDataRootContents)} ${shellEscape(`${dataRoot}/`)}`,
+        ]
+      : // Partial backups replace only the folders they carry; the rest of
+        // the data root (the user's files) is never touched.
+        backup.dataRootPaths.map((relative) => {
+          const source = path.join(restoredDataRoot, relative);
+          const target = path.join(dataRoot, relative);
+          return `if [ -e ${shellEscape(source)} ]; then rm -rf ${shellEscape(target)}; mkdir -p ${shellEscape(path.dirname(target))}; cp -a ${shellEscape(source)} ${shellEscape(target)}; fi`;
+        });
 
   return [
     `set -Eeuo pipefail`,
@@ -551,9 +1120,7 @@ export function buildRestoreShellCommand(backup: SystemBackupSummary) {
     // database dump. `set -e` sends a failure here to the recovery trap with
     // the server still intact.
     `test -s ${shellEscape(dumpFile)}`,
-    `if [ -d ${shellEscape(dataRoot)} ]; then find ${shellEscape(dataRoot)} -mindepth 1 -maxdepth 1 ${keepBackups}-exec rm -rf {} +; else mkdir -p ${shellEscape(dataRoot)}; fi`,
-    `mkdir -p ${shellEscape(dataRoot)}`,
-    `cp -a ${shellEscape(restoredDataRootContents)} ${shellEscape(`${dataRoot}/`)}`,
+    ...dataRootSteps,
     `if [ -d ${shellEscape(restoredExternalStacksRoot)} ]; then rm -rf ${shellEscape(stacksRoot)}; mkdir -p ${shellEscape(path.dirname(stacksRoot))}; cp -a ${shellEscape(restoredExternalStacksRoot)} ${shellEscape(stacksRoot)}; fi`,
     // Archives predating the store registry carry no store-config member; the
     // guard leaves whatever is on disk alone rather than wiping the sources.

@@ -158,6 +158,12 @@ export function useSecuritySettingsController(
   };
 }
 
+function haveSameEntries(left: string[], right: string[]) {
+  if (left.length !== right.length) return false;
+  const rightEntries = new Set(right);
+  return left.every((entry) => rightEntries.has(entry));
+}
+
 export function useBackupSettingsController(
   backupSettings: SettingsBackend["backup"]["settings"],
   saveBackupSettings: SettingsBackend["actions"]["saveBackupSettings"],
@@ -168,6 +174,8 @@ export function useBackupSettingsController(
     dayOfWeek: backupSettings.dayOfWeek,
     time: backupSettings.time,
     retentionCount: String(backupSettings.retentionCount),
+    scope: backupSettings.scope,
+    excludedPaths: backupSettings.excludedPaths,
   });
 
   useEffect(() => {
@@ -177,12 +185,16 @@ export function useBackupSettingsController(
       dayOfWeek: backupSettings.dayOfWeek,
       time: backupSettings.time,
       retentionCount: String(backupSettings.retentionCount),
+      scope: backupSettings.scope,
+      excludedPaths: backupSettings.excludedPaths,
     });
   }, [
     backupSettings.dayOfWeek,
     backupSettings.enabled,
+    backupSettings.excludedPaths,
     backupSettings.frequency,
     backupSettings.retentionCount,
+    backupSettings.scope,
     backupSettings.time,
   ]);
 
@@ -192,7 +204,9 @@ export function useBackupSettingsController(
     draft.frequency !== backupSettings.frequency ||
     draft.dayOfWeek !== backupSettings.dayOfWeek ||
     draft.time !== backupSettings.time ||
-    retentionCount !== backupSettings.retentionCount;
+    retentionCount !== backupSettings.retentionCount ||
+    draft.scope !== backupSettings.scope ||
+    !haveSameEntries(draft.excludedPaths, backupSettings.excludedPaths);
   const canSave =
     draftChanged &&
     isBackupTimeValid(draft.time) &&
@@ -223,6 +237,8 @@ export function useBackupSettingsController(
         dayOfWeek: draft.dayOfWeek,
         time: draft.time,
         retentionCount,
+        scope: draft.scope,
+        excludedPaths: draft.excludedPaths,
       });
     },
   };
