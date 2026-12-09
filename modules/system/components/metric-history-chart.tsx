@@ -5,7 +5,7 @@ import type { HistoryMetricKey } from "@/lib/client/metrics-history";
 import type { MetricsHistoryPoint } from "@/lib/shared/contracts/system";
 import { PANEL_INSET } from "@/lib/ui/surface-tokens";
 import { cn } from "@/lib/utils";
-import { useT } from "@/lib/i18n";
+import { msg, useT } from "@/lib/i18n";
 
 const WIDTH = 300;
 const HEIGHT = 64;
@@ -156,7 +156,7 @@ export function MetricHistoryChart({
   formatTime,
   rangeLabel,
   fitToData = false,
-  emptyLabel = "Collecting…",
+  emptyLabel = msg("Collecting…"),
 }: MetricHistoryChartProps) {
   const t = useT();
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
