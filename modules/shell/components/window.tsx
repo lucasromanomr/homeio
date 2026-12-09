@@ -19,6 +19,11 @@ type WindowProps = {
    * button until the tool opens a page of its own.
    */
   mobileRoot?: boolean;
+  /**
+   * Changes when the window's tab is chosen again: the tool steps Back through
+   * its own pages until it shows its first screen.
+   */
+  mobileResetRequest?: number;
   inactive?: boolean;
   icon?: React.ReactNode;
   children: React.ReactNode;
@@ -41,6 +46,7 @@ export function Window({
   title,
   mobile = false,
   mobileRoot = false,
+  mobileResetRequest = 0,
   inactive = false,
   icon,
   children,
@@ -197,6 +203,29 @@ export function Window({
   const hidden = inactive || (isMinimized && !mobile);
   const back = mobilePage?.onBack ?? onClose;
   const largeTitle = mobile && mobileRoot && !mobilePage;
+
+  // Each Back registers the parent page, if any, so keep stepping until the
+  // tool reports none. The cap guards against a tool that never stops.
+  const [resetSteps, setResetSteps] = useState(0);
+  const [handledReset, setHandledReset] = useState(mobileResetRequest);
+  if (handledReset !== mobileResetRequest) {
+    setHandledReset(mobileResetRequest);
+    setResetSteps(32);
+  }
+  const steppedFrom = useRef<MobileWindowPage | null>(null);
+  useEffect(() => {
+    if (resetSteps === 0) return;
+    if (!mobilePage) {
+      steppedFrom.current = null;
+      setResetSteps(0);
+      return;
+    }
+    // Wait for the tool to report the page Back led to.
+    if (steppedFrom.current === mobilePage) return;
+    steppedFrom.current = mobilePage;
+    setResetSteps((steps) => steps - 1);
+    mobilePage.onBack();
+  }, [mobilePage, resetSteps]);
 
   return (
     <div

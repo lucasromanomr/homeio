@@ -6,10 +6,11 @@ import { CommandTerminal } from "@/modules/shell/components/command-terminal";
 import { useTerminalStatus } from "@/modules/shell/hooks/useTerminalStatus";
 import {
   applyTerminalModifiers,
+  cursorKeyData,
   TERMINAL_KEYS,
   type TerminalModifiers,
 } from "@/modules/shell/lib/terminal-keys";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { ITheme, Terminal as XTerm } from "xterm";
 
 export type TerminalAttachRequest = {
@@ -118,6 +119,8 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
   const pendingAttachRef = useRef<string | null>(attachRequest?.container ?? null);
   const lastAttachIdRef = useRef<number | null>(attachRequest?.id ?? null);
   const sendRef = useRef<((data: string) => void) | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const keyboardOverlap = useKeyboardOverlap(rootRef);
   const [modifiers, setModifiers] = useState<TerminalModifiers>({ ctrl: false, alt: false });
   const modifiersRef = useRef(modifiers);
   useEffect(() => {
@@ -291,14 +294,15 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
     if (key.kind === "modifier") {
       setModifiers((current) => ({ ...current, [key.id]: !current[key.id] }));
     } else {
-      sendRef.current?.(applyTerminalModifiers(key.data, modifiersRef.current));
+      const data = cursorKeyData(key.data, termRef.current?.modes.applicationCursorKeysMode ?? false);
+      sendRef.current?.(applyTerminalModifiers(data, modifiersRef.current));
       setModifiers({ ctrl: false, alt: false });
     }
     termRef.current?.focus();
   }
 
   return (
-    <div className="flex h-full w-full flex-col" style={{ background: UBUNTU_THEME.background }}>
+    <div ref={rootRef} className="flex h-full w-full flex-col" style={{ background: UBUNTU_THEME.background, paddingBottom: keyboardOverlap || undefined }}>
       <div
         className="min-h-0 w-full flex-1 overflow-hidden px-2 pt-1.5"
         onClick={() => termRef.current?.focus()}
@@ -330,4 +334,41 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
       </div>
     </div>
   );
+}
+
+/**
+ * How far the on-screen keyboard covers the bottom of an element. iOS Safari
+ * keeps the layout viewport (and 100dvh) when the keyboard opens and only
+ * shrinks the visual viewport, so the overlap is measured against that.
+ */
+function useKeyboardOverlap(ref: RefObject<HTMLElement | null>) {
+  const [overlap, setOverlap] = useState(0);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const element = ref.current;
+        if (!element) return;
+        // Measure without the padding this hook adds.
+        const bottom = element.getBoundingClientRect().bottom;
+        const visibleBottom = viewport.offsetTop + viewport.height;
+        setOverlap((current) => {
+          const next = Math.max(0, Math.round(bottom - visibleBottom));
+          return Math.abs(next - current) < 2 ? current : next;
+        });
+      });
+    };
+    measure();
+    viewport.addEventListener("resize", measure);
+    viewport.addEventListener("scroll", measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener("resize", measure);
+      viewport.removeEventListener("scroll", measure);
+    };
+  }, [ref]);
+  return overlap;
 }
