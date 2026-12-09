@@ -240,8 +240,8 @@ export function UploadProgressDialog({
             {onCancel ? (
               <button
                 onClick={onCancel}
-                aria-label={t("Cancel {operation}", { operation })}
-                title={t("Cancel {operation}", { operation })}
+                aria-label={isUpload ? t("Cancel upload") : t("Cancel extraction")}
+                title={isUpload ? t("Cancel upload") : t("Cancel extraction")}
                 className="group flex size-3 cursor-pointer items-center justify-center rounded-full bg-[#ff5f57] ring-1 ring-inset ring-black/10"
               >
                 <X className="size-[7px] text-[#6a0002] opacity-0 transition-opacity group-hover:opacity-100" />
@@ -288,7 +288,7 @@ export function UploadProgressDialog({
           {onCancel ? (
             <div className="mt-4 flex justify-end">
               <button onClick={onCancel} className={cancelBtn}>
-                {t("Cancel")}{" "}{operation}
+                {isUpload ? t("Cancel upload") : t("Cancel extraction")}
               </button>
             </div>
           ) : null}
