@@ -48,7 +48,7 @@ import { SystemWidgets } from "@/modules/system/components/system-widgets";
 import { UpdateReminder } from "@/modules/system/components/update-reminder";
 import { connectNativeShell, haptic, keepScreenOn, setStatusBarContent } from "@/lib/client/native";
 import { withViewTransition } from "@/lib/client/motion";
-import { focusManager } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -345,10 +345,11 @@ function DesktopShellInner() {
   // The platform around the handheld shell: Android back closes the screen on
   // top, coming back to the app refreshes live data, the status bar text
   // follows what is under it, and the Terminal keeps the screen awake.
-  const nativeState = useRef({ focusedWindow, closeWindow });
+  const queryClient = useQueryClient();
+  const nativeState = useRef({ focusedWindow, closeWindow, queryClient });
   useEffect(() => {
-    nativeState.current = { focusedWindow, closeWindow };
-  }, [focusedWindow, closeWindow]);
+    nativeState.current = { focusedWindow, closeWindow, queryClient };
+  }, [focusedWindow, closeWindow, queryClient]);
   useEffect(() => {
     if (!isMobile) return;
     return connectNativeShell({
@@ -372,11 +373,10 @@ function DesktopShellInner() {
         if (!stepped) close(top);
         return true;
       },
-      // Treat a return to the app like a window refocus, which refetches the
-      // live data on screen.
+      // Coming back from the background: everything on screen may be
+      // stale, whatever its staleTime, so refetch the active queries.
       onResume: () => {
-        focusManager.setFocused(false);
-        focusManager.setFocused(undefined);
+        void nativeState.current.queryClient.invalidateQueries({ refetchType: "active" });
       },
     });
   }, [isMobile]);
