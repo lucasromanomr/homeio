@@ -178,6 +178,8 @@ export function useBackupSettingsController(
     excludedPaths: backupSettings.excludedPaths,
   });
 
+  // Keyed by content: a caller that rebuilds the array each render must not reset the draft in a loop.
+  const excludedPathsKey = backupSettings.excludedPaths.join("\n");
   useEffect(() => {
     setDraft({
       enabled: backupSettings.enabled,
@@ -186,12 +188,12 @@ export function useBackupSettingsController(
       time: backupSettings.time,
       retentionCount: String(backupSettings.retentionCount),
       scope: backupSettings.scope,
-      excludedPaths: backupSettings.excludedPaths,
+      excludedPaths: excludedPathsKey ? excludedPathsKey.split("\n") : [],
     });
   }, [
     backupSettings.dayOfWeek,
     backupSettings.enabled,
-    backupSettings.excludedPaths,
+    excludedPathsKey,
     backupSettings.frequency,
     backupSettings.retentionCount,
     backupSettings.scope,
