@@ -14,6 +14,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 type WindowProps = {
   title: string;
   mobile?: boolean;
+  /**
+   * A handheld tab or sidebar destination: it shows a large title and no Back
+   * button until the tool opens a page of its own.
+   */
+  mobileRoot?: boolean;
   inactive?: boolean;
   icon?: React.ReactNode;
   children: React.ReactNode;
@@ -35,6 +40,7 @@ const SIDE_DOCK_CLEARANCE = 80;
 export function Window({
   title,
   mobile = false,
+  mobileRoot = false,
   inactive = false,
   icon,
   children,
@@ -190,6 +196,7 @@ export function Window({
 
   const hidden = inactive || (isMinimized && !mobile);
   const back = mobilePage?.onBack ?? onClose;
+  const largeTitle = mobile && mobileRoot && !mobilePage;
 
   return (
     <div
@@ -215,6 +222,11 @@ export function Window({
       onMouseDown={mobile ? undefined : () => onFocus?.()}
     >
       {mobile ? (
+        largeTitle ? (
+        <header className="mobile-window-header mobile-window-header-large flex shrink-0 items-end">
+          <h1 className="mobile-large-title min-w-0 flex-1 truncate">{title}</h1>
+        </header>
+        ) : (
         <header
           className="mobile-window-header flex shrink-0 items-center gap-1 border-b border-[var(--mobile-divider)]"
           onTouchStart={(event) => {
@@ -239,6 +251,7 @@ export function Window({
           </button>
           <h1 className="min-w-0 flex-1 truncate text-base font-semibold tracking-[-0.025em]">{mobilePage?.title ?? title}</h1>
         </header>
+        )
       ) : (
       <div
         className="flex items-center justify-between h-11 px-4 bg-popover/80 backdrop-blur-2xl border-b border-glass-border select-none shrink-0"
