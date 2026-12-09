@@ -41,8 +41,6 @@ import { useDesktopAppearance } from "@/modules/shell/hooks/useDesktopAppearance
 import { useRebootRecovery } from "@/modules/shell/hooks/useRebootRecovery";
 import { useServerConnection } from "@/modules/shell/hooks/useServerConnection";
 import { Monitor } from "@/modules/system/components/monitor";
-import { MobileServerSummary } from "@/modules/system/components/mobile-server-summary";
-import { useSystemMetrics } from "@/modules/system/hooks/useSystemMetrics";
 import { DiskManager } from "@/modules/system/components/disk-manager";
 import { NotificationsPanel } from "@/modules/system/components/notifications-panel";
 import { StatusBar } from "@/modules/system/components/status-bar";
@@ -54,15 +52,18 @@ import { toast } from "sonner";
 import { ConnectionLostScreen } from "./connection-lost-screen";
 import { Dock } from "./dock";
 import { LockScreen } from "./lock-screen";
-import { MobileHomeHeader, MobileSettingsAccount, MobileSettingsTools } from "./mobile-home";
+import { MobileSettingsAccount, MobileSettingsTools } from "./mobile-home";
+import { useShellLayout } from "./mobile-navigation";
 import {
-  activeMobileDestination,
-  isMobileDestination,
-  MobileSidebar,
-  MobileTabBar,
-  useShellLayout,
-  type MobileDestination,
-} from "./mobile-navigation";
+  HomeIndicator,
+  NotificationsWidget,
+  SearchPill,
+  ServerWidget,
+  SpringboardDock,
+  SpringboardStatusRow,
+  StorageWidget,
+  type SpringboardDockId,
+} from "./springboard";
 import { RebootOverlay } from "./reboot-overlay";
 import { SessionLoadingScreen } from "./session-loading-screen";
 import { Terminal, type TerminalAttachRequest } from "./terminal";
@@ -99,7 +100,6 @@ function DesktopShellInner() {
   const router = useRouter();
   const layout = useShellLayout();
   const isMobile = layout !== "desktop";
-  const { data: metricsSnapshot } = useSystemMetrics();
   const {
     data: currentUser,
     error: currentUserError,
@@ -510,15 +510,12 @@ function DesktopShellInner() {
     openWindow(id);
   }
 
-  const activeDestination = activeMobileDestination(layout, focusedWindow, mobileParents);
-  const isMobileRoot = (id: string) => isMobile && isMobileDestination(layout, id) && !mobileParents[id];
+  const isMobileRoot = (id: string) => isMobile && !mobileParents[id];
 
-  function selectMobileDestination(id: MobileDestination) {
-    if (id === "home") {
-      setFocusedWindow(null);
-      return;
-    }
-    if (id === activeDestination && openWindows.includes(id)) {
+  // A tool picked from the Dock or a Home widget opens as a root screen. Picking
+  // the tool already on screen returns it to its first screen.
+  function selectMobileDestination(id: SpringboardDockId | "notifications" | "disk-manager") {
+    if (id === focusedWindow && openWindows.includes(id)) {
       // Choosing the current tab again returns to its first screen.
       setMobileResetRequests((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
       setFocusedWindow(id);
@@ -793,32 +790,55 @@ function DesktopShellInner() {
           onOpenSettings={() => openWindow("settings")}
         />}
 
-        {/* Launcher and desktop area */}
-        {(!isMobile || !focusedWindow) && <div className={isMobile
-          ? "mobile-home relative isolate min-h-0 flex-1 overflow-hidden"
-          : "m-12 flex min-h-0 flex-1 overflow-hidden"}>
-          {isMobile && (
-            <div className="mobile-home-top">
-              <MobileHomeHeader
-                hostname={metricsSnapshot?.hostname ?? null}
-                isDemoMode={Boolean(currentUser?.isDemoMode)}
-                showNotifications={layout === "phone"}
-                onSearch={() => { setIsSettingsSearchOpen(true); setSettingsSearchQuery(""); }}
-                onOpenNotifications={() => openWindow("notifications")}
+        {/* Handheld Home: a springboard over the wallpaper, as on iPhone and iPad */}
+        {isMobile && !focusedWindow && (
+          <div className="springboard relative isolate min-h-0 flex-1" data-layout={layout}>
+            {(displayWallpaper || appearance.wallpaper) && (
+              <div
+                aria-hidden="true"
+                className="springboard-wallpaper"
+                style={{ backgroundImage: `url('${displayWallpaper ?? appearance.wallpaper}')` }}
               />
-              <MobileServerSummary
-                onOpenMonitor={() => selectMobileDestination("monitor")}
-                onOpenStorage={() => openWindow("disk-manager")}
-              />
-              <div className="mt-5 flex items-baseline justify-between gap-3">
-                <h2 className="text-[1.375rem] font-bold tracking-[-0.02em]">Apps</h2>
-                <button type="button" onClick={() => selectMobileDestination("app-store")} className="-mr-2 min-h-11 cursor-pointer touch-manipulation rounded-lg px-2 text-[0.9375rem] font-semibold text-[var(--mobile-accent-text)] active:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary">Browse Store</button>
-              </div>
+            )}
+            <SpringboardStatusRow
+              username={currentUser?.username ?? "admin"}
+              isDemoMode={Boolean(currentUser?.isDemoMode)}
+              onOpenNotifications={() => selectMobileDestination("notifications")}
+              onOpenAccount={() => selectMobileDestination("settings")}
+            />
+            <div className="springboard-widgets">
+              <ServerWidget onOpen={() => selectMobileDestination("monitor")} />
+              <StorageWidget onOpen={() => selectMobileDestination("disk-manager")} />
+              {layout === "tablet" && <NotificationsWidget onOpen={() => selectMobileDestination("notifications")} />}
             </div>
-          )}
-          {<AppGrid
-            mobile={isMobile}
-            onBrowseStore={() => selectMobileDestination("app-store")}
+            <div className="springboard-apps">
+              <AppGrid
+                mobile
+                onBrowseStore={() => selectMobileDestination("app-store")}
+                iconSize={appIconSize}
+                animationsEnabled={appearance.animationsEnabled}
+                onViewLogs={(target) => setLogsTarget(target)}
+                onOpenTerminal={({ containerName }) => openContainerTerminal(containerName)}
+                onOpenSettings={(target) => {
+                  setAppSettingsTarget(target);
+                  openWindow("app-settings");
+                }}
+              />
+            </div>
+            <div className="springboard-search-row">
+              <SearchPill onSearch={() => { setIsSettingsSearchOpen(true); setSettingsSearchQuery(""); }} />
+            </div>
+            <div className="springboard-dock-row">
+              <SpringboardDock openIds={openWindows} onSelect={selectMobileDestination} />
+            </div>
+          </div>
+        )}
+
+        {/* Launcher and desktop area */}
+        {!isMobile && <div className="m-12 flex min-h-0 flex-1 overflow-hidden">
+          <AppGrid
+            mobile={false}
+            onBrowseStore={() => openWindow("app-store")}
             iconSize={appIconSize}
             animationsEnabled={appearance.animationsEnabled}
             onViewLogs={(target) => setLogsTarget(target)}
@@ -827,8 +847,8 @@ function DesktopShellInner() {
               setAppSettingsTarget(target);
               openWindow("app-settings");
             }}
-          />}
-          {!isMobile && <SystemWidgets />}
+          />
+          <SystemWidgets />
         </div>}
 
         {/* Windows */}
@@ -889,11 +909,11 @@ function DesktopShellInner() {
               sectionRequest={settingsSectionRequest}
               onOpenDiskManager={() => openWindow("disk-manager")}
               mobileIndexHeader={isMobile ? (
-                <MobileSettingsAccount username={currentUser?.username ?? "admin"} hostname={metricsSnapshot?.hostname ?? null} />
+                <MobileSettingsAccount username={currentUser?.username ?? "admin"} />
               ) : undefined}
               mobileIndexFooter={isMobile ? (
                 <MobileSettingsTools
-                  showTools={layout === "phone"}
+                  showTools
                   isLogoutPending={isLogoutPending}
                   onOpenTerminal={() => handleDockClick("terminal")}
                   onOpenDisks={() => openWindow("disk-manager")}
@@ -1099,15 +1119,7 @@ function DesktopShellInner() {
           </Window>
         )}
 
-        {layout === "phone" && <MobileTabBar active={activeDestination} onSelect={selectMobileDestination} />}
-        {layout === "tablet" && (
-          <MobileSidebar
-            active={activeDestination}
-            onSelect={selectMobileDestination}
-            hostname={metricsSnapshot?.hostname ?? null}
-            username={currentUser?.username ?? "admin"}
-          />
-        )}
+        {isMobile && focusedWindow && <HomeIndicator onHome={() => setFocusedWindow(null)} />}
 
         {/* Command Palette Badge — floats above the dock */}
         {!isMobile && <div className="fixed bottom-[5.75rem] left-1/2 z-40 -translate-x-1/2">

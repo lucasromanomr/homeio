@@ -1,74 +1,19 @@
 "use client";
 
 import {
-  AlertRegular,
   ChevronRightRegular,
   HardDriveRegular,
   LockClosedRegular,
-  SearchRegular,
   SignOutRegular,
   WindowConsoleRegular,
 } from "@fluentui/react-icons";
-import { useMemo } from "react";
-import { useNotifications } from "@/modules/system/hooks/useNotifications";
+import { useSystemMetrics } from "@/modules/system/hooks/useSystemMetrics";
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric" });
+type AccountProps = { username: string };
 
-type HeaderProps = {
-  hostname: string | null;
-  isDemoMode: boolean;
-  /** A tablet shows Notifications in its sidebar, so the bell is left out. */
-  showNotifications: boolean;
-  onSearch: () => void;
-  onOpenNotifications: () => void;
-};
-
-/** Date, search, notifications and a large "Home" title, as on an iOS tab root. */
-export function MobileHomeHeader({ hostname, isDemoMode, showNotifications, onSearch, onOpenNotifications }: HeaderProps) {
-  const today = useMemo(() => dateFormat.format(new Date()), []);
-  return (
-    <header className="mobile-home-header">
-      <div className="flex min-h-[var(--mobile-touch-target)] items-center justify-between gap-2">
-        <span className="truncate text-[0.8125rem] font-semibold uppercase tracking-[0.02em] text-muted-foreground">{today}</span>
-        <div className="flex shrink-0 items-center gap-2">
-          <button type="button" aria-label="Search" onClick={onSearch} className="mobile-round-tool">
-            <SearchRegular className="size-[1.2rem]" aria-hidden="true" />
-          </button>
-          {showNotifications && <NotificationBell onOpen={onOpenNotifications} />}
-        </div>
-      </div>
-      <h1 className="mobile-large-title">Home</h1>
-      <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-status-green" />
-        {hostname ? <span className="truncate font-semibold text-foreground">{hostname}</span> : null}
-        <span className="truncate">{hostname ? "· Online" : "Online"}{isDemoMode ? " · Demo" : ""}</span>
-      </p>
-    </header>
-  );
-}
-
-function NotificationBell({ onOpen }: { onOpen: () => void }) {
-  const { unreadCount } = useNotifications();
-  return (
-    <button
-      type="button"
-      aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
-      onClick={onOpen}
-      className="mobile-round-tool relative"
-    >
-      <AlertRegular className="size-[1.2rem]" aria-hidden="true" />
-      {unreadCount > 0 && (
-        <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-primary px-1 text-[0.6875rem] font-bold text-primary-foreground">
-          {unreadCount > 99 ? "99+" : unreadCount}
-        </span>
-      )}
-    </button>
-  );
-}
-
-type AccountProps = { username: string; hostname: string | null };
-
-export function MobileSettingsAccount({ username, hostname }: AccountProps) {
+export function MobileSettingsAccount({ username }: AccountProps) {
+  const { data: snapshot } = useSystemMetrics();
+  const hostname = snapshot?.hostname ?? null;
   return (
     <div className="mobile-list-group flex min-h-[4.5rem] items-center gap-3 px-3.5 py-3">
       <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-lg font-bold text-primary-foreground">

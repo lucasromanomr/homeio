@@ -38,8 +38,8 @@
   --mobile-header-height: 3.75rem;
   --mobile-dock-bottom: max(0.375rem, var(--mobile-safe-bottom));
   /* Tab bar row above the home indicator. */
-  --mobile-tabbar-height: 3.25rem;
-  --mobile-sidebar-width: 5.75rem;
+  /* Dock tile plus its padding and the open mark: what toasts keep clear of. */
+  --mobile-dock-height: 5.75rem;
   --mobile-home-width: 44rem;
   --mobile-launcher-controls: 3rem;
   --mobile-grid-min-row: 108px;
@@ -234,7 +234,10 @@
   }
 
   .mobile-workspace {
-    --mobile-dock-clearance: calc(var(--mobile-tabbar-height) + var(--mobile-dock-bottom));
+    /* An open tool runs to the bottom edge; the home indicator floats over
+       the safe area below its content. */
+    --mobile-dock-clearance: 0px;
+    --mobile-window-bottom-padding: max(var(--mobile-safe-bottom), 1.25rem);
   }
 
   .mobile-window {
@@ -249,114 +252,6 @@
     padding-inline: var(--mobile-safe-left) var(--mobile-window-end-padding, var(--mobile-safe-right));
   }
 
-  /* A phone held sideways: the tab bar becomes a rail beside an open tool,
-     so the tool keeps the full, short height. */
-  @media (orientation: landscape) and (height <= 32rem) and (width >= 500px) {
-    .mobile-workspace[data-layout="phone"][data-tool-open] {
-      --mobile-window-end: calc(var(--mobile-safe-right) + var(--mobile-touch-target) + 26px);
-      --mobile-window-end-padding: 0px;
-      --mobile-window-bottom: 0px;
-      --mobile-window-bottom-padding: var(--mobile-safe-bottom);
-    }
-
-    .mobile-workspace[data-tool-open] .mobile-tabbar {
-      inset: max(8px, var(--mobile-safe-top)) calc(var(--mobile-safe-right) + 8px) max(8px, var(--mobile-safe-bottom)) auto;
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 2px;
-      height: max-content;
-      max-height: calc(100% - max(8px, var(--mobile-safe-top)) - max(8px, var(--mobile-safe-bottom)));
-      width: calc(var(--mobile-touch-target) + 10px);
-      margin: auto 0;
-      padding: 4px;
-      overflow-y: auto;
-      border: 1px solid var(--mobile-divider);
-      border-radius: 1.5rem;
-      scrollbar-width: none;
-    }
-
-    .mobile-workspace[data-tool-open] .mobile-tab {
-      min-height: var(--mobile-touch-target);
-      border-radius: 1.1rem;
-    }
-
-    .mobile-workspace[data-tool-open] .mobile-tab-label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-
-    /* Header and health beside the apps instead of above them. */
-    .mobile-workspace[data-layout="phone"] .mobile-home {
-      flex-direction: row;
-      gap: 0.5rem;
-    }
-
-    .mobile-workspace[data-layout="phone"] .mobile-home-top {
-      width: min(19rem, 42%);
-      flex-shrink: 0;
-      margin: 0;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      padding-block-end: 0.75rem;
-      scrollbar-width: none;
-    }
-  }
-
-  /* Tablets and wide Split View: a sidebar instead of the tab bar. */
-  .mobile-workspace[data-layout="tablet"] {
-    --mobile-dock-clearance: 0px;
-    --mobile-home-width: 60rem;
-    --mobile-nav-left: calc(var(--mobile-sidebar-width) + var(--mobile-safe-left));
-  }
-
-  @media (width >= 64rem) {
-    .mobile-workspace[data-layout="tablet"] {
-      --mobile-sidebar-width: 16rem;
-    }
-  }
-
-  .mobile-workspace[data-layout="tablet"] .mobile-window {
-    --mobile-safe-left: 0px;
-    inset-inline-start: var(--mobile-nav-left);
-    padding-block-end: var(--mobile-safe-bottom);
-  }
-
-  .mobile-workspace[data-layout="tablet"] .mobile-home {
-    --mobile-safe-left: 0px;
-    margin-inline-start: var(--mobile-nav-left);
-  }
-
-  .mobile-home {
-    display: flex;
-    flex-direction: column;
-    padding:
-      var(--mobile-safe-top)
-      var(--mobile-safe-right)
-      var(--mobile-dock-clearance)
-      var(--mobile-safe-left);
-  }
-
-  .mobile-workspace[data-layout="tablet"] .mobile-home {
-    padding-block-end: var(--mobile-safe-bottom);
-  }
-
-  .mobile-home-top {
-    width: 100%;
-    max-width: calc(var(--mobile-home-width) + var(--mobile-gutter) * 2);
-    margin-inline: auto;
-    flex-shrink: 0;
-    padding: 0.25rem var(--mobile-gutter) 0.25rem;
-  }
-
-  .mobile-home-header {
-    margin-block-end: 0.875rem;
-  }
-
   .mobile-large-title {
     margin: 0;
     font-size: 2.125rem;
@@ -369,12 +264,6 @@
     .mobile-large-title {
       font-size: 1.75rem;
       line-height: 2.125rem;
-    }
-  }
-
-  @media (height <= 32rem) {
-    .mobile-summary-health {
-      padding: 0.75rem;
     }
   }
 
@@ -442,22 +331,6 @@
     }
   }
 
-  .mobile-wallpaper {
-    background-position: center;
-    background-size: cover;
-  }
-
-  .mobile-wallpaper::after {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgb(13 10 22 / 0.46), rgb(14 9 25 / 0.39) 40%, rgb(13 10 22 / 0.18) 74%, rgb(9 7 18 / 0.48));
-    content: "";
-  }
-
-  .mobile-wallpaper-label {
-    color: var(--foreground);
-  }
-
   .mobile-window-header {
     min-height: calc(var(--mobile-safe-top) + max(48px, var(--mobile-touch-target) + 4px));
     padding-block-start: var(--mobile-safe-top);
@@ -501,10 +374,7 @@
     to { opacity: 1; }
   }
 
-  .mobile-tool,
-  .mobile-tab,
-  .mobile-sidebar-item,
-  .mobile-sidebar-account {
+  .mobile-tool {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
@@ -527,281 +397,480 @@
     background: color-mix(in srgb, var(--primary) 14%, var(--mobile-panel));
   }
 
-  .mobile-tool:focus-visible,
-  .mobile-tab:focus-visible,
-  .mobile-sidebar-item:focus-visible,
-  .mobile-sidebar-account:focus-visible {
+  .mobile-tool:focus-visible {
     outline: 2px solid var(--mobile-accent-text);
     outline-offset: -3px;
   }
 
-  /* Phone tab bar: icon and label, flush with the bottom edge, padded above
-     the home indicator. */
-  .mobile-tabbar {
-    position: absolute;
-    inset: auto 0 0 0;
+  /* Handheld Home: wallpaper, widgets, app grid, search and a glass Dock, in
+     the shape of an iOS / iPadOS springboard. */
+  .springboard {
+    --springboard-gutter: max(var(--mobile-gutter), 1.25rem);
+    --springboard-tile: clamp(3.25rem, 15.4vw, 4rem);
+    --springboard-ring-track: rgb(255 255 255 / 0.18);
+    --springboard-fill: rgb(22 20 26 / 0.40);
+    --springboard-rim: rgb(255 255 255 / 0.16);
+    --mobile-app-tile: var(--springboard-tile);
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 2px;
+    grid-template:
+      "status" auto
+      "widgets" auto
+      "apps" minmax(0, 1fr)
+      "search" auto
+      "dock" auto / minmax(0, 1fr);
     padding:
-      0.25rem
-      max(0.5rem, var(--mobile-safe-right))
-      var(--mobile-dock-bottom)
-      max(0.5rem, var(--mobile-safe-left));
-    border-top: 1px solid var(--mobile-divider);
-    background: var(--mobile-nav-surface);
+      var(--mobile-safe-top)
+      max(var(--mobile-safe-right), var(--springboard-gutter))
+      max(var(--mobile-safe-bottom), 0.5rem)
+      max(var(--mobile-safe-left), var(--springboard-gutter));
+    color: #fff;
+    overflow: hidden;
   }
 
-  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .mobile-tabbar {
-      -webkit-backdrop-filter: blur(20px) saturate(160%);
-      backdrop-filter: blur(20px) saturate(160%);
+  .light .springboard,
+  :root:not(.dark) .springboard {
+    --springboard-ring-track: rgb(0 0 0 / 0.10);
+    --springboard-fill: rgb(255 255 255 / 0.58);
+    --springboard-rim: rgb(255 255 255 / 0.70);
+  }
+
+  .springboard-wallpaper {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-position: center;
+    background-size: cover;
+  }
+
+  /* A light veil top and bottom so white labels and the Dock stay readable. */
+  .springboard-wallpaper::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(0 0 0 / 0.28), transparent 28%, transparent 62%, rgb(0 0 0 / 0.35));
+    content: "";
+  }
+
+  .springboard-label {
+    color: #fff;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.75);
+  }
+
+  .springboard-glass {
+    border: 1px solid var(--springboard-rim);
+    background: var(--springboard-fill);
+    color: var(--foreground);
+    box-shadow: inset 0 1px rgb(255 255 255 / 0.14), 0 10px 30px rgb(0 0 0 / 0.22);
+    -webkit-backdrop-filter: blur(28px) saturate(170%);
+    backdrop-filter: blur(28px) saturate(170%);
+  }
+
+  .dark .springboard-glass {
+    color: #fff;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .springboard-glass {
+      background: var(--mobile-panel);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
   }
 
-  .mobile-tab {
-    position: relative;
+  .springboard-status {
+    grid-area: status;
+    display: flex;
+    min-height: calc(var(--mobile-touch-target) + 0.75rem);
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .springboard-status > p {
+    color: #fff;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+  }
+
+  .springboard-round {
+    width: var(--mobile-touch-target);
+    height: var(--mobile-touch-target);
+    border-radius: 999px;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .springboard-widgets {
+    grid-area: widgets;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    gap: 1rem;
+    padding-block: 0.25rem 1rem;
+  }
+
+  .springboard-widget {
+    --sq-r: 2.5rem;
     display: flex;
     min-width: 0;
-    height: calc(var(--mobile-tabbar-height) - 0.25rem);
+    aspect-ratio: 1;
+    max-height: 11.5rem;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.125rem;
-    border-radius: 1.5rem;
-    color: color-mix(in srgb, var(--foreground) 72%, transparent);
-    cursor: pointer;
-    transition: color 140ms ease, background-color 140ms ease;
-  }
-
-  .mobile-tab-icon {
-    display: grid;
-    place-items: center;
-    font-size: 1.5rem;
-    line-height: 1;
-    transition: transform 150ms cubic-bezier(0.2, 0.8, 0.3, 1);
-  }
-
-  .mobile-tab-label {
-    max-width: 100%;
-    overflow: hidden;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    line-height: 1;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .mobile-tab[aria-current="page"] {
-    background: color-mix(in srgb, var(--primary) 12%, transparent);
-    color: var(--mobile-accent-text);
-  }
-
-  .mobile-tab:active .mobile-tab-icon {
-    transform: scale(0.9);
-  }
-
-  /* Short phones in landscape: icon beside its label, as on iOS. */
-  @media (orientation: landscape) and (height <= 32rem) {
-    .mobile-workspace {
-      --mobile-tabbar-height: 2.75rem;
-    }
-
-    .mobile-tab {
-      flex-direction: row;
-      gap: 0.375rem;
-    }
-
-    .mobile-tab-label {
-      font-size: 0.75rem;
-    }
-  }
-
-  /* Tablet sidebar: an icon rail in portrait and narrow Split View, full
-     labels once there is room. */
-  .mobile-sidebar {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-    display: flex;
-    width: var(--mobile-nav-left);
-    flex-direction: column;
-    gap: 0.5rem;
-    padding:
-      max(0.75rem, var(--mobile-safe-top))
-      0.5rem
-      max(0.75rem, var(--mobile-safe-bottom))
-      calc(var(--mobile-safe-left) + 0.5rem);
-    border-inline-end: 1px solid var(--mobile-divider);
-    background: var(--mobile-panel);
-  }
-
-  .mobile-sidebar-brand {
-    display: flex;
-    min-height: var(--mobile-touch-target);
-    align-items: center;
-    justify-content: center;
-    gap: 0.625rem;
-    padding-inline: 0.25rem;
-  }
-
-  .mobile-sidebar-scroll {
-    display: flex;
-    min-height: 0;
-    flex: 1;
-    flex-direction: column;
-    gap: 1rem;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-  }
-
-  .mobile-sidebar-section {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-  }
-
-  .mobile-sidebar-heading {
-    display: none;
-    padding: 0 0.625rem 0.25rem;
-    color: var(--muted-foreground);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .mobile-sidebar-item {
-    position: relative;
-    display: flex;
-    min-height: 3.5rem;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
     gap: 0.25rem;
-    border-radius: 0.875rem;
-    color: var(--foreground);
+    padding: 0.875rem;
+    text-align: start;
     cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .mobile-sidebar-icon {
-    display: grid;
-    place-items: center;
-    font-size: 1.375rem;
-    line-height: 1;
+  .springboard-widget:active {
+    transform: scale(0.98);
   }
 
-  .mobile-sidebar-label {
-    max-width: 100%;
-    overflow: hidden;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .mobile-sidebar-badge {
-    position: absolute;
-    top: 0.25rem;
-    right: 0.75rem;
-    display: grid;
-    min-width: 1.125rem;
-    height: 1.125rem;
-    place-items: center;
-    padding-inline: 0.25rem;
-    border-radius: 999px;
-    background: var(--primary);
-    color: var(--primary-foreground);
+  .springboard-widget-title {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
     font-size: 0.6875rem;
     font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0.8;
   }
 
-  .mobile-sidebar-item:active,
-  .mobile-sidebar-account:active {
-    background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  .springboard-widget-detail {
+    font-size: 0.75rem;
+    font-weight: 600;
+    opacity: 0.72;
   }
 
-  .mobile-sidebar-item[aria-current="page"] {
-    background: color-mix(in srgb, var(--primary) 14%, transparent);
-    color: var(--mobile-accent-text);
+  .springboard-ring {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border-radius: 999px;
   }
 
-  .mobile-sidebar-text {
-    display: none;
+  .springboard-ring > span {
+    display: grid;
+    width: calc(100% - 0.625rem);
+    height: calc(100% - 0.625rem);
+    place-items: center;
+    border-radius: 999px;
+    background: rgb(24 20 24 / 0.78);
+    color: #fff;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 
-  .mobile-sidebar-account {
+  :root:not(.dark) .springboard-ring > span {
+    background: rgb(255 255 255 / 0.92);
+    color: #1b1612;
+  }
+
+  .springboard-apps {
+    grid-area: apps;
     display: flex;
-    min-height: 3.5rem;
-    align-items: center;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .springboard-apps > * {
+    min-height: 0;
+    flex: 1;
+  }
+
+  .springboard-search-row {
+    grid-area: search;
+    display: flex;
     justify-content: center;
-    gap: 0.625rem;
-    border-radius: 0.875rem;
+    padding-block: 0.25rem 0.75rem;
+  }
+
+  .springboard-search {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
+    gap: 0.375rem;
+    padding-inline: 1rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 600;
     cursor: pointer;
   }
 
-  @media (width >= 64rem) {
-    .mobile-sidebar {
-      padding-inline-end: 0.75rem;
+  .springboard-dock-row {
+    grid-area: dock;
+    display: flex;
+    justify-content: center;
+  }
+
+  .springboard-dock {
+    --dock-pad: 0.75rem;
+    --sq-r: calc(var(--springboard-tile) * 0.38 + var(--dock-pad));
+    display: flex;
+    max-width: 100%;
+    gap: clamp(0.5rem, 3vw, 1rem);
+    padding: var(--dock-pad) var(--dock-pad) 0.25rem;
+  }
+
+  .springboard-dock[data-vertical] {
+    flex-direction: column;
+    padding: var(--dock-pad) 0.25rem var(--dock-pad) var(--dock-pad);
+  }
+
+  .springboard-dock-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .springboard-dock-item:active .springboard-tile {
+    filter: brightness(0.85);
+  }
+
+  .springboard-dock-item .springboard-tile {
+    width: var(--springboard-tile);
+    height: var(--springboard-tile);
+    filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.25));
+  }
+
+  .springboard-open-mark {
+    width: 0.625rem;
+    height: 3px;
+    margin-block: 0.3rem;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.6);
+  }
+
+  :root:not(.dark) .springboard-open-mark {
+    background: rgb(0 0 0 / 0.45);
+  }
+
+  /* Icon tiles: a white continuous-corner square, the art centred at an
+     optical size, like iOS app icons. */
+  .springboard-tile {
+    --sq-r: 38%;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: linear-gradient(180deg, #fff, #ece8e3);
+  }
+
+  .springboard-tile-shadow {
+    filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.28));
+  }
+
+  .springboard-tile img {
+    display: block;
+  }
+
+  .springboard-status-mark {
+    position: absolute;
+    top: calc(var(--mark-size) * -0.5 + var(--springboard-tile) * 0.07);
+    right: calc(var(--mark-size) * -0.5 + var(--springboard-tile) * 0.07);
+    --mark-size: max(1.125rem, calc(var(--springboard-tile) * 0.32));
+    display: grid;
+    width: var(--mark-size);
+    height: var(--mark-size);
+    place-items: center;
+    border-radius: 999px;
+    background: #55525c;
+    color: #fff;
+    box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.9), 0 2px 6px rgb(0 0 0 / 0.35);
+  }
+
+  .springboard-status-mark[data-tone="amber"] {
+    background: #f59e0b;
+    color: #2a1700;
+  }
+
+  .springboard-status-mark[data-tone="red"] {
+    background: #e5484d;
+  }
+
+  .springboard-status-mark > svg {
+    width: 64%;
+    height: 64%;
+  }
+
+  /* Never started, or run outside Homeio: a dashed outline around the tile. */
+  .springboard-dashed {
+    --sq-r: 40%;
+    position: absolute;
+    inset: -5px;
+    border: 2px dashed rgb(255 255 255 / 0.55);
+    pointer-events: none;
+  }
+
+  /* Continuous corners. Chromium draws them with corner-shape; WebKit (Safari
+     and the iOS app) does not yet, so tiles fall back to a superellipse mask
+     and containers to ordinary, slightly tighter corners. */
+  .squircle,
+  .squircle-tile {
+    border-radius: var(--sq-r);
+  }
+
+  @supports (corner-shape: squircle) {
+    .squircle,
+    .squircle-tile {
+      corner-shape: squircle;
+    }
+  }
+
+  @supports not (corner-shape: squircle) {
+    .squircle {
+      border-radius: calc(var(--sq-r) * 0.62);
     }
 
-    .mobile-sidebar-brand,
-    .mobile-sidebar-account {
+    .squircle-tile {
+      border-radius: 0;
+      -webkit-mask: url("/images/squircle-mask.svg") center / 100% 100% no-repeat;
+      mask: url("/images/squircle-mask.svg") center / 100% 100% no-repeat;
+    }
+  }
+
+  /* The bar at the bottom of an open tool: tap or swipe up to go Home. */
+  .springboard-home-indicator {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 130;
+    display: flex;
+    height: max(var(--mobile-safe-bottom), 1.25rem);
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .springboard-home-indicator > span {
+    width: min(8.5rem, 36vw);
+    height: 5px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--foreground) 80%, transparent);
+  }
+
+  .springboard-home-indicator:focus-visible > span {
+    outline: 2px solid var(--mobile-accent-text);
+    outline-offset: 3px;
+  }
+
+  /* Tablet: three widgets in a row and larger tiles. */
+  .springboard[data-layout="tablet"] {
+    --springboard-gutter: 2.5rem;
+    --springboard-tile: 4.75rem;
+    --mobile-app-label: 0.8125rem;
+    --mobile-home-width: 60rem;
+  }
+
+  .springboard[data-layout="tablet"] .springboard-widgets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .springboard[data-layout="tablet"] .springboard-widget {
+    aspect-ratio: auto;
+    min-height: 10.5rem;
+  }
+
+  .springboard[data-layout="tablet"] .springboard-ring {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+
+  /* iPad held sideways: widgets in a column on the right, like the desktop. */
+  @media (orientation: landscape) {
+    .springboard[data-layout="tablet"] {
+      grid-template:
+        "status status" auto
+        "apps widgets" minmax(0, 1fr)
+        "search widgets" auto
+        "dock dock" auto / minmax(0, 1fr) 18rem;
+      column-gap: 2rem;
+    }
+
+    .springboard[data-layout="tablet"] .springboard-widgets {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+  }
+
+  /* Phone held sideways: server widget and search on the left, the Dock as a
+     column on the right, the apps in between. */
+  @media (orientation: landscape) and (height <= 32rem) {
+    .springboard[data-layout="phone"] {
+      --springboard-tile: 3rem;
+      grid-template:
+        "status apps dock" auto
+        "widgets apps dock" minmax(0, 1fr)
+        "search apps dock" auto / 12.5rem minmax(0, 1fr) auto;
+      column-gap: 1.25rem;
+      padding-block-start: max(var(--mobile-safe-top), 0.75rem);
+    }
+
+    .springboard[data-layout="phone"] .springboard-widgets {
+      grid-template-columns: minmax(0, 1fr);
+      padding-block-end: 0.5rem;
+    }
+
+    .springboard[data-layout="phone"] .springboard-widget:nth-child(n + 2) {
+      display: none;
+    }
+
+    .springboard[data-layout="phone"] .springboard-widget {
+      aspect-ratio: auto;
+    }
+
+    .springboard[data-layout="phone"] .springboard-search-row {
       justify-content: flex-start;
-      padding-inline: 0.5rem;
     }
 
-    .mobile-sidebar-text,
-    .mobile-sidebar-heading {
-      display: flex;
+    .springboard[data-layout="phone"] .springboard-dock-row {
+      align-items: center;
     }
 
-    .mobile-sidebar-text {
+    .springboard[data-layout="phone"] .springboard-dock {
       flex-direction: column;
+      padding: var(--dock-pad) 0.25rem var(--dock-pad) var(--dock-pad);
     }
 
-    .mobile-sidebar-item {
-      min-height: var(--mobile-touch-target);
+    .springboard[data-layout="phone"] .springboard-dock-item {
       flex-direction: row;
-      justify-content: flex-start;
-      gap: 0.75rem;
-      padding-inline: 0.625rem;
-      border-radius: 0.75rem;
     }
 
-    .mobile-sidebar-item[aria-current="page"] {
-      background: var(--primary);
-      color: var(--primary-foreground);
-    }
-
-    .mobile-sidebar-icon {
-      font-size: 1.25rem;
-    }
-
-    .mobile-sidebar-label {
-      flex: 1;
-      font-size: 0.9375rem;
-      font-weight: 500;
-      text-align: start;
-    }
-
-    .mobile-sidebar-badge {
-      position: static;
+    .springboard[data-layout="phone"] .springboard-open-mark {
+      width: 3px;
+      height: 0.625rem;
+      margin-inline: 0.3rem;
+      margin-block: 0;
     }
   }
 
-  :root[data-desktop-animations="off"] .mobile-tab,
-  :root[data-desktop-animations="off"] .mobile-tab-icon {
-    transition: none;
-  }
+  /* Small phones: widgets side by side would crush the rings. */
+  @media (width <= 22.5rem) {
+    .springboard[data-layout="phone"] .springboard-widget:nth-child(n + 2) {
+      display: none;
+    }
 
-  @media (prefers-reduced-motion: reduce) {
-    .mobile-tab,
-    .mobile-tab-icon {
-      transition: none;
+    .springboard[data-layout="phone"] .springboard-widget {
+      aspect-ratio: auto;
     }
   }
+
+  @media (height <= 42rem) and (orientation: portrait) {
+    .springboard[data-layout="phone"] .springboard-widgets {
+      display: none;
+    }
+  }
+
 }
 
 @theme inline {
