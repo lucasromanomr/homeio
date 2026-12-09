@@ -812,7 +812,7 @@ function DesktopShellInner() {
             <div className="springboard-widgets">
               <ServerWidget onOpen={() => selectMobileDestination("monitor")} />
               <StorageWidget onOpen={() => selectMobileDestination("disk-manager")} />
-              {layout === "tablet" && <NotificationsWidget onOpen={() => selectMobileDestination("notifications")} />}
+              <NotificationsWidget onOpen={() => selectMobileDestination("notifications")} />
             </div>
             <div className="springboard-apps">
               <AppGrid

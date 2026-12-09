@@ -339,6 +339,41 @@
     box-shadow: inset 0 1px rgb(255 255 255 / 0.12);
   }
 
+  .mobile-close {
+    display: grid;
+    flex: none;
+    width: max(44px, var(--mobile-touch-target));
+    height: max(44px, var(--mobile-touch-target));
+    margin-inline-end: -0.5rem;
+    place-items: center;
+    color: var(--muted-foreground);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-close > span {
+    display: grid;
+    width: 1.875rem;
+    height: 1.875rem;
+    place-items: center;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--foreground) 10%, transparent);
+    transition: transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2), background-color 160ms;
+  }
+
+  .mobile-close:active > span {
+    transform: scale(0.88);
+    background: color-mix(in srgb, var(--foreground) 18%, transparent);
+  }
+
+  .mobile-close:focus-visible {
+    outline: none;
+  }
+
+  .mobile-close:focus-visible > span {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
   .mobile-window-header-large {
     min-height: calc(var(--mobile-safe-top) + 3.5rem);
     padding-block-end: 0.375rem;
@@ -513,8 +548,9 @@
     --sq-r: 2.5rem;
     display: flex;
     min-width: 0;
-    aspect-ratio: 1;
-    max-height: 11.5rem;
+    /* A fixed height, not aspect-ratio: Safari on iPad offset the glass blur
+       of a square widget whose width was capped by max-height. */
+    height: 10.5rem;
     flex-direction: column;
     gap: 0.25rem;
     padding: 0.875rem;
@@ -525,7 +561,14 @@
   }
 
   .springboard-widget:active {
-    transform: scale(0.98);
+    opacity: 0.85;
+  }
+
+  /* A third widget only where a row of three keeps the rings legible. */
+  @media (width < 36rem) {
+    .springboard[data-layout="phone"] .springboard-widget:nth-child(n + 3) {
+      display: none;
+    }
   }
 
   .springboard-widget-title {
@@ -582,6 +625,17 @@
   .springboard-apps > * {
     min-height: 0;
     flex: 1;
+  }
+
+  /* Widgets and the status row share the icon grid's outer edges. */
+  .springboard-status,
+  .springboard-widgets {
+    padding-inline: var(--springboard-grid-inset, 0px);
+  }
+
+  /* Room between the page capsule and the Dock. */
+  .springboard .launcher-controls {
+    margin-block-end: 0.75rem;
   }
 
   .springboard-dock-row {
@@ -792,7 +846,7 @@
   }
 
   .springboard[data-layout="tablet"] .springboard-widget {
-    aspect-ratio: auto;
+    height: auto;
     min-height: 10.5rem;
   }
 
@@ -811,6 +865,10 @@
         "apps widgets" minmax(0, 1fr)
         "dock widgets" auto / minmax(0, 1fr) 19rem;
       column-gap: 2rem;
+    }
+
+    .springboard[data-layout="tablet"] .springboard-widgets {
+      padding-inline: 0;
     }
 
     /* The column shares its height among the widgets, so none is cut off. */
@@ -847,6 +905,11 @@
       padding-block-start: max(var(--mobile-safe-top), 0.75rem);
     }
 
+    .springboard[data-layout="phone"] .springboard-status,
+    .springboard[data-layout="phone"] .springboard-widgets {
+      padding-inline: 0;
+    }
+
     .springboard[data-layout="phone"] .springboard-widgets {
       grid-template-columns: minmax(0, 1fr);
       padding-block-end: 0.5rem;
@@ -857,7 +920,7 @@
     }
 
     .springboard[data-layout="phone"] .springboard-widget {
-      aspect-ratio: auto;
+      height: auto;
     }
 
     .springboard[data-layout="phone"] .springboard-dock-row {
@@ -909,7 +972,7 @@
     }
 
     .springboard[data-layout="phone"] .springboard-widget {
-      aspect-ratio: auto;
+      height: auto;
     }
   }
 
@@ -975,8 +1038,22 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     @apply bg-background text-foreground;
+  }
+
+  /* iOS zooms into a focused field whose text is under 16px. */
+  @media (pointer: coarse) and (hover: none) {
+    input:not([type="checkbox"], [type="radio"], [type="range"]),
+    textarea,
+    select {
+      font-size: max(16px, 1em);
+    }
   }
 }
 

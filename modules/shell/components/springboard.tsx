@@ -342,20 +342,27 @@ export function SpringboardWallpaper({ url }: { url: string | null }) {
     const previous = metas.map((meta) => meta.content);
     const root = document.documentElement;
     const previousBackground = root.style.backgroundColor;
+    const previousBodyBackground = document.body.style.backgroundColor;
     let cancelled = false;
     const image = new Image();
     image.crossOrigin = "anonymous";
     image.onload = () => {
-      const color = cancelled ? null : readTopColor(image);
-      if (!color) return;
+      if (cancelled) return;
+      // A dark neutral when the picture cannot be read (no CORS), so the bars
+      // never stay the light page colour above a dark wallpaper.
+      const color = readTopColor(image) ?? "rgb(28 26 32)";
       metas.forEach((meta) => { meta.content = color; });
+      // Safari 26 ignores theme-color and tints its bars from the page
+      // background, which the body paints over the html element.
       root.style.backgroundColor = color;
+      document.body.style.backgroundColor = color;
     };
     image.src = url;
     return () => {
       cancelled = true;
       metas.forEach((meta, index) => { meta.content = previous[index]; });
       root.style.backgroundColor = previousBackground;
+      document.body.style.backgroundColor = previousBodyBackground;
     };
   }, [url]);
   if (!url) return null;
