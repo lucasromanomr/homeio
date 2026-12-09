@@ -772,6 +772,14 @@ rollback_release() {
 	fi
 }
 
+on_exit() {
+	local exit_code="${1}"
+	if [[ "${exit_code}" -ne 0 && "${ROLLBACK_READY}" == "true" && "${ROLLBACK_DONE}" != "true" ]]; then
+		print_error "Update failed (exit ${exit_code})."
+		rollback_release || true
+	fi
+}
+
 on_error() {
 	local line_no="${1}"
 	local exit_code="${2}"
@@ -842,6 +850,9 @@ main() {
 
 	ROLLBACK_READY="true"
 	trap 'on_error ${LINENO} $?' ERR
+	# Steps that fail with an explicit `exit 1` (build, health check) skip the
+	# ERR trap; without this the service was left stopped on a failed build.
+	trap 'on_exit $?' EXIT
 
 	ensure_service_shutdown_behavior
 	stop_upload_server

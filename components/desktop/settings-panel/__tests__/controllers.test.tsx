@@ -35,6 +35,8 @@ function createBackupSettings(
     dayOfWeek: "sunday",
     time: "03:00",
     retentionCount: 7,
+    scope: "full",
+    excludedPaths: [],
     isLoading: false,
     isSaving: false,
     error: null,

@@ -18,6 +18,7 @@ vi.mock("@/modules/system/components/disk-manager", () => ({ DiskManager: () => 
 vi.mock("@/modules/system/components/status-bar", () => ({ StatusBar: () => <div>Desktop status</div> }));
 vi.mock("@/modules/system/components/system-widgets", () => ({ SystemWidgets: () => <div>Desktop widgets</div> }));
 vi.mock("@/modules/system/components/update-reminder", () => ({ UpdateReminder: () => null }));
+vi.mock("@/modules/system/components/backup-run-indicator", () => ({ BackupRunIndicator: () => null }));
 vi.mock("@/modules/apps/components/app-logs-dialog", () => ({ AppLogsDialog: () => null }));
 vi.mock("@/modules/shell/components/dock", () => ({ Dock: ({ onItemClick }: { onItemClick: (id: string) => void }) => <button onClick={() => onItemClick("settings")}>Desktop settings</button> }));
 

@@ -1,5 +1,7 @@
 import type {
+  SystemBackupFoldersResponse,
   SystemBackupListResponse,
+  SystemBackupRunAcceptedResponse,
   SystemBackupSettings,
   SystemPreferences,
   SystemRestoreAcceptedResponse,
@@ -10,10 +12,7 @@ import type {
   SystemUpdateStatus,
 } from "@/lib/shared/contracts/system";
 import { DEFAULT_SCHEDULED_REBOOT_CONFIG } from "@/modules/settings/hooks/backend/constants";
-import type {
-  BackupRunAcceptedResponse,
-  ScheduledRebootConfig,
-} from "@/modules/settings/hooks/backend/types";
+import type { ScheduledRebootConfig } from "@/modules/settings/hooks/backend/types";
 
 type ApiErrorPayload = {
   error?: string;
@@ -285,12 +284,32 @@ export function saveBackupSettingsRequest(
   });
 }
 
-export function runBackupNowRequest(): Promise<BackupRunAcceptedResponse> {
-  return requestSettingsData<BackupRunAcceptedResponse>({
+export function fetchSystemBackupFoldersRequest(): Promise<SystemBackupFoldersResponse> {
+  return requestSettingsData<SystemBackupFoldersResponse>({
+    endpoint: "/api/v1/system/backups/folders",
+    errorMessage: "Failed to list folders",
+    init: {
+      cache: "no-store",
+    },
+  });
+}
+
+export function runBackupNowRequest(): Promise<SystemBackupRunAcceptedResponse> {
+  return requestSettingsData<SystemBackupRunAcceptedResponse>({
     endpoint: "/api/v1/system/backups/run",
-    errorMessage: "Failed to run backup",
+    errorMessage: "Failed to start backup",
     init: {
       method: "POST",
+    },
+  });
+}
+
+export function cancelBackupRunRequest(): Promise<{ cancelRequested: true }> {
+  return requestSettingsData<{ cancelRequested: true }>({
+    endpoint: "/api/v1/system/backups/run",
+    errorMessage: "Failed to cancel backup",
+    init: {
+      method: "DELETE",
     },
   });
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,8 +25,35 @@ import {
   type BackupSettingsDraft,
   type SettingsBackend,
 } from "@/modules/settings/components/panel/types";
-import { Download, Upload } from "@/components/icons/platform-icons";
-import { useEffect, useState } from "react";
+import {
+  BACKUP_SCOPE_DESCRIPTIONS,
+  BACKUP_SCOPE_LABELS,
+  findLargeIncludedFolders,
+  formatElapsedSince,
+  normalizeSkippedFolderInput,
+  summarizeFolderSizes,
+} from "@/modules/settings/components/panel/backup-helpers";
+import { fetchSystemBackupFoldersRequest } from "@/modules/settings/hooks/backend/api";
+import { useCancelBackupRun } from "@/modules/settings/hooks/useBackupRun";
+import { queryKeys } from "@/lib/shared/query-keys";
+import {
+  SYSTEM_BACKUP_MAX_EXCLUDED_PATHS,
+  SYSTEM_BACKUP_SCOPE_OPTIONS,
+  type SystemBackupScope,
+  type SystemBackupSummary,
+} from "@/lib/shared/contracts/system";
+import {
+  Download,
+  Folder,
+  HardDrive,
+  Loader2,
+  Package,
+  Plus,
+  Settings,
+  Upload,
+  X,
+} from "@/components/icons/platform-icons";
+import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 
 type BackupSectionProps = {
@@ -38,6 +66,18 @@ type BackupSectionProps = {
 };
 
 const selectCls = "h-8 w-full cursor-pointer appearance-none rounded-lg border border-glass-border bg-background/55 px-3 text-xs text-foreground focus:border-primary/40 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50";
+
+const SCOPE_ICONS: Record<SystemBackupScope, typeof HardDrive> = {
+  full: HardDrive,
+  apps: Package,
+  settings: Settings,
+};
+
+const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+function formatBackupDate(value: string) {
+  return dateFormatter.format(new Date(value));
+}
 
 function PreferenceRow({
   label,
@@ -61,6 +101,331 @@ function PreferenceRow({
   );
 }
 
+function ScopePicker({
+  value,
+  onChange,
+}: {
+  value: SystemBackupScope;
+  onChange: (scope: SystemBackupScope) => void;
+}) {
+  const labelId = useId();
+
+  function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    const offset = event.key === "ArrowDown" || event.key === "ArrowRight"
+      ? 1
+      : event.key === "ArrowUp" || event.key === "ArrowLeft"
+        ? -1
+        : 0;
+    if (!offset) return;
+    event.preventDefault();
+    const index = SYSTEM_BACKUP_SCOPE_OPTIONS.indexOf(value);
+    const next = SYSTEM_BACKUP_SCOPE_OPTIONS[
+      (index + offset + SYSTEM_BACKUP_SCOPE_OPTIONS.length) % SYSTEM_BACKUP_SCOPE_OPTIONS.length
+    ]!;
+    onChange(next);
+    const group = event.currentTarget.parentElement;
+    group?.querySelector<HTMLButtonElement>(`[data-scope="${next}"]`)?.focus();
+  }
+
+  return (
+    <div role="radiogroup" aria-labelledby={labelId} className="grid gap-1.5 sm:grid-cols-3">
+      <span id={labelId} className="sr-only">What to back up</span>
+      {SYSTEM_BACKUP_SCOPE_OPTIONS.map((scope) => {
+        const Icon = SCOPE_ICONS[scope];
+        const selected = scope === value;
+        return (
+          <button
+            key={scope}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            data-scope={scope}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(scope)}
+            onKeyDown={handleKeyDown}
+            className={cn(
+              SETTINGS_PANEL_INSET,
+              "flex cursor-pointer flex-col gap-1.5 px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+              selected ? "!border-primary/50 bg-primary/8" : "hover:bg-background/40",
+            )}
+          >
+            <span className="flex items-center gap-2">
+              <Icon className={cn("size-4", selected ? "text-primary" : "text-muted-foreground")} />
+              <span className="text-sm font-medium text-foreground">{BACKUP_SCOPE_LABELS[scope]}</span>
+            </span>
+            <span className="text-[11px] leading-snug text-muted-foreground/80">
+              {BACKUP_SCOPE_DESCRIPTIONS[scope]}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function SkippedFolders({
+  dataRoot,
+  excludedPaths,
+  onChange,
+}: {
+  dataRoot: string;
+  excludedPaths: string[];
+  onChange: (excludedPaths: string[]) => void;
+}) {
+  const inputId = useId();
+  const [customPath, setCustomPath] = useState("");
+  const [customError, setCustomError] = useState<string | null>(null);
+  const foldersQuery = useQuery({
+    queryKey: queryKeys.systemBackupFolders,
+    queryFn: fetchSystemBackupFoldersRequest,
+    staleTime: 5 * 60_000,
+  });
+
+  const folders = useMemo(() => foldersQuery.data?.folders ?? [], [foldersQuery.data]);
+  const topLevel = useMemo(() => new Set(folders.map((folder) => folder.path)), [folders]);
+  const excluded = useMemo(() => new Set(excludedPaths), [excludedPaths]);
+  // Nested paths, and skipped folders that no longer exist, get a chip.
+  const customSkipped = excludedPaths.filter((entry) => !topLevel.has(entry));
+  const { includedBytes, skippedBytes } = summarizeFolderSizes(folders, excludedPaths);
+  const largeFolders = findLargeIncludedFolders(folders, excludedPaths);
+  const atLimit = excludedPaths.length >= SYSTEM_BACKUP_MAX_EXCLUDED_PATHS;
+
+  function toggleFolder(folderPath: string) {
+    onChange(
+      excluded.has(folderPath)
+        ? excludedPaths.filter((entry) => entry !== folderPath)
+        : [...excludedPaths, folderPath],
+    );
+  }
+
+  function addCustomPath() {
+    const result = normalizeSkippedFolderInput(customPath, dataRoot);
+    if ("error" in result) {
+      setCustomError(result.error);
+      return;
+    }
+    if (!excluded.has(result.path)) {
+      onChange([...excludedPaths, result.path]);
+    }
+    setCustomPath("");
+    setCustomError(null);
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      {largeFolders[0] && (
+        <InfoBanner
+          variant="warning"
+          text={`${largeFolders[0].path} takes ${formatStorageSize(largeFolders[0].sizeBytes)}. Skip it if it holds things you can download again, or the backup may not fit on the disk.`}
+        />
+      )}
+
+      <div className={cn(SETTINGS_PANEL_INSET, "overflow-hidden")}>
+        <div className="flex items-center justify-between gap-3 border-b border-glass-border/50 px-4 py-2.5">
+          <span className="text-xs text-muted-foreground">
+            Folders in <span className="font-mono">{dataRoot}</span>
+          </span>
+          {foldersQuery.data && (
+            <span className="text-[11px] text-muted-foreground/80">
+              {foldersQuery.data.sizesComplete ? "" : "≥ "}
+              {/* Sizes are per top-level folder; a skipped subfolder is still counted. */}
+              {excludedPaths.some((excluded) => excluded.includes("/")) ? "Up to " : ""}
+              {formatStorageSize(includedBytes)} included
+              {skippedBytes > 0 ? ` · ${formatStorageSize(skippedBytes)} skipped` : ""}
+            </span>
+          )}
+        </div>
+
+        {foldersQuery.isLoading ? (
+          <div className="flex items-center gap-2 px-4 py-3 text-xs text-muted-foreground">
+            <Loader2 className="size-3.5 animate-spin" />
+            Measuring folders…
+          </div>
+        ) : foldersQuery.error ? (
+          <div className="px-4 py-3 text-xs text-status-amber">
+            Could not list the folders. You can still skip one by typing its path below.
+          </div>
+        ) : folders.length === 0 ? (
+          <div className="px-4 py-3 text-xs text-muted-foreground">No folders yet.</div>
+        ) : (
+          <ul className="divide-y divide-glass-border/50">
+            {folders.map((folder) => {
+              const included = !excluded.has(folder.path);
+              return (
+                <li key={folder.path}>
+                  <label className="flex cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors hover:bg-background/40">
+                    <Folder className={cn("size-4 shrink-0", included ? "text-primary" : "text-muted-foreground/50")} />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className={cn("truncate text-xs", included ? "text-foreground" : "text-muted-foreground line-through")}>
+                          {folder.path}
+                        </span>
+                        {folder.usedByApps && (
+                          <span className="shrink-0 rounded bg-primary/10 px-1.5 py-px text-[10px] font-medium text-primary">
+                            Apps
+                          </span>
+                        )}
+                      </span>
+                      {folder.usedByApps && !included && (
+                        <span className="text-[11px] text-status-amber">
+                          Apps cannot be restored from a backup without this folder.
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground/80">
+                      {folder.sizeBytes === null ? "—" : formatStorageSize(folder.sizeBytes)}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={included}
+                      disabled={included && atLimit}
+                      onChange={() => toggleFolder(folder.path)}
+                      aria-label={`Include ${folder.path} in backups`}
+                      className="size-4 shrink-0 cursor-pointer accent-primary disabled:cursor-not-allowed"
+                    />
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      <div className={cn(SETTINGS_PANEL_INSET, "flex flex-col gap-2 px-4 py-3")}>
+        <label htmlFor={inputId} className="text-xs text-foreground">Skip a folder inside another one</label>
+        <div className="flex gap-2">
+          <input
+            id={inputId}
+            value={customPath}
+            onChange={(event) => {
+              setCustomPath(event.target.value);
+              setCustomError(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                addCustomPath();
+              }
+            }}
+            placeholder="Downloads/torrents"
+            disabled={atLimit}
+            aria-invalid={customError ? true : undefined}
+            aria-describedby={customError ? `${inputId}-error` : undefined}
+            className="h-8 min-w-0 flex-1 rounded-lg border border-glass-border bg-background/55 px-3 font-mono text-xs text-foreground focus:border-primary/40 focus:outline-none disabled:opacity-50"
+          />
+          <button
+            type="button"
+            onClick={addCustomPath}
+            disabled={atLimit || !customPath.trim()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary/15 px-3 text-xs font-medium text-primary transition-colors hover:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Plus className="size-3" />
+            Skip
+          </button>
+        </div>
+        {customError && (
+          <span id={`${inputId}-error`} className="text-[11px] text-status-amber">{customError}</span>
+        )}
+        {customSkipped.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5" aria-label="Skipped folders">
+            {customSkipped.map((entry) => (
+              <li
+                key={entry}
+                className="inline-flex items-center gap-1 rounded-md border border-glass-border bg-background/55 py-0.5 pr-0.5 pl-2 font-mono text-[11px] text-muted-foreground"
+              >
+                {entry}
+                <button
+                  type="button"
+                  onClick={() => onChange(excludedPaths.filter((item) => item !== entry))}
+                  aria-label={`Stop skipping ${entry}`}
+                  className="rounded p-0.5 hover:bg-background/75 hover:text-foreground"
+                >
+                  <X className="size-3" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <span className="text-[11px] text-muted-foreground/70">
+          Skipped folders are not saved, and a restore leaves them as they are.
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function RunStatusCard({ run }: { run: SettingsBackend["backup"]["run"] }) {
+  const { cancel, isCancelling: cancelPending, cancelError } = useCancelBackupRun();
+  const [confirming, setConfirming] = useState(false);
+  if (!run.running || !run.startedAt) return null;
+  const isCancelling = cancelPending || run.cancelRequested;
+  const details = [
+    `Started ${formatElapsedSince(run.startedAt)}`,
+    run.bytesWritten !== null ? `${formatStorageSize(run.bytesWritten)} written` : null,
+  ].filter(Boolean);
+
+  return (
+    <div
+      role="status"
+      className={cn(SETTINGS_PANEL_INSET, "flex flex-col gap-2 px-4 py-3")}
+    >
+      <div className="flex items-center gap-2">
+        <Loader2 className="size-4 animate-spin text-primary" />
+        <span className="min-w-0 flex-1 text-sm text-foreground">
+          {isCancelling
+            ? "Cancelling backup…"
+            : `Backing up${run.scope ? ` · ${BACKUP_SCOPE_LABELS[run.scope]}` : ""}`}
+        </span>
+        {isCancelling ? null : confirming ? (
+          <span className="flex items-center gap-1.5">
+            <button type="button" onClick={() => setConfirming(false)} className="rounded-md px-2 py-1 text-xs text-foreground/70 hover:bg-background/40">
+              Keep going
+            </button>
+            <button type="button" onClick={cancel} className="rounded-md bg-status-red/15 px-2 py-1 text-xs font-medium text-status-red hover:bg-status-red/25">
+              Stop and discard
+            </button>
+          </span>
+        ) : (
+          <button type="button" onClick={() => setConfirming(true)} className="rounded-md px-2 py-1 text-xs text-status-red hover:bg-status-red/10">
+            Cancel
+          </button>
+        )}
+      </div>
+      <div className="h-1 overflow-hidden rounded-full bg-background/65">
+        <div className="h-full w-1/3 animate-pulse rounded-full bg-primary/60" />
+      </div>
+      <span className="text-[11px] text-muted-foreground/80">
+        {isCancelling
+          ? "Stopping and removing what was written so far."
+          : `${details.join(" · ")}. You can close Settings; it keeps going even if Homeio restarts.`}
+      </span>
+      {cancelError ? <span className="text-[11px] text-status-red">{cancelError}</span> : null}
+    </div>
+  );
+}
+
+function describeBackupContents(backup: SystemBackupSummary) {
+  if (backup.scope === "full" && backup.excludedPaths.length > 0) {
+    const count = backup.excludedPaths.length;
+    return `${BACKUP_SCOPE_LABELS.full} · ${count} folder${count === 1 ? "" : "s"} skipped`;
+  }
+  return BACKUP_SCOPE_LABELS[backup.scope];
+}
+
+function describeRestore(backup: SystemBackupSummary, dataRoot: string) {
+  const base = `Homeio will restore ${formatBackupDate(backup.createdAt)} (${describeBackupContents(backup)}), then reboot the server.`;
+  if (backup.scope === "full") {
+    const skipped = backup.excludedPaths.length > 0
+      ? " Folders that were skipped are left as they are."
+      : "";
+    return `${base} The database and the contents of ${dataRoot} are replaced.${skipped}`;
+  }
+  if (backup.scope === "apps") {
+    return `${base} The database, app configuration and app data are replaced. Your own files are not touched.`;
+  }
+  return `${base} The database and app configuration are replaced. Your files and app data are not touched.`;
+}
+
 export function BackupSection({
   data,
   capabilities,
@@ -79,12 +444,48 @@ export function BackupSection({
 
   const selectedBackup =
     data.backups.find((b) => b.id === restoreBackupId) ?? data.backups[0] ?? null;
+  const isRunning = data.run.running;
+  // "Back up now" uses the saved settings; say so when the screen shows others.
+  const contentsChanged =
+    settingsDraft.scope !== data.settings.scope ||
+    settingsDraft.excludedPaths.length !== data.settings.excludedPaths.length ||
+    settingsDraft.excludedPaths.some((entry) => !data.settings.excludedPaths.includes(entry));
+  const lastResult = data.run.lastResult;
+  const showLastFailure = !isRunning && lastResult?.status === "failed";
 
   return (
     <div className="flex flex-col gap-1">
       {data.settings.error && <InfoBanner text={data.settings.error} variant="warning" />}
       {data.runNow.error && <InfoBanner text={data.runNow.error} variant="warning" />}
       {data.restore.error && <InfoBanner text={data.restore.error} variant="warning" />}
+      {showLastFailure && (
+        <InfoBanner
+          variant="warning"
+          text={`The last backup failed (${formatBackupDate(lastResult.finishedAt)}): ${lastResult.error ?? "unknown error"}`}
+        />
+      )}
+      <RunStatusCard run={data.run} />
+
+      {/* ── Contents ── */}
+      <SectionDivider title="What to back up" />
+      <ScopePicker
+        value={settingsDraft.scope}
+        onChange={(scope) => onSettingsChange({ scope })}
+      />
+      {settingsDraft.scope === "full" ? (
+        <>
+          <SectionDivider title="Skipped folders" />
+          <SkippedFolders
+            dataRoot={data.dataRoot}
+            excludedPaths={settingsDraft.excludedPaths}
+            onChange={(excludedPaths) => onSettingsChange({ excludedPaths })}
+          />
+        </>
+      ) : settingsDraft.excludedPaths.length > 0 ? (
+        <div className="px-1 pt-1 text-[11px] text-muted-foreground/70">
+          Your skipped folders are kept for when you switch back to a full backup.
+        </div>
+      ) : null}
 
       {/* ── Schedule ── */}
       <SectionDivider title="Schedule" />
@@ -92,7 +493,7 @@ export function BackupSection({
         <div className={cn(SETTINGS_PANEL_INSET, "px-4 py-1")}>
           <Toggle
             label="Automatic backups"
-            description="Run full local backups of Homeio-managed data on the schedule below."
+            description={`Run a "${BACKUP_SCOPE_LABELS[settingsDraft.scope]}" backup on the schedule below.`}
             enabled={settingsDraft.enabled}
             onToggle={() => onSettingsChange({ enabled: !settingsDraft.enabled })}
             disabled={capabilities.schedule.disabled}
@@ -137,7 +538,7 @@ export function BackupSection({
           </select>
         </PreferenceRow>
 
-        <PreferenceRow label="Retention" description="Backups to keep in /DATA/Backups/homeio">
+        <PreferenceRow label="Retention" description="Backups to keep; older ones are deleted">
           <input
             value={settingsDraft.retentionCount}
             onChange={(e) => onSettingsChange({ retentionCount: e.target.value })}
@@ -147,8 +548,11 @@ export function BackupSection({
           />
         </PreferenceRow>
 
-        <PreferenceRow label="Local path" description="Backups are stored locally only">
-          <span className="font-mono text-xs text-muted-foreground">{data.backupRoot}</span>
+        <PreferenceRow
+          label="Local path"
+          description={data.freeBytes !== null ? `${formatStorageSize(data.freeBytes)} free on this disk` : "Backups are stored locally only"}
+        >
+          <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{data.backupRoot}</span>
         </PreferenceRow>
       </div>
 
@@ -157,17 +561,23 @@ export function BackupSection({
       <div className="flex flex-col gap-1.5">
         <div className={cn(SETTINGS_PANEL_INSET, "flex items-center justify-between gap-4 px-4 py-3")}>
           <div className="min-w-0">
-            <div className="text-sm text-foreground">Run backup now</div>
-            <div className="mt-0.5 text-[11px] text-muted-foreground/70">Creates a full archive immediately</div>
+            <div className="text-sm text-foreground">Back up now</div>
+            <div className="mt-0.5 text-[11px] text-muted-foreground/70">
+              {contentsChanged
+                ? "Uses the saved contents. Save your changes first to use the new ones."
+                : `Creates a "${BACKUP_SCOPE_LABELS[data.settings.scope]}" backup in the background`}
+            </div>
           </div>
           <button
             onClick={() => void onRunBackupNow()}
-            disabled={capabilities.runNow.disabled || data.runNow.isPending}
+            disabled={capabilities.runNow.disabled || data.runNow.isPending || isRunning}
             title={capabilities.runNow.disabledReason}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Upload className="size-3" />
-            {data.runNow.isPending ? "Running…" : "Run now"}
+            {isRunning || data.runNow.isPending
+              ? <Loader2 className="size-3 animate-spin" />
+              : <Upload className="size-3" />}
+            {isRunning ? "Running…" : data.runNow.isPending ? "Starting…" : "Back up now"}
           </button>
         </div>
 
@@ -176,16 +586,16 @@ export function BackupSection({
             <div className="text-sm text-foreground">Restore from backup</div>
             <div className="mt-0.5 text-[11px] text-muted-foreground/70">
               {selectedBackup
-                ? `Selected: ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(selectedBackup.createdAt))}`
+                ? `Selected: ${formatBackupDate(selectedBackup.createdAt)} · ${describeBackupContents(selectedBackup)}`
                 : "No backup selected"}
             </div>
           </div>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <button
-                disabled={capabilities.restore.disabled || !selectedBackup || data.restore.isPending}
-                title={capabilities.restore.disabledReason}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-glass-border bg-background/55 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={capabilities.restore.disabled || !selectedBackup || data.restore.isPending || isRunning}
+                title={isRunning ? "Wait for the running backup to finish" : capabilities.restore.disabledReason}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-glass-border bg-background/55 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Download className="size-3" />
                 {data.restore.isPending ? "Restoring…" : "Restore"}
@@ -193,11 +603,9 @@ export function BackupSection({
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Restore full system backup?</AlertDialogTitle>
+                <AlertDialogTitle>Restore this backup?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  {selectedBackup
-                    ? `This will fully replace the current database and /DATA contents with ${selectedBackup.id}, then reboot the server.`
-                    : "Select a backup first."}
+                  {selectedBackup ? describeRestore(selectedBackup, data.dataRoot) : "Select a backup first."}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -225,29 +633,36 @@ export function BackupSection({
           No completed backups yet.
         </div>
       ) : (
-        <div className={cn(SETTINGS_PANEL_INSET, "divide-y divide-glass-border/50 overflow-hidden")}>
+        <div
+          role="listbox"
+          aria-label="Backups"
+          className={cn(SETTINGS_PANEL_INSET, "divide-y divide-glass-border/50 overflow-hidden")}
+        >
           {data.backups.map((backup) => {
             const isSelected = selectedBackup?.id === backup.id;
+            const Icon = SCOPE_ICONS[backup.scope];
             return (
               <button
                 key={backup.id}
                 type="button"
+                role="option"
+                aria-selected={isSelected}
                 onClick={() => setRestoreBackupId(backup.id)}
                 className={cn(
                   "flex w-full items-center gap-3 px-4 py-3 text-left transition-colors",
                   isSelected ? "bg-primary/8" : "hover:bg-background/40",
                 )}
               >
-                <div className={cn(
-                  "size-1.5 shrink-0 rounded-full",
-                  backup.status === "completed" ? "bg-status-green" : "bg-status-red",
+                <Icon className={cn(
+                  "size-4 shrink-0",
+                  backup.status === "completed" ? "text-status-green" : "text-status-red",
                 )} />
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-medium text-foreground">
-                    {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(backup.createdAt))}
+                    {formatBackupDate(backup.createdAt)}
                   </div>
-                  <div className="text-[11px] text-muted-foreground/70">
-                    {backup.hostname} · {formatStorageSize(backup.sizeBytes)}
+                  <div className="truncate text-[11px] text-muted-foreground/70">
+                    {describeBackupContents(backup)} · {formatStorageSize(backup.sizeBytes)} · v{backup.appVersion}
                   </div>
                 </div>
                 {isSelected && (

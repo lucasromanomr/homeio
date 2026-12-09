@@ -2,7 +2,7 @@
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryObserver } from "@tanstack/react-query";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import type { AppearanceSettings } from "@/lib/desktop/appearance";
 import { createTestQueryClient, createWrapper } from "@/test/query-client-wrapper";
 import { queryKeys } from "@/lib/shared/query-keys";
@@ -164,6 +164,8 @@ function createBackendMock() {
         dayOfWeek: "sunday" as const,
         time: "03:00",
         retentionCount: 7,
+        scope: "full" as "full" | "apps" | "settings",
+        excludedPaths: [] as string[],
         isLoading: false,
         isSaving: false,
         error: null,
@@ -179,10 +181,24 @@ function createBackendMock() {
           dbDumpIncluded: true,
           dataRootIncluded: true,
           stacksRootIncluded: true,
+          storeConfigIncluded: true,
           status: "completed" as const,
+          scope: "full" as const,
+          dataRootPaths: null,
+          excludedPaths: [] as string[],
         },
       ],
       backupRoot: "/DATA/Backups/homeio",
+      dataRoot: "/DATA",
+      freeBytes: 100 * 1024 ** 3,
+      run: {
+        running: false,
+        startedAt: null as string | null,
+        scope: null as "full" | "apps" | "settings" | null,
+        bytesWritten: null as number | null,
+        cancelRequested: false,
+        lastResult: null,
+      },
       isLoading: false,
       runNow: {
         isPending: false,
@@ -315,6 +331,10 @@ function createBackendMock() {
 }
 
 describe("SettingsPanel", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   beforeEach(() => {
     vi.stubGlobal("ResizeObserver", ResizeObserverMock);
     mockUseSettingsBackend.mockReturnValue(createBackendMock());
@@ -630,6 +650,18 @@ describe("SettingsPanel", () => {
   it("renders real backup controls and removes placeholder backup fields", () => {
     const backend = createBackendMock();
     mockUseSettingsBackend.mockReturnValue(backend);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json({
+        data: {
+          dataRoot: "/DATA",
+          folders: [
+            { path: "Documents", sizeBytes: 2 * 1024 ** 3, usedByApps: false },
+            { path: "Downloads", sizeBytes: 234 * 1024 ** 3, usedByApps: false },
+          ],
+          sizesComplete: true,
+        },
+      }),
+    );
 
     render(
       <SettingsPanel
@@ -638,29 +670,121 @@ describe("SettingsPanel", () => {
         accentOptions={[]}
         onAppearanceChange={() => {}}
       />,
+      { wrapper: createWrapper(createTestQueryClient()) },
     );
 
     fireEvent.click(within(screen.getByRole("complementary", { name: "Settings sidebar" })).getByRole("button", { name: /Backup & Restore/i }));
 
     expect(screen.getByText("Schedule")).toBeTruthy();
     expect(screen.getByText("/DATA/Backups/homeio")).toBeTruthy();
+    expect(screen.getByRole("radiogroup")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /Full system/ }).getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByText("Backup Target")).toBeNull();
     expect(screen.queryByText("Encryption")).toBeNull();
-    expect(screen.queryByText("What to Back Up")).toBeNull();
     expect(screen.queryByText("Destination")).toBeNull();
   });
 
-  it("saves backup settings, runs backups, and restores selected backups", () => {
+  it("lets the user pick what to back up and skip folders", async () => {
     const backend = createBackendMock();
     mockUseSettingsBackend.mockReturnValue(backend);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json({
+        data: {
+          dataRoot: "/DATA",
+          folders: [
+            { path: "Documents", sizeBytes: 2 * 1024 ** 3, usedByApps: false },
+            { path: "Downloads", sizeBytes: 234 * 1024 ** 3, usedByApps: false },
+          ],
+          sizesComplete: true,
+        },
+      }),
+    );
 
     render(
       <SettingsPanel
+        wallpaperAccentColor={null}
         appearance={appearance}
         wallpaperOptions={[]}
         accentOptions={[]}
         onAppearanceChange={() => {}}
       />,
+      { wrapper: createWrapper(createTestQueryClient()) },
+    );
+
+    fireEvent.click(within(screen.getByRole("complementary", { name: "Settings sidebar" })).getByRole("button", { name: /Backup & Restore/i }));
+
+    // A big folder still in the backup gets called out.
+    expect(await screen.findByText(/Downloads takes 234\.0 GB/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Include Downloads in backups" }));
+    expect(screen.queryByText(/Downloads takes/)).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Skip a folder inside another one"), {
+      target: { value: "/DATA/Documents/scans" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+    expect(screen.getByRole("button", { name: "Stop skipping Documents/scans" })).toBeTruthy();
+    // Saved contents still apply to a manual run until saved.
+    expect(screen.getByText(/Save your changes first/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    expect(backend.actions.saveBackupSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: "full",
+        excludedPaths: ["Downloads", "Documents/scans"],
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: /Settings only/ }));
+    expect(screen.queryByText("Skipped folders")).toBeNull();
+    expect(screen.getByText(/kept for when you switch back/)).toBeTruthy();
+  });
+
+  it("shows a running backup and disables starting another", () => {
+    const backend = createBackendMock();
+    backend.backup.run = {
+      running: true,
+      startedAt: new Date(Date.now() - 5 * 60_000).toISOString(),
+      scope: "settings",
+      cancelRequested: false,
+      bytesWritten: 3 * 1024 ** 2,
+      lastResult: null,
+    };
+    backend.backup.settings.scope = "settings";
+    mockUseSettingsBackend.mockReturnValue(backend);
+
+    render(
+      <SettingsPanel
+        wallpaperAccentColor={null}
+        appearance={appearance}
+        wallpaperOptions={[]}
+        accentOptions={[]}
+        onAppearanceChange={() => {}}
+      />,
+      { wrapper: createWrapper(createTestQueryClient()) },
+    );
+
+    fireEvent.click(within(screen.getByRole("complementary", { name: "Settings sidebar" })).getByRole("button", { name: /Backup & Restore/i }));
+
+    expect(screen.getByRole("status").textContent).toContain("Backing up · Settings only");
+    expect(screen.getByRole("status").textContent).toContain("5 min ago");
+    expect(screen.getByRole("status").textContent).toContain("3.0 MB written");
+    expect((screen.getByRole("button", { name: /Running/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("saves backup settings, runs backups, and restores selected backups", () => {
+    const backend = createBackendMock();
+    backend.backup.settings.scope = "settings";
+    mockUseSettingsBackend.mockReturnValue(backend);
+
+    render(
+      <SettingsPanel
+        wallpaperAccentColor={null}
+        appearance={appearance}
+        wallpaperOptions={[]}
+        accentOptions={[]}
+        onAppearanceChange={() => {}}
+      />,
+      { wrapper: createWrapper(createTestQueryClient()) },
     );
 
     fireEvent.click(within(screen.getByRole("complementary", { name: "Settings sidebar" })).getByRole("button", { name: /Backup & Restore/i }));
@@ -675,9 +799,11 @@ describe("SettingsPanel", () => {
       dayOfWeek: "sunday",
       time: "03:00",
       retentionCount: 14,
+      scope: "settings",
+      excludedPaths: [],
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Run now" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back up now" }));
     expect(backend.actions.runBackupNow).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Restore" }));

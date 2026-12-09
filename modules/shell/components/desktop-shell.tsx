@@ -63,6 +63,7 @@ import { NotificationsPanel } from "@/modules/system/components/notifications-pa
 import { StatusBar } from "@/modules/system/components/status-bar";
 import { SystemWidgets } from "@/modules/system/components/system-widgets";
 import { UpdateReminder } from "@/modules/system/components/update-reminder";
+import { BackupRunIndicator } from "@/modules/system/components/backup-run-indicator";
 import NextImage from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -1125,6 +1126,11 @@ function DesktopShellInner() {
           position={appearance.dockPosition}
           animationsEnabled={appearance.animationsEnabled}
         />}
+
+        <BackupRunIndicator
+          enabled={!isLocked && !currentUser?.isDemoMode}
+          onOpenDetails={() => openSettingsSection("backup")}
+        />
 
         <UpdateReminder
           enabled={!isLocked && !currentUser?.isDemoMode}

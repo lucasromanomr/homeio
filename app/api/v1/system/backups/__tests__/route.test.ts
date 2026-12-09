@@ -18,9 +18,21 @@ describe("GET /api/v1/system/backups", () => {
         dayOfWeek: "sunday",
         time: "03:00",
         retentionCount: 7,
+        scope: "full",
+        excludedPaths: [],
       },
       backups: [],
       backupRoot: "/DATA/Backups/homeio",
+      dataRoot: "/DATA",
+      run: {
+        running: false,
+        startedAt: null,
+        scope: null,
+        bytesWritten: null,
+        cancelRequested: false,
+        lastResult: null,
+      },
+      freeBytes: null,
     });
 
     const request = new NextRequest("http://localhost/api/v1/system/backups", {
