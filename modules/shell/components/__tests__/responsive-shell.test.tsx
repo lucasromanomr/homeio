@@ -12,7 +12,7 @@ vi.mock("@/modules/apps/hooks/StoreActionsContext", () => ({ StoreActionsProvide
 vi.mock("@/modules/apps/components/app-grid", () => ({ AppGrid: () => <div>Installed apps</div> }));
 vi.mock("@/modules/settings/components/settings", () => ({ SettingsPanel: ({ onOpenDiskManager, mobileIndexHeader, mobileIndexFooter }: { onOpenDiskManager: () => void; mobileIndexHeader?: React.ReactNode; mobileIndexFooter?: React.ReactNode }) => <>{mobileIndexHeader}<input aria-label="Settings draft" /><button onClick={onOpenDiskManager}>Open disks</button>{mobileIndexFooter}</> }));
 vi.mock("@/modules/system/hooks/useSystemMetrics", () => ({ useSystemMetrics: () => ({ data: { hostname: "nas", uptimeSeconds: 90_000, cpu: { normalizedPercent: 12 }, memory: { usedPercent: 40 }, temperature: { mainCelsius: 41 } } }) }));
-vi.mock("@/modules/system/hooks/useNotifications", () => ({ useNotifications: () => ({ unreadCount: 2, notifications: [] }) }));
+vi.mock("@/modules/system/hooks/useNotifications", () => ({ useNotifications: () => ({ unreadCount: 2, notifications: [] }), useNotificationList: () => [] }));
 vi.mock("@/modules/apps/hooks/useInstalledApps", () => ({ useInstalledApps: () => ({ data: [] }) }));
 vi.mock("@/modules/files/components/file-manager", () => ({ FileManager: () => <input aria-label="File draft" /> }));
 vi.mock("@/modules/apps/components/app-store", () => ({ AppStore: () => <div>Store content</div> }));
