@@ -254,6 +254,7 @@ export function Window({
         largeTitle ? (
         <header className="mobile-window-header mobile-window-header-large flex shrink-0 items-end">
           <h1 className="mobile-large-title min-w-0 flex-1 truncate">{title}</h1>
+          <MobileCloseButton title={title} onClose={onClose} />
         </header>
         ) : (
         <header
@@ -279,6 +280,7 @@ export function Window({
             <ChevronLeftRegular className="size-5" aria-hidden="true" />
           </button>
           <h1 className="min-w-0 flex-1 truncate text-base font-semibold tracking-[-0.025em]">{mobilePage?.title ?? title}</h1>
+          <MobileCloseButton title={title} onClose={onClose} />
         </header>
         )
       ) : (
@@ -364,5 +366,18 @@ export function Window({
         />
       )}
     </div>
+  );
+}
+
+/**
+ * A visible way out of every handheld screen, like the close button of an
+ * iOS sheet: a grey disc with an X, in a 44px target at the top right.
+ */
+function MobileCloseButton({ title, onClose }: { title: string; onClose?: () => void }) {
+  if (!onClose) return null;
+  return (
+    <button type="button" onClick={onClose} aria-label={`Close ${title}`} className="mobile-close">
+      <span aria-hidden="true"><X className="size-4" strokeWidth={2.5} /></span>
+    </button>
   );
 }

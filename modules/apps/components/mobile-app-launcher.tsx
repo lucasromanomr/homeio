@@ -12,7 +12,8 @@ import {
   Pause16Filled,
 } from "@fluentui/react-icons";
 import { getAppVisualState, type AppItem, type AppStatusMark } from "@/modules/apps/components/app-grid-presenters";
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { tapFeedback } from "@/lib/client/haptics";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 
 type Props = {
   activeAppId: string | null;
@@ -62,6 +63,22 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
     observer.observe(element);
     return () => observer.disconnect();
   }, [view, apps.length, isAppsLoading, isAppsError]);
+
+  // Line the widgets and the status row up with the icon columns, as on iOS:
+  // tell the springboard how far the first tile sits from the grid's edge.
+  useLayoutEffect(() => {
+    const area = areaRef.current;
+    const board = area?.closest<HTMLElement>(".springboard");
+    if (!area || !board) return;
+    const tile = area.querySelector<HTMLElement>(".springboard-tile");
+    if (!tile || view !== "grid") {
+      board.style.removeProperty("--springboard-grid-inset");
+      return;
+    }
+    const inset = Math.max(0, (area.clientWidth / size.columns - tile.offsetWidth) / 2);
+    board.style.setProperty("--springboard-grid-inset", `${inset}px`);
+    return () => board.style.removeProperty("--springboard-grid-inset");
+  }, [size.columns, view, apps.length]);
 
   const capacity = size.columns * size.rows;
   const firstCapacity = capacity;
@@ -120,7 +137,7 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
         </div>
       ) : (
         <>
-          <div ref={areaRef} className="min-h-0 flex-1 overflow-hidden [touch-action:pan-y_pinch-zoom]" onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={() => { swipe.current = null; }}>
+          <div ref={areaRef} className="min-h-0 flex-1 overflow-hidden [touch-action:pan-y]" onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={() => { swipe.current = null; }}>
             <ul aria-label="Apps" className="grid h-full content-start" style={{ gridTemplateColumns: `repeat(${size.columns}, minmax(0, 1fr))`, gridAutoRows: `minmax(0, min(${100 / size.rows}%, 7.75rem))` }}>
               {apps.slice(pageStart, pageStart + pageSize).map((app) => (
                 <MobileApp key={app.id} app={app} active={activeAppId === app.id} onOpenApp={onOpenApp} onAppContextMenu={onAppContextMenu} />
@@ -130,7 +147,7 @@ export function MobileAppLauncher({ activeAppId, apps, isAppsError, isAppsLoadin
         </>
       )}
       {!isAppsLoading && !isAppsError && apps.length > 0 && (
-        <div className="flex h-[var(--mobile-launcher-controls)] shrink-0 items-center justify-center" aria-label="Launcher controls">
+        <div className="launcher-controls flex h-[var(--mobile-launcher-controls)] shrink-0 items-center justify-center" aria-label="Launcher controls">
           <div className="launcher-toolbar mobile-glass flex max-w-full items-center gap-0.5 rounded-full p-0.5">
           {onAddShortcut && (
             <button type="button" aria-label="Add Shortcut" title="Add a shortcut to a URL or a port" onClick={onAddShortcut} className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-primary">
@@ -182,8 +199,9 @@ function MobileApp({ app, active, list = false, onOpenApp, onAppContextMenu }: {
     timer.current = setTimeout(() => {
       held.current = true;
       suppressClick.current = true;
+      tapFeedback();
       onAppContextMenu(event, app);
-    }, 550);
+    }, 500);
   }
   function pointerMove(event: PointerEvent<HTMLButtonElement>) {
     if (touch.current && Math.hypot(event.clientX - touch.current.x, event.clientY - touch.current.y) > 10) {
@@ -305,8 +323,14 @@ function useFullBleedLogo(url: string | null) {
         if (context) {
           context.drawImage(probe, 0, 0, 16, 16);
           const { data } = context.getImageData(0, 0, 16, 16);
-          const alphaAt = (x: number, y: number) => data[(y * 16 + x) * 4 + 3];
-          opaque = [alphaAt(2, 2), alphaAt(13, 2), alphaAt(2, 13), alphaAt(13, 13)].every((alpha) => alpha > 240);
+          // A coloured square (Home Assistant's blue) fills the tile like an
+          // iOS icon. Opaque white corners are a logo on a white card
+          // (MySpeed), which keeps the padded look on the white tile.
+          const corner = (x: number, y: number) => data.slice((y * 16 + x) * 4, (y * 16 + x) * 4 + 4);
+          const corners = [corner(2, 2), corner(13, 2), corner(2, 13), corner(13, 13)];
+          const isOpaque = corners.every((pixel) => pixel[3] > 240);
+          const isWhite = corners.every((pixel) => pixel[0] > 230 && pixel[1] > 230 && pixel[2] > 230);
+          opaque = isOpaque && !isWhite;
         }
       } catch {
         opaque = false;
