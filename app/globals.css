@@ -237,7 +237,7 @@
     /* An open tool runs to the bottom edge; the home indicator floats over
        the safe area below its content. */
     --mobile-dock-clearance: 0px;
-    --mobile-window-bottom-padding: max(var(--mobile-safe-bottom), 1.25rem);
+    --mobile-window-bottom-padding: max(var(--mobile-safe-bottom), var(--mobile-touch-target));
   }
 
   .mobile-window {
@@ -741,7 +741,7 @@
     inset: auto 0 0;
     z-index: 130;
     display: flex;
-    height: max(var(--mobile-safe-bottom), 1.25rem);
+    height: max(var(--mobile-safe-bottom), var(--mobile-touch-target));
     align-items: center;
     justify-content: center;
     cursor: pointer;
@@ -784,8 +784,10 @@
     height: 3.25rem;
   }
 
-  /* iPad held sideways: widgets in a column on the right, like the desktop. */
-  @media (orientation: landscape) {
+  /* iPad held sideways: widgets in a column on the right, like the desktop.
+     A narrower tablet window keeps them above the apps, so tiles do not
+     crowd into a thin column. */
+  @media (orientation: landscape) and (width >= 64rem) {
     .springboard[data-layout="tablet"] {
       grid-template:
         "status status" auto
@@ -834,12 +836,20 @@
     }
 
     .springboard[data-layout="phone"] .springboard-dock-row {
+      min-height: 0;
       align-items: center;
     }
 
+    /* Five tiles must fit the short height, so they shrink with it. */
     .springboard[data-layout="phone"] .springboard-dock {
+      --dock-pad: 0.625rem;
+      --dock-tile: min(3rem, calc((100dvh - var(--mobile-safe-top) - var(--mobile-safe-bottom) - 5rem) / 5));
       flex-direction: column;
+      gap: 0.5rem;
+      max-height: 100%;
+      overflow-y: auto;
       padding: var(--dock-pad) 0.25rem var(--dock-pad) var(--dock-pad);
+      scrollbar-width: none;
     }
 
     .springboard[data-layout="phone"] .springboard-dock-item {

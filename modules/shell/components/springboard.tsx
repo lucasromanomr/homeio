@@ -16,7 +16,7 @@ import {
 } from "@fluentui/react-icons";
 import { useMemo, useRef, type PointerEvent } from "react";
 import { useInstalledApps } from "@/modules/apps/hooks/useInstalledApps";
-import { useNotifications } from "@/modules/system/hooks/useNotifications";
+import { useNotificationList, useNotifications } from "@/modules/system/hooks/useNotifications";
 import { useSystemMetrics } from "@/modules/system/hooks/useSystemMetrics";
 import {
   readSummaryMetrics,
@@ -198,9 +198,12 @@ function ago(iso: string) {
   return Math.abs(hours) < 24 ? relativeTime.format(hours, "hour") : relativeTime.format(Math.round(hours / 24), "day");
 }
 
-/** The two newest notifications, on a tablet's Home. */
+/**
+ * The two newest notifications, on a tablet's Home. The bell beside it keeps
+ * the live stream open, so this only reads the shared cache.
+ */
 export function NotificationsWidget({ onOpen }: { onOpen: () => void }) {
-  const { notifications } = useNotifications();
+  const notifications = useNotificationList();
   const latest = notifications.slice(0, 2);
   return (
     <button type="button" onClick={onOpen} aria-label="Notifications. Open all" className="springboard-widget springboard-glass squircle gap-2">
