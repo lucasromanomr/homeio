@@ -65,6 +65,7 @@ export async function createDesktopShortcut(input: ParsedDesktopShortcutInput): 
     .insert(desktopShortcuts)
     .values({ id: randomUUID(), ...toValues(input) })
     .returning();
+  if (!row) throw new Error("The new desktop shortcut was not saved");
   return toRecord(row);
 }
 
