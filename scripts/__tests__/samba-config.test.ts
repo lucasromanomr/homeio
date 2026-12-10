@@ -37,9 +37,15 @@ describe("samba-config.sh", () => {
 
     expect(readFileSync(conf, "utf8")).toBe(
       "[global]\n   max log size = 1000\n   log level = 1\n   workgroup = WORKGROUP\n" +
-        "   guest account = nobody\n[media]\n   path = /srv\n",
+        "   guest account = nobody\n[media]\n   path = /srv\n" +
+        "\n# Added by Home io: settings for folders shared from the Files app.\n" +
+        `include = ${dir}/homeio.conf\n`,
     );
     expect(existsSync(`${conf}.homeio-bak`)).toBe(true);
+    // The shipped file is installed next to smb.conf, as it is in the repo.
+    expect(readFileSync(path.join(dir, "homeio.conf"), "utf8")).toBe(
+      readFileSync(path.join(process.cwd(), "packages/os/overlay-common/etc/samba/homeio.conf"), "utf8"),
+    );
   });
 
   it("keeps the user's own values and drops a duplicate guest line", () => {
@@ -51,15 +57,18 @@ describe("samba-config.sh", () => {
 
     run(conf);
 
-    expect(readFileSync(conf, "utf8")).toBe(
+    expect(readFileSync(conf, "utf8")).toContain(
       "[global]\n  guest account = guest\n  max log size = 50\n  log level = 3\n",
     );
+    expect(readFileSync(conf, "utf8")).not.toContain("guest user");
   });
 
   it("changes nothing on a second run, or when there is no smb.conf", () => {
     const conf = path.join(dir, "smb.conf");
     writeFileSync(conf, "[global]\n   max log size = 1000\n   log level = 1\n");
 
+    run(conf);
+    rmSync(`${conf}.homeio-bak`);
     expect(run(conf)).toBe("");
     expect(existsSync(`${conf}.homeio-bak`)).toBe(false);
     expect(run(path.join(dir, "missing.conf"))).toBe("");
