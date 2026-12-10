@@ -356,10 +356,11 @@
     @apply bg-background text-foreground;
     -webkit-font-smoothing: antialiased;
   }
-  /* A long press opens Homeio's own menu (Radix context menus handle touch),
-     so the phone's text selection and link callout stay out of it. */
+  /* A long press opens Homeio's own menu (Radix context menus handle touch;
+     Files' items use useTouchEntryPress), so the phone's text selection and link callout stay out of it. */
   @media (pointer: coarse) {
-    [data-slot="context-menu-trigger"] {
+    [data-slot="context-menu-trigger"],
+    [data-entry-path] button {
       -webkit-touch-callout: none;
       -webkit-user-select: none;
       user-select: none;
