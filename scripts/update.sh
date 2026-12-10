@@ -37,6 +37,9 @@ BASELINE_MIGRATION_TS="1776413023965"
 
 HOMEIO_CREATE_BACKUP="${HOMEIO_CREATE_BACKUP:-true}"
 HOMEIO_BACKUP_ROOT="${HOMEIO_BACKUP_ROOT:-/var/backups/home-server/releases}"
+# A copy of the database next to the code backup, taken before migrating and
+# put back if the update rolls back. Needs HOMEIO_CREATE_BACKUP.
+HOMEIO_BACKUP_DATABASE="${HOMEIO_BACKUP_DATABASE:-true}"
 HOMEIO_HEALTHCHECK_URL="${HOMEIO_HEALTHCHECK_URL:-http://127.0.0.1:${APP_PORT}/api/health}"
 HOMEIO_HEALTHCHECK_RETRIES="${HOMEIO_HEALTHCHECK_RETRIES:-60}"
 HOMEIO_HEALTHCHECK_DELAY_SEC="${HOMEIO_HEALTHCHECK_DELAY_SEC:-3}"
@@ -68,6 +71,8 @@ ROLLBACK_READY="false"
 ROLLBACK_DONE="false"
 PREVIOUS_LOCK_HASH=""
 NEW_LOCK_HASH=""
+DATABASE_DUMP=""
+MIGRATIONS_STARTED="false"
 
 print_status() { echo -e "${GREEN}[+]${NC} $1"; }
 print_error() { echo -e "${RED}[!]${NC} $1" >&2; }
@@ -301,6 +306,65 @@ install_dependencies_if_needed() {
 	fi
 }
 
+# DATABASE_URL from the env file, or nothing. Never fails: an env file that
+# cannot be sourced fails in run_database_migrations, with its own message.
+read_database_url() {
+	( set +eE; trap - ERR; set -a; source "${ENV_FILE}" >/dev/null 2>&1; printf '%s' "${DATABASE_URL:-}" ) 2>/dev/null || true
+}
+
+# The rollback puts the old code back; without this the database stayed on the
+# new schema, which the old code may not run on. A dump that cannot be taken
+# (no pg_dump, a client older than the server) only costs that safety net, so
+# it warns rather than blocking every update.
+backup_database() {
+	[[ "${HOMEIO_BACKUP_DATABASE}" == "true" && -n "${BACKUP_DIR}" && -d "${BACKUP_DIR}" ]] || return 0
+	if ! command_exists pg_dump; then
+		print_warn "pg_dump not found; the database is not backed up before migrating."
+		return 0
+	fi
+	local database_url
+	database_url="$(read_database_url)"
+	[[ -n "${database_url}" ]] || return 0
+
+	print_status "Backing up the database to ${BACKUP_DIR}/database.dump..."
+	if pg_dump --format=custom --file="${BACKUP_DIR}/database.dump" --dbname="${database_url}" 2>"${BACKUP_DIR}/database.dump.log"; then
+		DATABASE_DUMP="${BACKUP_DIR}/database.dump"
+		rm -f "${BACKUP_DIR}/database.dump.log"
+	else
+		print_warn "Could not back up the database (see ${BACKUP_DIR}/database.dump.log); continuing without it."
+		rm -f "${BACKUP_DIR}/database.dump"
+	fi
+}
+
+# Puts the database back as it was before the migrations, in one transaction:
+# when anything fails, the migrated database is left as it is. Tables are
+# dropped first because a newer table may reference an older one.
+restore_database() {
+	[[ "${MIGRATIONS_STARTED}" == "true" && -n "${DATABASE_DUMP}" && -f "${DATABASE_DUMP}" ]] || return 0
+	local database_url
+	database_url="$(read_database_url)"
+	[[ -n "${database_url}" ]] || return 0
+
+	print_status "Restoring the database from ${DATABASE_DUMP}..."
+	if {
+		cat <<'SQL'
+DO $$
+DECLARE t record;
+BEGIN
+	FOR t IN SELECT schemaname, tablename FROM pg_tables WHERE schemaname IN ('public', 'drizzle') LOOP
+		EXECUTE format('DROP TABLE IF EXISTS %I.%I CASCADE', t.schemaname, t.tablename);
+	END LOOP;
+END $$;
+DROP SCHEMA IF EXISTS drizzle CASCADE;
+SQL
+		pg_restore --no-owner --no-acl --file=- "${DATABASE_DUMP}"
+	} | psql --quiet --single-transaction -v ON_ERROR_STOP=1 --dbname="${database_url}" >/dev/null; then
+		print_status "Database restored."
+	else
+		print_error "Could not restore the database. It is still on the new schema; the copy from before the update is ${DATABASE_DUMP}."
+	fi
+}
+
 run_database_migrations() {
 	print_status "Syncing database schema..."
 
@@ -309,6 +373,8 @@ run_database_migrations() {
 		exit 1
 	fi
 
+	backup_database
+	MIGRATIONS_STARTED="true"
 	(set -a && source "${ENV_FILE}" && set +a && cd "${INSTALL_DIR}" && npm run db:init) \
 		|| { print_error "Database schema sync failed. Rolling back."; exit 1; }
 
@@ -728,6 +794,8 @@ rollback_release() {
 	else
 		print_error "No rollback source available."; exit 1;
 	fi
+
+	restore_database
 
 	print_status "Rebuilding application after rollback..."
 	cd "${INSTALL_DIR}" && npm ci --no-audit --no-fund
