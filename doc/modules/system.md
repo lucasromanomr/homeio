@@ -8,6 +8,8 @@ For native installations, **Settings → Updates → Update channel** saves a se
 
 Before it runs the migrations, `scripts/update.sh` saves a `pg_dump` of the database as `database.dump` in the release backup (`/var/backups/home-server/releases/<timestamp>/`). If the update then fails and rolls back, the script restores that dump in a single transaction along with the previous code, so the old version does not start on a newer schema. A dump that cannot be taken (no `pg_dump`, or a client older than the server) only prints a warning. Set `HOMEIO_BACKUP_DATABASE=false` to skip it.
 
+The in-app updater, `scripts/update.sh` and `scripts/install.sh` read releases from `HOMEIO_REPO_URL`, which defaults to this fork (`https://github.com/lucasromanomr/homeio.git`). A beta build (a version with a pre-release suffix) always follows the Beta channel. Beta tags (`v2.0.1-beta.1`) run the `beta` job of `.github/workflows/release.yml`, which publishes the GitHub pre-release and pushes `ghcr.io/<owner>/homeio:beta`.
+
 To run the update channel integration test, set `HOMEIO_INTEGRATION_DATABASE_URL` to a disposable empty PostgreSQL database and run `npm run test:integration:updates`. The test applies the migrations, signs in, saves the channel, and exercises the update routes with fixture releases and a simulated systemd launcher.
 
 ## Locations

@@ -17,7 +17,7 @@ DBUS_SERVICE_NAME="${HOMEIO_DBUS_SERVICE_NAME:-home-server-dbus}"
 APP_PORT="${HOMEIO_APP_PORT:-${HOMEIO_PORT:-12026}}"
 PUBLIC_PORT="${HOMEIO_PUBLIC_PORT:-80}"
 NGINX_SITE_NAME="${HOMEIO_NGINX_SITE_NAME:-home-server}"
-REPO_URL="${HOMEIO_REPO_URL:-https://github.com/doctor-io/homeio.git}"
+REPO_URL="${HOMEIO_REPO_URL:-https://github.com/lucasromanomr/homeio.git}"
 REPO_BRANCH="${HOMEIO_REPO_BRANCH:-main}"
 
 # The tarball install path is gone; a pinned version is now a git tag.

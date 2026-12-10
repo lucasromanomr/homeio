@@ -25,7 +25,7 @@ import { useEffect, useRef, useState } from "react";
 
 const AUTO_UPDATE_QUERY_KEY = ["settings", "apps-auto-update"] as const;
 
-const RELEASES = "https://github.com/doctor-io/homeio/releases";
+const RELEASES = "https://github.com/lucasromanomr/homeio/releases";
 
 export function UpdatesSection({ backend, preferences }: { backend: SettingsBackend; preferences: DesktopPreferencesApi }) {
   const updates = backend.updates;
