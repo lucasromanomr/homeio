@@ -7,7 +7,12 @@ import { compare, prerelease, valid } from "semver";
 import { logServerAction, withServerTiming } from "@/lib/server/logging/logger";
 import * as systemd from "@/lib/server/platform/systemd";
 import { run } from "@/lib/server/platform/process";
-import { readUpdateChannel, withLockedUpdateChannel, writeUpdateChannel } from "@/lib/server/modules/system/update-channel-repository";
+import {
+  readUpdateChannel,
+  withLockedUpdateChannel,
+  writeUpdateChannel,
+  type SavedUpdateChannel,
+} from "@/lib/server/modules/system/update-channel-repository";
 import type {
   SystemUpdateApplyAcceptedResponse,
   SystemUpdateChannel,
@@ -92,29 +97,33 @@ function updateChannelDisabledReason() {
   return null;
 }
 
-const BETA_BUILD_REASON = "Beta versions receive every beta until the stable release.";
-
 /**
- * A beta build follows Beta whatever is saved: on Stable it would wait for the
- * final release and never get the next beta. Once a stable version is
- * installed, the saved channel applies again.
+ * A beta build follows Beta until someone picks a channel: on Stable it would
+ * wait for the final release and never get the next beta, which is not what a
+ * beta tester expects. Picking Stable in Settings is how a beta install leaves
+ * Beta: it then stays on its version until a newer stable release exists
+ * (2.0.1 is newer than 2.0.1-beta.3), never going back to an older one.
  */
 async function isBetaBuild() {
   return prerelease(await readCurrentVersion()) !== null;
 }
 
+function effectiveChannel(saved: SavedUpdateChannel, betaBuild: boolean): SystemUpdateChannel {
+  return betaBuild && !saved.chosen ? "beta" : saved.channel;
+}
+
 export async function getSystemUpdateChannel(): Promise<SystemUpdateChannelSettings> {
+  const betaBuild = await isBetaBuild();
   const disabledReason = updateChannelDisabledReason();
-  if (disabledReason) return { channel: "stable", disabledReason };
-  if (await isBetaBuild()) return { channel: "beta", disabledReason: BETA_BUILD_REASON };
-  return { channel: await readUpdateChannel(), disabledReason: null };
+  if (disabledReason) return { channel: "stable", disabledReason, betaBuild };
+  return { channel: effectiveChannel(await readUpdateChannel(), betaBuild), disabledReason: null, betaBuild };
 }
 
 export async function setSystemUpdateChannel(channel: SystemUpdateChannel): Promise<SystemUpdateChannelSettings> {
-  const disabledReason = updateChannelDisabledReason() ?? ((await isBetaBuild()) ? BETA_BUILD_REASON : null);
+  const disabledReason = updateChannelDisabledReason();
   if (disabledReason) throw new SystemUpdateConflictError(disabledReason);
   await writeUpdateChannel(channel);
-  return { channel, disabledReason };
+  return { channel, disabledReason: null, betaBuild: await isBetaBuild() };
 }
 
 export function compareVersions(left: string, right: string) {
@@ -363,8 +372,8 @@ export async function scheduleSystemUpdate(expectedVersion?: string): Promise<Sy
   // A settings save must wait until systemd accepts this release, or win the
   // lock first and cause the stale request to fail without starting an update.
   const betaBuild = await isBetaBuild();
-  return withLockedUpdateChannel(async (savedChannel) => {
-    const currentChannel = betaBuild ? "beta" : savedChannel;
+  return withLockedUpdateChannel(async (saved) => {
+    const currentChannel = effectiveChannel(saved, betaBuild);
     if (currentChannel !== channel) {
       throw new SystemUpdateConflictError("The update channel has changed. Check for updates again.");
     }

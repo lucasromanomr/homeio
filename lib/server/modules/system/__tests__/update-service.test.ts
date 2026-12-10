@@ -77,8 +77,8 @@ describe("update-service", () => {
     resetUpdateStatusCacheForTests();
     execFileMock.mockReset();
     statMock.mockReset();
-    vi.mocked(readUpdateChannel).mockReset().mockResolvedValue("stable");
-    vi.mocked(withLockedUpdateChannel).mockReset().mockImplementation((action) => action("stable"));
+    vi.mocked(readUpdateChannel).mockReset().mockResolvedValue({ channel: "stable", chosen: false });
+    vi.mocked(withLockedUpdateChannel).mockReset().mockImplementation((action) => action({ channel: "stable", chosen: false }));
     // Release mode unless a test opts into following a branch.
     vi.stubEnv("HOMEIO_REPO_BRANCH", "");
     vi.stubEnv("HOMEIO_CONTAINER", "");
@@ -166,7 +166,7 @@ describe("update-service", () => {
       ]));
 
     expect((await getSystemUpdateStatus()).latestVersion).toBe("1.11.2");
-    vi.mocked(readUpdateChannel).mockResolvedValueOnce("beta");
+    vi.mocked(readUpdateChannel).mockResolvedValueOnce({ channel: "beta", chosen: true });
     expect(await getSystemUpdateStatus()).toMatchObject({
       latestVersion: "9.0.0-beta.10",
       updateAvailable: true,
@@ -181,7 +181,7 @@ describe("update-service", () => {
   });
 
   it("saves the release channel and preserves an explicit branch override", async () => {
-    expect(await setSystemUpdateChannel("beta")).toEqual({ channel: "beta", disabledReason: null });
+    expect(await setSystemUpdateChannel("beta")).toEqual({ channel: "beta", disabledReason: null, betaBuild: false });
     expect(writeUpdateChannel).toHaveBeenCalledWith("beta");
     vi.stubEnv("HOMEIO_REPO_BRANCH", "develop");
     expect((await getSystemUpdateChannel()).disabledReason).toContain("HOMEIO_REPO_BRANCH");
@@ -307,7 +307,7 @@ describe("update-service", () => {
     );
   });
 
-  it("keeps a beta build on Beta whatever channel is saved", async () => {
+  it("keeps a beta build on Beta until a channel is picked", async () => {
     versionOverride.value = "2.0.0-beta.1";
     statMock.mockResolvedValue({});
     succeedAllExecFileCalls();
@@ -316,9 +316,7 @@ describe("update-service", () => {
       { tag_name: "v1.12.0", prerelease: false, draft: false },
     ]));
 
-    expect(await getSystemUpdateChannel()).toEqual({ channel: "beta", disabledReason: expect.stringContaining("beta") });
-    await expect(setSystemUpdateChannel("stable")).rejects.toThrow("beta");
-    expect(writeUpdateChannel).not.toHaveBeenCalled();
+    expect(await getSystemUpdateChannel()).toEqual({ channel: "beta", disabledReason: null, betaBuild: true });
     expect(await getSystemUpdateStatus()).toMatchObject({ latestVersion: "2.0.0-beta.2", updateAvailable: true });
     await scheduleSystemUpdate("2.0.0-beta.2");
     expect(execFileMock).toHaveBeenCalledWith(
@@ -329,11 +327,42 @@ describe("update-service", () => {
     );
   });
 
+  it("lets a beta build leave Beta and waits for a newer stable release, never an older one", async () => {
+    versionOverride.value = "2.0.1-beta.3";
+    statMock.mockResolvedValue({});
+    succeedAllExecFileCalls();
+    const left = { channel: "stable" as const, chosen: true };
+    vi.mocked(readUpdateChannel).mockResolvedValue(left);
+    vi.mocked(withLockedUpdateChannel).mockImplementation((action) => action(left));
+
+    expect(await setSystemUpdateChannel("stable")).toEqual({ channel: "stable", disabledReason: null, betaBuild: true });
+    expect(writeUpdateChannel).toHaveBeenCalledWith("stable");
+    expect(await getSystemUpdateChannel()).toEqual({ channel: "stable", disabledReason: null, betaBuild: true });
+
+    // Latest stable 2.0.0 is older than the installed beta: nothing to install.
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(releaseResponse("v2.0.0"));
+    expect(await getSystemUpdateStatus()).toMatchObject({ latestVersion: "2.0.0", updateAvailable: false });
+    await expect(scheduleSystemUpdate()).rejects.toThrow("no newer Homeio version");
+    expect(execFileMock.mock.calls.some(([command]) => command === "systemd-run")).toBe(false);
+
+    // 2.0.1 final is newer than 2.0.1-beta.3: offered and installed.
+    resetUpdateStatusCacheForTests();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(releaseResponse("v2.0.1"));
+    expect(await getSystemUpdateStatus()).toMatchObject({ latestVersion: "2.0.1", updateAvailable: true });
+    await scheduleSystemUpdate("2.0.1");
+    expect(execFileMock).toHaveBeenCalledWith(
+      "systemd-run",
+      expect.arrayContaining(["--setenv", "HOMEIO_REPO_BRANCH=v2.0.1"]),
+      expect.any(Object),
+      expect.any(Function),
+    );
+  });
+
   it("installs the advertised Beta tag and rejects a stale selection or older version", async () => {
     statMock.mockResolvedValue({});
     succeedAllExecFileCalls();
-    vi.mocked(readUpdateChannel).mockResolvedValueOnce("beta");
-    vi.mocked(withLockedUpdateChannel).mockImplementationOnce((action) => action("beta"));
+    vi.mocked(readUpdateChannel).mockResolvedValueOnce({ channel: "beta", chosen: true });
+    vi.mocked(withLockedUpdateChannel).mockImplementationOnce((action) => action({ channel: "beta", chosen: true }));
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(Response.json([
         { tag_name: "v9.0.0-beta.10", prerelease: true, draft: false },

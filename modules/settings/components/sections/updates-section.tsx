@@ -19,8 +19,9 @@ import {
   errorText,
 } from "@/modules/settings/components/settings-parts";
 import { formatWhen, type SettingsBackend } from "@/modules/settings/components/settings-model";
-import { UpdateChannelDialog, useUpdateChannel } from "@/modules/settings/components/sections/update-channel-dialog";
+import { UpdateChannelDialog, stableOf, useUpdateChannel } from "@/modules/settings/components/sections/update-channel-dialog";
 import type { DesktopPreferencesApi } from "@/modules/settings/components/settings-model";
+import type { SystemUpdateChannel } from "@/lib/shared/contracts/system";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
@@ -35,7 +36,7 @@ export function UpdatesSection({ backend, preferences }: { backend: SettingsBack
   const { updateApp, operationsByApp } = useSharedStoreActions();
   const [appError, setAppError] = useState<string | null>(null);
   const channel = useUpdateChannel().data;
-  const [channelOpen, setChannelOpen] = useState(false);
+  const [channelTarget, setChannelTarget] = useState<SystemUpdateChannel | null>(null);
   const queryClient = useQueryClient();
   const autoUpdate = useQuery({
     queryKey: AUTO_UPDATE_QUERY_KEY,
@@ -174,16 +175,36 @@ export function UpdatesSection({ backend, preferences }: { backend: SettingsBack
           </Row>
           <Row
             icon="category-developer"
-            label={t("Channel")}
-            hint={channel?.disabledReason ?? (channel?.channel === "beta" ? t("Pre-releases too") : t("Published releases only"))}
+            label={t("Beta channel")}
+            hint={
+              channel?.disabledReason ??
+              (channel?.channel === "beta"
+                ? t("You get pre-releases before everyone else")
+                : channel?.betaBuild
+                  ? t("Left. Staying on {version} until stable {stable} or later", {
+                      version: updates.currentVersion,
+                      stable: stableOf(updates.currentVersion),
+                    })
+                  : t("Off: stable releases only"))
+            }
           >
-            <RowValue>{channel?.channel === "beta" ? t("Beta") : t("Stable")}</RowValue>
-            {channel && !channel.disabledReason ? <RowButton onClick={() => setChannelOpen(true)}>{t("Change")}</RowButton> : null}
+            <RowValue>{channel?.channel === "beta" ? t("Joined") : t("Not joined")}</RowValue>
+            {channel && !channel.disabledReason ? (
+              <RowButton onClick={() => setChannelTarget(channel.channel === "beta" ? "stable" : "beta")}>
+                {channel.channel === "beta" ? t("Leave beta") : t("Join beta")}
+              </RowButton>
+            ) : null}
           </Row>
         </Card>
       </CardGrid>
-      {channelOpen && channel ? (
-        <UpdateChannelDialog saved={channel.channel} onOpenChange={(open) => !open && setChannelOpen(false)} />
+      {channelTarget && channel ? (
+        <UpdateChannelDialog
+          saved={channel.channel}
+          initial={channelTarget}
+          betaBuild={channel.betaBuild}
+          currentVersion={updates.currentVersion}
+          onOpenChange={(open) => !open && setChannelTarget(null)}
+        />
       ) : null}
     </>
   );

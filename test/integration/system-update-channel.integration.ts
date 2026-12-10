@@ -10,8 +10,9 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { version as packageVersion } from "../../package.json";
 
 const execFile = vi.hoisted(() => vi.fn());
-// The scenario starts from a stable install. A beta build always follows Beta,
-// so the installed version is pinned to the stable core of package.json.
+// The scenario starts from a stable install. A beta build follows Beta until a
+// channel is picked, so the installed version is pinned to the stable core of
+// package.json.
 const installedVersion = vi.hoisted(() => ({ value: "" }));
 
 vi.mock("node:child_process", async (importOriginal) => ({
@@ -135,7 +136,7 @@ it("persists Beta and schedules exactly the advertised GitHub pre-release", asyn
 
   expect((await channel.GET(new Request(`${base}/channel`))).status).toBe(401);
   expect(await (await channel.GET(request("/channel"))).json()).toEqual({
-    data: { channel: "stable", disabledReason: null },
+    data: { channel: "stable", disabledReason: null, betaBuild: false },
   });
   expect(await (await status.GET(request())).json()).toMatchObject({
     data: {
@@ -146,8 +147,8 @@ it("persists Beta and schedules exactly the advertised GitHub pre-release", asyn
   });
 
   expect((await channel.PUT(request("/channel", "PUT", { channel: "beta" }))).status).toBe(200);
-  expect((await pgPool.query("SELECT update_channel FROM settings WHERE id = 'singleton'")).rows)
-    .toEqual([{ update_channel: "beta" }]);
+  expect((await pgPool.query("SELECT update_channel, update_channel_chosen FROM settings WHERE id = 'singleton'")).rows)
+    .toEqual([{ update_channel: "beta", update_channel_chosen: true }]);
   resetUpdateStatusCacheForTests();
   expect(await (await channel.GET(request("/channel"))).json()).toMatchObject({
     data: { channel: "beta" },

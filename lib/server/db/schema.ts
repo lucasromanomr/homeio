@@ -354,6 +354,8 @@ export const settings = pgTable("settings", {
   remoteAccessTokenSecret: text("remote_access_token_secret"),
   remoteAccessAccountSecret: text("remote_access_account_secret"),
   updateChannel: text("update_channel", { enum: ["stable", "beta"] }).notNull().default("stable"),
+  /** True once the channel was picked in Settings: a beta build then follows it instead of Beta. */
+  updateChannelChosen: boolean("update_channel_chosen").notNull().default(false),
   /** Files › video thumbnails: "off", "opened" (videos played) or "background" (every video, slowly). */
   mediaThumbnails: text("media_thumbnails", { enum: ["off", "opened", "background"] }).notNull().default("opened"),
 });
