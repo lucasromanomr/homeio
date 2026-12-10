@@ -67,6 +67,25 @@ export const ACCENT_COLORS: AccentColorOption[] = [
  *  it was never a choice the user made, so it moves to the new default. */
 const PREVIOUS_DEFAULT_ACCENT = "#FF6000"
 
+/** The other 1.x accents, which the user did pick: each moves to the nearest
+ *  v2 accent instead of falling back to the default. */
+const PREVIOUS_ACCENTS: Record<string, string> = {
+  "oklch(0.72 0.14 190)": "#16A34A", // Teal
+  "oklch(0.65 0.2 250)": "#1A66E0", // Blue
+  "oklch(0.72 0.18 155)": "#16A34A", // Green
+  "oklch(0.78 0.15 80)": "#E36A0B", // Amber
+  "oklch(0.65 0.2 10)": "#D93A3A", // Rose
+  "oklch(0.6 0.2 300)": "#7C4DDB", // Violet
+}
+
+function migratePreviousAccent(accentColor: unknown) {
+  if (typeof accentColor !== "string") return accentColor
+  if (accentColor.toUpperCase() === PREVIOUS_DEFAULT_ACCENT) {
+    return DEFAULT_APPEARANCE_SETTINGS.accentColor
+  }
+  return PREVIOUS_ACCENTS[accentColor.trim()] ?? accentColor
+}
+
 /** Homeio's own wallpaper has a light and a dark version and follows the theme.
  *  It is stored as the light path; resolveWallpaperSrc swaps in the dark one. */
 export const HOMEIO_WALLPAPER = "/images/wallpaper-light.jpg"
@@ -200,11 +219,7 @@ export function moveOver<T>(order: T[], dragged: T, over: T): T[] {
 
 export function sanitizeAppearanceSettings(input: unknown): AppearanceSettings {
   const raw = (input ?? {}) as Partial<AppearanceSettings>
-  const value =
-    typeof raw.accentColor === "string" &&
-    raw.accentColor.toUpperCase() === PREVIOUS_DEFAULT_ACCENT
-      ? { ...raw, accentColor: DEFAULT_APPEARANCE_SETTINGS.accentColor }
-      : raw
+  const value = { ...raw, accentColor: migratePreviousAccent(raw.accentColor) } as Partial<AppearanceSettings>
 
   return {
     theme: isDesktopTheme(value.theme) ? value.theme : DEFAULT_APPEARANCE_SETTINGS.theme,
