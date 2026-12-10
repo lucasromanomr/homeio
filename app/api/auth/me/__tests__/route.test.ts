@@ -16,6 +16,7 @@ describe("GET /api/auth/me", () => {
       username: "admin",
       passwordHash: "salt:hash",
       expiresAt: new Date(Date.now() + 3600_000),
+      locked: false,
     });
 
     const request = new NextRequest("http://localhost/api/auth/me", {

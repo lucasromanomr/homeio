@@ -21,6 +21,10 @@ describe("GET /api/v1/system/backups", () => {
       },
       backups: [],
       backupRoot: "/DATA/Backups/homeio",
+      availability: {
+        runNow: { available: true, reason: null },
+        restore: { available: true, reason: null },
+      },
     });
 
     const request = new NextRequest("http://localhost/api/v1/system/backups", {

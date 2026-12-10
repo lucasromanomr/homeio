@@ -24,14 +24,17 @@ describe("GET /api/v1/store/apps", () => {
           status: "installed",
           webUiPort: 3001,
           updateAvailable: false,
-          localDigest: null,
-          remoteDigest: null,
+          heroImageUrl: null,
+          sourceId: "official",
+          sourceName: "Homeio",
+          sourceKind: "official",
         },
       ],
       categories: [],
       featuredAppIds: [],
       recommendedAppIds: [],
       sourcePath: "/tmp/catalog",
+      sources: [],
     });
 
     const request = new NextRequest(

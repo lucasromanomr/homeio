@@ -17,7 +17,7 @@ import {
  */
 
 function processFailure(stderr: string) {
-  const cause = new Error("Command failed") as NodeJS.ErrnoException & {
+  const cause = new Error("Command failed") as Error & {
     code?: number;
     stderr?: string;
   };

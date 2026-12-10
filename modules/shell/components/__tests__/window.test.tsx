@@ -64,7 +64,7 @@ describe("Window", () => {
     const frame = screen.getByRole("dialog", { name: "App Store" });
     // jsdom has no AnimationEvent, so React may listen for the prefixed name.
     fireEvent.animationEnd(frame);
-    if (props.onClosed.mock.calls.length === 0) {
+    if (vi.mocked(props.onClosed).mock.calls.length === 0) {
       fireEvent(frame, new Event("webkitAnimationEnd", { bubbles: true }));
     }
 

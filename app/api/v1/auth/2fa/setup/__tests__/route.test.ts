@@ -49,6 +49,7 @@ beforeEach(() => {
       username: "admin",
       passwordHash: "test-password-hash",
       expiresAt: new Date(Date.now() + 3600_000),
+      locked: false,
     },
     response: null,
   }));

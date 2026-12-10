@@ -111,7 +111,7 @@ function setup(tab: AppWindowTab = "overview") {
 
 describe("app window", () => {
   beforeEach(() => {
-    for (const fn of Object.values(actions)) if (typeof fn === "function") fn.mockReset().mockResolvedValue(undefined);
+    for (const fn of Object.values(actions)) if (vi.isMockFunction(fn)) fn.mockReset().mockResolvedValue(undefined);
     tunnel = { enabled: false, running: false, domain: "" };
     vi.stubGlobal("EventSource", FakeEventSource);
     fetchMock.mockReset().mockImplementation(async (url: string, init?: RequestInit) => {
