@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { TERMINAL_KEYS, type TerminalKey, type TerminalModifiers } from "@/modules/shell/lib/terminal-keys";
 
@@ -35,15 +36,16 @@ export function TerminalKeyBar({
   modifiers: TerminalModifiers;
   onKey: (key: TerminalKey) => void;
 }) {
+  const t = useT();
   return (
-    <div role="toolbar" aria-label="Terminal keys" className="flex shrink-0 gap-1.5 overflow-x-auto overscroll-x-contain px-0.5 pb-0.5">
+    <div role="toolbar" aria-label={t("Terminal keys")} className="flex shrink-0 gap-1.5 overflow-x-auto overscroll-x-contain px-0.5 pb-0.5">
       {TERMINAL_KEYS.map((key) => {
         const pressed = key.kind === "modifier" ? modifiers[key.id] : undefined;
         return (
           <button
             key={key.id}
             type="button"
-            aria-label={key.ariaLabel}
+            aria-label={t(key.ariaLabel)}
             aria-pressed={pressed}
             // Keep focus, and with it the on-screen keyboard, in the terminal.
             onPointerDown={(event) => event.preventDefault()}

@@ -1,21 +1,23 @@
+import { msg } from "@/lib/i18n";
+
 /** Keys a phone keyboard lacks, shown in a bar above it in the Terminal. */
 export type TerminalKey =
   | { id: string; label: string; ariaLabel: string; kind: "send"; data: string }
   | { id: "ctrl" | "alt"; label: string; ariaLabel: string; kind: "modifier" };
 
 export const TERMINAL_KEYS: readonly TerminalKey[] = [
-  { id: "esc", label: "esc", ariaLabel: "Escape", kind: "send", data: "\x1b" },
-  { id: "tab", label: "tab", ariaLabel: "Tab", kind: "send", data: "\t" },
-  { id: "ctrl", label: "ctrl", ariaLabel: "Control", kind: "modifier" },
-  { id: "alt", label: "alt", ariaLabel: "Alt", kind: "modifier" },
-  { id: "left", label: "←", ariaLabel: "Left arrow", kind: "send", data: "\x1b[D" },
-  { id: "up", label: "↑", ariaLabel: "Up arrow", kind: "send", data: "\x1b[A" },
-  { id: "down", label: "↓", ariaLabel: "Down arrow", kind: "send", data: "\x1b[B" },
-  { id: "right", label: "→", ariaLabel: "Right arrow", kind: "send", data: "\x1b[C" },
-  { id: "pipe", label: "|", ariaLabel: "Pipe", kind: "send", data: "|" },
-  { id: "tilde", label: "~", ariaLabel: "Tilde", kind: "send", data: "~" },
-  { id: "slash", label: "/", ariaLabel: "Slash", kind: "send", data: "/" },
-  { id: "dash", label: "-", ariaLabel: "Dash", kind: "send", data: "-" },
+  { id: "esc", label: "esc", ariaLabel: msg("Escape"), kind: "send", data: "\x1b" },
+  { id: "tab", label: "tab", ariaLabel: msg("Tab"), kind: "send", data: "\t" },
+  { id: "ctrl", label: "ctrl", ariaLabel: msg("Control"), kind: "modifier" },
+  { id: "alt", label: "alt", ariaLabel: msg("Alt"), kind: "modifier" },
+  { id: "left", label: "←", ariaLabel: msg("Left arrow"), kind: "send", data: "\x1b[D" },
+  { id: "up", label: "↑", ariaLabel: msg("Up arrow"), kind: "send", data: "\x1b[A" },
+  { id: "down", label: "↓", ariaLabel: msg("Down arrow"), kind: "send", data: "\x1b[B" },
+  { id: "right", label: "→", ariaLabel: msg("Right arrow"), kind: "send", data: "\x1b[C" },
+  { id: "pipe", label: "|", ariaLabel: msg("Pipe"), kind: "send", data: "|" },
+  { id: "tilde", label: "~", ariaLabel: msg("Tilde"), kind: "send", data: "~" },
+  { id: "slash", label: "/", ariaLabel: msg("Slash"), kind: "send", data: "/" },
+  { id: "dash", label: "-", ariaLabel: msg("Dash"), kind: "send", data: "-" },
 ];
 
 export type TerminalModifiers = { ctrl: boolean; alt: boolean };
