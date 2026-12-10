@@ -95,6 +95,7 @@
     "drizzle-orm": "^0.45.3",
     "embla-carousel-react": "8.6.0",
     "exif-reader": "2.0.3",
+    "hls.js": "^1.7.5",
     "input-otp": "1.4.2",
     "js-yaml": "^4.3.2",
     "lucide-react": "^1.49.0",

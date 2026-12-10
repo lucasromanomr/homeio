@@ -21,8 +21,8 @@ import { useState, type ReactNode } from "react";
 // way an app would, and "Files" takes you back to the folder.
 
 export const IMAGE_EXTS = new Set(["jpg", "jpeg", "png", "gif", "webp", "bmp", "avif", "svg"]);
-export const VIDEO_EXTS = new Set(["mp4", "webm", "mov", "m4v", "mkv", "ogv"]);
-export const AUDIO_EXTS = new Set(["mp3", "wav", "ogg", "oga", "m4a", "flac", "aac", "opus"]);
+export const VIDEO_EXTS = new Set(["mp4", "webm", "mov", "m4v", "mkv", "ogv", "avi", "wmv", "flv", "m2ts", "mts", "mpg", "mpeg", "3gp", "vob"]);
+export const AUDIO_EXTS = new Set(["mp3", "wav", "ogg", "oga", "m4a", "flac", "aac", "opus", "weba", "aif", "aiff", "wma", "ape", "wv", "mka", "caf", "dsf", "alac"]);
 
 export function siblingsOfKind(entries: FileEntry[], exts: Set<string>) {
   return entries.filter((entry) => entry.type === "file" && exts.has((entry.ext ?? "").toLowerCase()));

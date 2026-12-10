@@ -57,11 +57,13 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # install and run every app. lsblk: the Monitor's Disks tab lists the host's
 # disks with it (read-only in Docker).
 #
+# ffmpeg plays videos and songs the browser can't decode (lib/server/modules/media).
+#
 # `apk upgrade` comes first because the node:22-alpine tag is rebuilt less often
 # than Alpine ships security fixes: a freshly pulled base still carries the
 # openssl libraries at the version that was current when the tag was built.
 RUN apk upgrade --no-cache && \
-    apk add --no-cache git zip unzip docker-cli docker-cli-compose lsblk && \
+    apk add --no-cache git zip unzip docker-cli docker-cli-compose lsblk ffmpeg && \
     mkdir -p /DATA
 
 # Nothing here runs npm: the entrypoint execs node directly, and the one feature

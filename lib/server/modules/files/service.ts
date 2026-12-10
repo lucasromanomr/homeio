@@ -83,6 +83,14 @@ const VIDEO_MIME_BY_EXTENSION: Record<string, string> = {
   mkv: "video/x-matroska",
   avi: "video/x-msvideo",
   m4v: "video/mp4",
+  wmv: "video/x-ms-wmv",
+  flv: "video/x-flv",
+  m2ts: "video/mp2t",
+  mts: "video/mp2t",
+  mpg: "video/mpeg",
+  mpeg: "video/mpeg",
+  "3gp": "video/3gpp",
+  vob: "video/mpeg",
 };
 
 const AUDIO_MIME_BY_EXTENSION: Record<string, string> = {
@@ -94,6 +102,15 @@ const AUDIO_MIME_BY_EXTENSION: Record<string, string> = {
   opus: "audio/opus",
   oga: "audio/ogg",
   weba: "audio/webm",
+  aif: "audio/aiff",
+  aiff: "audio/aiff",
+  wma: "audio/x-ms-wma",
+  ape: "audio/x-ape",
+  wv: "audio/x-wavpack",
+  mka: "audio/x-matroska",
+  caf: "audio/x-caf",
+  dsf: "audio/x-dsf",
+  alac: "audio/mp4",
 };
 
 export const MAX_TEXT_READ_BYTES = 2 * 1024 * 1024;
