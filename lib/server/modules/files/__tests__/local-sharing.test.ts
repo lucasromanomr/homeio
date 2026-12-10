@@ -937,6 +937,42 @@ describe("local sharing service", () => {
     expect(calls.some((call) => call.startsWith("net usershare add Gone"))).toBe(false);
   });
 
+  it("keeps every share when the data disk is not mounted yet", async () => {
+    const emptyRoot = await mkdtemp(path.join(os.tmpdir(), "home-server-unmounted-"));
+    const previousRoot = mockDataRoot;
+    mockDataRoot = emptyRoot;
+    await mkdir(path.join(emptyRoot, "Shared"), { recursive: true });
+    vi.mocked(listLocalSharesFromDb).mockResolvedValueOnce([
+      {
+        id: "s-torrents",
+        shareName: "torrents",
+        sourcePath: "torrents",
+        sharedPath: "Shared/torrents",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ]);
+    vi.mocked(execFile).mockImplementation((command: string, ...restArgs: unknown[]) => {
+      const { args, callback } = getExecInvocation(restArgs);
+      if (fakeUsershare(command, args, callback)) return {} as never;
+      if (command === "systemctl" && args[0] === "is-active") {
+        callback(null, "active\n", "");
+        return {} as never;
+      }
+      callback(null, "", "");
+      return {} as never;
+    });
+
+    try {
+      const result = await restoreLocalFolderShares();
+      expect(result).toEqual({ restored: 0, failed: 1, removed: 0 });
+      expect(deleteLocalShareFromDb).not.toHaveBeenCalled();
+    } finally {
+      mockDataRoot = previousRoot;
+      await rm(emptyRoot, { recursive: true, force: true });
+    }
+  });
+
   it("does nothing on restart when no folder is shared", async () => {
     vi.mocked(listLocalSharesFromDb).mockResolvedValueOnce([]);
     await expect(restoreLocalFolderShares()).resolves.toEqual({ restored: 0, failed: 0, removed: 0 });

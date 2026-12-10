@@ -983,18 +983,44 @@ export async function removeLocalFolderShare(shareId: string) {
 /** Where USB drives are mounted, under FILES_ROOT (see usb-storage.ts). */
 const REMOVABLE_ROOT = "Removable";
 
+/** Folders Homeio itself creates under FILES_ROOT, even on an empty disk. */
+const HOMEIO_OWN_ROOT_ENTRIES = new Set(["Shared", REMOVABLE_ROOT]);
+
+/**
+ * Whether a shared folder was really deleted, as opposed to sitting on a data
+ * disk that is not mounted yet (an empty mountpoint at FILES_ROOT, or a
+ * missing parent folder). Only a deleted folder may lose its share record:
+ * an unmounted disk at boot must never wipe every share.
+ */
 async function sourceIsMissing(sourcePath: string) {
+  let absolutePath: string;
+  let rootPath: string;
   try {
     const resolved = await resolvePathWithinFilesRoot({
       inputPath: sourcePath,
       allowHiddenSegments: false,
       allowMissingLeaf: true,
     });
-    await lstat(resolved.absolutePath);
+    absolutePath = resolved.absolutePath;
+    rootPath = resolved.rootPath;
+  } catch {
+    // Outside FILES_ROOT or unreadable: not something to clean up here.
+    return false;
+  }
+
+  try {
+    await lstat(absolutePath);
     return false;
   } catch (error) {
-    const code = (error as { code?: string })?.code;
-    return code === "ENOENT" || code === "not_found";
+    if ((error as { code?: string })?.code !== "ENOENT") return false;
+  }
+
+  try {
+    await lstat(path.dirname(absolutePath));
+    const rootEntries = await readdir(rootPath);
+    return rootEntries.some((entry) => !HOMEIO_OWN_ROOT_ENTRIES.has(entry));
+  } catch {
+    return false;
   }
 }
 
