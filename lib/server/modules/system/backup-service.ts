@@ -237,9 +237,8 @@ function parseBackupSettings(rawValue: string | null): SystemBackupSettings {
         : DEFAULT_SETTINGS.dayOfWeek,
       time: typeof parsed.time === "string" ? parsed.time : DEFAULT_SETTINGS.time,
       retentionCount: typeof parsed.retentionCount === "number" ? parsed.retentionCount : DEFAULT_SETTINGS.retentionCount,
-      // Files from 2.0 have neither; the fork's 1.12.1 betas wrote both under
-      // these names, so a choice made there carries over. One bad folder
-      // drops that folder, not the whole schedule.
+      // Files written before this change have neither and read as a full
+      // backup. One bad folder drops that folder, not the whole schedule.
       scope: parsed.scope && SYSTEM_BACKUP_SCOPE_OPTIONS.includes(parsed.scope) ? parsed.scope : DEFAULT_SETTINGS.scope,
       excludedPaths: Array.isArray(parsed.excludedPaths)
         ? [
