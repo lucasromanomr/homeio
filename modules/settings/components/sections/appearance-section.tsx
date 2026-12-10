@@ -83,7 +83,8 @@ export function AppearanceSection({
 
       <Card title="Wallpaper and colour" wide>
         <div className="flex flex-wrap gap-x-7 gap-y-4 pt-0.5 pb-2.5">
-          <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+          {/* A 16rem basis lets Accent colour wrap below in a narrow window instead of covering it. */}
+          <div className="flex min-w-0 flex-1 basis-64 flex-col gap-2.5">
             <span className="text-[13px] font-bold text-fg-2">Wallpaper</span>
             <div className="-m-1 flex flex-wrap gap-2.5 p-1">
               {[...uploaded, ...wallpaperOptions].map((wallpaper) => {
