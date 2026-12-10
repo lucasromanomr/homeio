@@ -1,4 +1,4 @@
-> **Depends on the interface language PR (branch `fix/2.0-interface-language`); until it is merged this diff also shows its commits.** The 12 commits after `docs: how to add and translate UI strings` are this PR. Based on the current `v2.0` (after the `refactor/clean-code` merge).
+> **Depends on the interface language PR (branch `fix/2.0-interface-language`); until it is merged this diff also shows its commits.** The 12 commits after `docs: how to add and translate UI strings` are this PR. Based on the current `main` (2.0.0, after the `refactor/clean-code` merge).
 
 ## What this PR does
 
@@ -249,7 +249,7 @@ Overrides in `.env.example`: `MEDIA_ENCODER=auto|software|<ffmpeg encoder name>`
 
 **ffmpeg requirement and install**
 
-- `scripts/install.sh` already installs `ffmpeg` on v2.0.
+- `scripts/install.sh` already installs `ffmpeg` on 2.0.
 - `scripts/update.sh` gets `ensure_media_tools`: if `ffmpeg` or `ffprobe` is missing (a machine installed before ffmpeg was in install.sh), it is installed with apt during the update. If apt fails, the update continues with a warning.
 - `Dockerfile`: `ffmpeg` added to the `apk add` line.
 - `ffmpeg` and `ffprobe` are added to `ALLOWED_BINARIES` in `lib/server/platform/process.ts`. Long-running streams use `spawnFfmpeg()` in `lib/server/platform/media.ts`, fixed to the `ffmpeg` binary, with arguments built in code from the probed file, never from the request.
@@ -263,7 +263,7 @@ Overrides in `.env.example`: `MEDIA_ENCODER=auto|software|<ffmpeg encoder name>`
 - `GET /api/v1/files/media/audio` – a song, as is or converted to AAC, with byte ranges.
 - `GET /api/v1/files/media/subtitles` – one subtitle track as WebVTT.
 - `GET /api/v1/files/media/capabilities` – ffmpeg and the encoder in use.
-- `/api/v1/files/asset`: Range parsing fixed (suffix ranges, ends past the file, 416 on unsatisfiable), and file bodies are now pull-based streams that close the file when the client aborts (`lib/server/modules/media/file-stream.ts`). The route keeps `v2.0`'s `handleApiAction` wrapper; only the streaming inside it changed.
+- `/api/v1/files/asset`: Range parsing fixed (suffix ranges, ends past the file, 416 on unsatisfiable), and file bodies are now pull-based streams that close the file when the client aborts (`lib/server/modules/media/file-stream.ts`). The route keeps 2.0's `handleApiAction` wrapper; only the streaming inside it changed.
 
 **Other files**
 
@@ -300,7 +300,7 @@ None of the four changes has a database migration. New state on disk: `/var/lib/
 ## Checklist
 
 - [x] `npm run test` passes (1931 tests in 349 files)
-- [x] `npm run lint` passes (0 errors; 200 warnings: the 197 already on `v2.0`, plus complexity/length on `VideoPlayer` and on the new `WifiCard`)
+- [x] `npm run lint` passes (0 errors; 200 warnings: the 197 already on `main`, plus complexity/length on `VideoPlayer` and on the new `WifiCard`)
 - [x] If UI change — screenshot or description of how to verify included below
 
 Also run on this branch: `npx tsc --noEmit` clean, `npm run build` passes. The i18n test (`lib/i18n/__tests__/i18n.test.ts`) passes: every new string is in all five catalogs and none is stale.

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Opens the grouped 2.0 pull requests on doctor-io/homeio (base v2.0) from lucasromanomr's branches.
+# Opens the grouped 2.0 pull requests on doctor-io/homeio (base main, which is 2.0 now) from lucasromanomr's branches.
 set -euo pipefail
 RAW=https://raw.githubusercontent.com/lucasromanomr/homeio/docs/upstream-pr-screenshots/v2/bodies/grouped
 open_pr() { # branch body title
   if gh pr list -R doctor-io/homeio --head "$1" --state open --json number -q '.[0].number' | grep -q .; then
     echo "already open: $1"; return; fi
   curl -fsSL "$RAW/$2" -o "/tmp/$2"
-  gh pr create -R doctor-io/homeio -B v2.0 -H "lucasromanomr:$1" -t "$3" -F "/tmp/$2"
+  gh pr create -R doctor-io/homeio -B main -H "lucasromanomr:$1" -t "$3" -F "/tmp/$2"
 }
 open_pr fix/2.0-interface-language            interface-language.md "feat(i18n): the interface follows the Language setting"
 open_pr fix/2.0-build-and-upgrade             build-and-upgrade.md  "build: TypeScript 7, and a safer update from 1.12"

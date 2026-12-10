@@ -2,7 +2,7 @@
 
 > Merge this one first: the network and files PR (SMB sharing, main connection and Wi-Fi, network paths, media playback) is stacked on this branch and builds on its i18n layer (their new UI strings go through `t()` and are added to the catalogs from here).
 
-Makes the **Language** setting in **Settings › General** change the interface itself, not only dates. Based on the current `v2.0` (after the `refactor/clean-code` merge). 2.0 already let you pick a language, but every label, button and message stayed in English. With this PR the whole 2.0 UI is available in **Português (Brasil)**, **Português (Portugal)**, **Español**, **Français** and **Deutsch**. English (US/UK) stays the default.
+Makes the **Language** setting in **Settings › General** change the interface itself, not only dates. Based on the current `main` (2.0.0, after the `refactor/clean-code` merge). 2.0 already let you pick a language, but every label, button and message stayed in English. With this PR the whole 2.0 UI is available in **Português (Brasil)**, **Português (Portugal)**, **Español**, **Français** and **Deutsch**. English (US/UK) stays the default.
 
 **How it works**
 - A small i18n layer in `lib/i18n/` with no new dependency. The English text in the code is the key, so a missing translation falls back to the English you already see today.
@@ -12,9 +12,9 @@ Makes the **Language** setting in **Settings › General** change the interface 
 - Shared links (`/s/<token>`) have no account to read a preference from, so they follow the visitor's `Accept-Language`.
 - Dates, times, relative times and numbers that 2.0 already formats with `Intl`/`toLocale*` now use the interface language. The calendar (react-day-picker) and date-fns get the matching locale.
 
-**Follows the clean-code layout of `v2.0`**
+**Follows the clean-code layout of 2.0**
 - The Settings strings sit in the per-section hooks under `modules/settings/hooks/backend/` (`useBackupSection`, `useUpdatesSection`, `useGeneralSection`, `useNetworkSection`, `useDockerSection`, `useStorageSection`), the desktop shell's in `modules/shell/hooks/` (`usePowerActionCompletionNotice`, `useDesktopLock`, `useTaskbarEntries`), and Photos' in the split components (`photos-model.ts`, `photos-sidebar.tsx`, `photo-grids.tsx`, `photo-viewer.tsx`, `photos-controls.tsx`).
-- The container takeover added in `v2.0` is translated too: "Manage with Homeio…" and "Remove…" in a container's menu, `adopt-container-dialog.tsx`, `remove-container-dialog.tsx`, the "Taking over…" status and its toasts. Sentences with a code span inside (a folder, a container name, `docker compose up`) stay one key and put the element in with `withNodes`.
+- The container takeover added in 2.0 is translated too: "Manage with Homeio…" and "Remove…" in a container's menu, `adopt-container-dialog.tsx`, `remove-container-dialog.tsx`, the "Taking over…" status and its toasts. Sentences with a code span inside (a folder, a container name, `docker compose up`) stay one key and put the element in with `withNodes`.
 
 **What is not translated, on purpose**
 - Names that belong to the user or the system: Wi-Fi SSIDs, host names, USB labels, folder and file names, app names and descriptions from the app stores, container logs.
@@ -48,7 +48,7 @@ Makes the **Language** setting in **Settings › General** change the interface 
 ## Checklist
 
 - [x] `npm run test` passes (341 files, 1859 tests; includes the catalog test)
-- [x] `npm run lint` passes (0 errors; the 197 warnings, from the complexity and function-length rules, are the same ones already on `v2.0`, no new ones); `npx tsc --noEmit` and `npm run build` pass
+- [x] `npm run lint` passes (0 errors; the 197 warnings, from the complexity and function-length rules, are the same ones already on `main`, no new ones); `npx tsc --noEmit` and `npm run build` pass
 - [x] If UI change — screenshot or description of how to verify included below
 
 **How to verify**

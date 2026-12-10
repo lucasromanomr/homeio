@@ -90,7 +90,7 @@ This only protects future updates: the jump from 1.12 to 2.0 is run by the `upda
 ## Checklist
 
 - [x] `npm run test` passes (340 files, 1849 tests)
-- [x] `npm run lint` passes (0 errors; the 197 `complexity` / `max-lines-per-function` / unused-var warnings are the ones already on `v2.0`; this PR adds none)
+- [x] `npm run lint` passes (0 errors; the 197 `complexity` / `max-lines-per-function` / unused-var warnings are the ones already on `main`; this PR adds none)
 - [x] If UI change — screenshot or description of how to verify included below
 
 Also checked on the combined branch: `npm run typecheck` (tsc 7, whole project including tests) is clean, and `npm run build` passes.
