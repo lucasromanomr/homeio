@@ -476,6 +476,13 @@ deploy_os_configs() {
 		systemctl restart avahi-daemon >/dev/null 2>&1 || true
 		print_status "Deployed avahi-daemon.conf"
 	fi
+
+	# Samba's [global] section: fix `guest user` and cap log growth. Shared
+	# folders use usershares, so this never rewrites the user's own shares.
+	local samba_config="${INSTALL_DIR}/packages/os/samba-config.sh"
+	if [[ -f "${samba_config}" ]]; then
+		bash "${samba_config}" || print_warn "Could not adjust /etc/samba/smb.conf"
+	fi
 }
 
 install_docker() {

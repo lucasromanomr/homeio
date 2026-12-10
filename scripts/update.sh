@@ -489,6 +489,18 @@ start_service() {
 	systemctl start "${SERVICE_UNIT}"
 }
 
+# The same adjustment install.sh makes, for servers installed before it
+# existed: an invalid `guest user` line and no `max log size` filled
+# /var/log/samba with one repeated warning. Best effort — sharing still works
+# with the old file, so it never fails the update.
+tune_samba_config() {
+	local samba_config="${INSTALL_DIR}/packages/os/samba-config.sh"
+	[[ -f "${samba_config}" ]] || return 0
+	if ! bash "${samba_config}"; then
+		print_warn "Could not adjust /etc/samba/smb.conf"
+	fi
+}
+
 restart_dbus_helper_service() {
 	if ! systemctl cat "${DBUS_SERVICE_UNIT}" >/dev/null 2>&1; then
 		print_warn "DBus helper unit ${DBUS_SERVICE_UNIT} not found; skipping helper restart."
@@ -869,6 +881,7 @@ main() {
 	install_go
 	install_dependencies_if_needed
 	run_database_migrations
+	tune_samba_config
 	build_app
 	build_upload_server
 	start_service
