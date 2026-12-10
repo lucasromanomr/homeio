@@ -34,7 +34,7 @@ vi.mock("@/lib/server/modules/store/custom-apps", () => ({
 vi.mock("@/lib/server/modules/store/docker-client", () => ({}));
 
 // RestartCount per container, read by the deployment health check.
-const restartCount = vi.hoisted(() => ({ next: () => 0 }));
+const restartCount = vi.hoisted(() => ({ next: (): number => 0 }));
 vi.mock("@/lib/server/modules/docker/engine", () => ({
   dockerCall: vi.fn(async () => ({ statusCode: 200, body: JSON.stringify({ RestartCount: restartCount.next() }) })),
   dockerFailed: (response: { statusCode: number }) => response.statusCode >= 400,
@@ -102,6 +102,22 @@ import {
   startStoreOperation,
 } from "@/lib/server/modules/apps/operations";
 import type { StoreOperationError } from "@/lib/server/modules/apps/operations";
+
+// Fields the catalog and stack contracts gained after these fixtures were written.
+const CATALOG_SOURCE = {
+  sourceId: "official",
+  sourceName: "Official",
+  sourceKind: "official",
+} as const;
+
+const INSTALLED_STACK_DEFAULTS = {
+  webUiUrl: null,
+  tunnelSubdomain: null,
+  displayName: null,
+  iconUrl: null,
+  isUpToDate: false,
+  lastUpdateCheck: null,
+};
 
 async function waitForLatestEventType(operationId: string, expectedType: string) {
   for (let index = 0; index < 50; index += 1) {
@@ -210,6 +226,7 @@ describe("store operations", () => {
     );
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "adguard-home",
       templateName: "adguard-home",
       name: "AdGuard Home",
@@ -302,6 +319,7 @@ describe("store operations", () => {
     );
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "homepage",
       templateName: "homepage",
       name: "Homepage",
@@ -370,6 +388,7 @@ describe("store operations", () => {
     );
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "grafana",
       templateName: "grafana",
       name: "Grafana",
@@ -448,6 +467,7 @@ describe("store operations", () => {
     );
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "uptime-kuma",
       templateName: "uptime-kuma",
       name: "Uptime Kuma",
@@ -526,6 +546,7 @@ describe("store operations", () => {
     );
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "home-assistant",
       templateName: "home-assistant",
       name: "Home Assistant",
@@ -627,6 +648,7 @@ describe("store operations", () => {
       "services:\n  app:\n    image: 2fauth\n",
     );
     vi.mocked(findInstalledStackByAppId).mockResolvedValue({
+      ...INSTALLED_STACK_DEFAULTS,
       appId: "2fauth",
       templateName: "2fauth",
       stackName: "big-bear-2fauth",
@@ -685,6 +707,7 @@ describe("store operations", () => {
       "services:\n  app:\n    image: pingvin\n",
     );
     vi.mocked(findInstalledStackByAppId).mockResolvedValue({
+      ...INSTALLED_STACK_DEFAULTS,
       appId: "pingvin-share",
       templateName: "pingvin-share",
       stackName: "pingvin-share",
@@ -743,6 +766,7 @@ describe("store operations", () => {
     );
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "home-assistant",
       templateName: "home-assistant",
       name: "Home Assistant",
@@ -765,6 +789,7 @@ describe("store operations", () => {
     });
     vi.mocked(findCustomStoreTemplateByAppId).mockResolvedValue(null);
     vi.mocked(findInstalledStackByAppId).mockResolvedValue({
+      ...INSTALLED_STACK_DEFAULTS,
       appId: "home-assistant",
       templateName: "home-assistant",
       stackName: "home-assistant",
@@ -826,6 +851,7 @@ describe("store operations", () => {
     await writeFile(envPath, "A=1\n", "utf8");
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "vaultwarden", templateName: "vaultwarden", name: "Vaultwarden", description: "", platform: "Docker",
       note: "", categories: [], logoUrl: null, port: 8085, repositoryUrl: "", stackFile: "", composePath,
       env: [], screenshots: [], image: "vaultwarden/server", volumes: [], scheme: "http", index: "/",
@@ -833,6 +859,7 @@ describe("store operations", () => {
     });
     vi.mocked(findCustomStoreTemplateByAppId).mockResolvedValue(null);
     vi.mocked(findInstalledStackByAppId).mockResolvedValue({
+      ...INSTALLED_STACK_DEFAULTS,
       appId: "vaultwarden", templateName: "vaultwarden", stackName: "vaultwarden", composePath, status: "installed",
       webUiPort: 8085, env: {}, installedAt: "2026-12-06T00:00:00.000Z", updatedAt: "2026-12-06T00:00:00.000Z",
     });
@@ -885,6 +912,7 @@ describe("store operations", () => {
     const composeSource = `services:\n  immich-server:\n    image: ghcr.io/immich-app/immich-server:v2.5.6\n    ports:\n      - \"2283:2283\"\n    environment:\n      DB_HOSTNAME: immich-postgres\n      CUSTOM_ENV: yes\n`;
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "immich",
       templateName: "immich",
       name: "Immich",
@@ -985,6 +1013,7 @@ describe("store operations", () => {
     const composeSource = `services:\n  home-assistant:\n    image: ghcr.io/home-assistant/home-assistant:latest\n    volumes:\n      - /DATA/AppData/$AppID/config:/config\n`;
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "home-assistant",
       templateName: "home-assistant",
       name: "Home Assistant",
@@ -1093,6 +1122,7 @@ describe("store operations", () => {
     );
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "example",
       templateName: "example",
       name: "Example",
@@ -1115,6 +1145,7 @@ describe("store operations", () => {
     });
     vi.mocked(findCustomStoreTemplateByAppId).mockResolvedValue(null);
     vi.mocked(findInstalledStackByAppId).mockResolvedValue({
+      ...INSTALLED_STACK_DEFAULTS,
       appId: "example",
       templateName: "example",
       stackName: "example",
@@ -1178,6 +1209,7 @@ describe("store operations", () => {
     await writeFile(storeComposePath, `services:\n  app:\n    image: ghcr.io/example/app:v2\n`, "utf8");
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "example",
       templateName: "example",
       name: "Example",
@@ -1200,6 +1232,7 @@ describe("store operations", () => {
     });
     vi.mocked(findCustomStoreTemplateByAppId).mockResolvedValue(null);
     vi.mocked(findInstalledStackByAppId).mockResolvedValue({
+      ...INSTALLED_STACK_DEFAULTS,
       appId: "example",
       templateName: "example",
       stackName: "example",
@@ -1254,6 +1287,7 @@ describe("store operations", () => {
     );
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "example",
       templateName: "example",
       name: "Example",
@@ -1276,6 +1310,7 @@ describe("store operations", () => {
     });
     vi.mocked(findCustomStoreTemplateByAppId).mockResolvedValue(null);
     vi.mocked(findInstalledStackByAppId).mockResolvedValue({
+      ...INSTALLED_STACK_DEFAULTS,
       appId: "example",
       templateName: "example",
       stackName: "example",
@@ -1330,6 +1365,7 @@ describe("store operations", () => {
     );
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "example",
       templateName: "example",
       name: "Example",
@@ -1352,6 +1388,7 @@ describe("store operations", () => {
     });
     vi.mocked(findCustomStoreTemplateByAppId).mockResolvedValue(null);
     vi.mocked(findInstalledStackByAppId).mockResolvedValue({
+      ...INSTALLED_STACK_DEFAULTS,
       appId: "example",
       templateName: "example",
       stackName: "example",
@@ -1406,6 +1443,7 @@ describe("store operations", () => {
     );
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "example",
       templateName: "example",
       name: "Example",
@@ -1428,6 +1466,7 @@ describe("store operations", () => {
     });
     vi.mocked(findCustomStoreTemplateByAppId).mockResolvedValue(null);
     vi.mocked(findInstalledStackByAppId).mockResolvedValue({
+      ...INSTALLED_STACK_DEFAULTS,
       appId: "example",
       templateName: "example",
       stackName: "example",
@@ -1475,6 +1514,7 @@ describe("store operations", () => {
     await writeFile(storeComposePath, `services:\n  app:\n    image: ghcr.io/example/app:v2\n`, "utf8");
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "example",
       templateName: "example",
       name: "Example",
@@ -1497,6 +1537,7 @@ describe("store operations", () => {
     });
     vi.mocked(findCustomStoreTemplateByAppId).mockResolvedValue(null);
     vi.mocked(findInstalledStackByAppId).mockResolvedValue({
+      ...INSTALLED_STACK_DEFAULTS,
       appId: "example",
       templateName: "example",
       stackName: "example",
@@ -1548,6 +1589,7 @@ describe("store operations", () => {
     await writeFile(storeComposePath, `services:\n  app:\n    image: ghcr.io/example/app:v2\n`, "utf8");
 
     vi.mocked(findStoreCatalogTemplateByAppId).mockResolvedValue({
+      ...CATALOG_SOURCE,
       appId: "example",
       templateName: "example",
       name: "Example",
@@ -1570,6 +1612,7 @@ describe("store operations", () => {
     });
     vi.mocked(findCustomStoreTemplateByAppId).mockResolvedValue(null);
     vi.mocked(findInstalledStackByAppId).mockResolvedValue({
+      ...INSTALLED_STACK_DEFAULTS,
       appId: "example",
       templateName: "example",
       stackName: "example",
@@ -1619,6 +1662,7 @@ describe("store operations", () => {
 
   it("purges latestOperationEvent after the terminal-event grace window", async () => {
     vi.mocked(findInstalledStackByAppId).mockResolvedValue({
+      ...INSTALLED_STACK_DEFAULTS,
       appId: "purge-me",
       templateName: "purge-me",
       stackName: "purge-me",
@@ -1626,8 +1670,8 @@ describe("store operations", () => {
       status: "installed",
       webUiPort: 4001,
       env: {},
-      installedAt: new Date("2026-02-24T00:00:00.000Z"),
-      updatedAt: new Date("2026-02-24T00:00:00.000Z"),
+      installedAt: "2026-02-24T00:00:00.000Z",
+      updatedAt: "2026-02-24T00:00:00.000Z",
       isUpToDate: true,
     });
     vi.mocked(createStoreOperation).mockResolvedValue(undefined);
@@ -1661,6 +1705,7 @@ describe("uninstalling an app whose files are gone (D-8)", () => {
 
   function ghostStack() {
     vi.mocked(findInstalledStackByAppId).mockResolvedValue({
+      ...INSTALLED_STACK_DEFAULTS,
       appId: "ghost",
       templateName: "ghost",
       stackName: "ghost",

@@ -224,6 +224,10 @@ describe("store service", () => {
       sourceType: "docker-compose",
       composeContent: "",
       sourceText: "",
+      sourceUrl: null,
+      sourceRef: null,
+      sourceChecksum: null,
+      lastImportedAt: null,
     }]);
 
     const view = await getStoreCatalogView({ category: "Network Tools", search: "AdGuard" });
@@ -265,7 +269,7 @@ describe("store service", () => {
     expect(patchInstalledStackMeta).not.toHaveBeenCalled();
     expect(startStoreOperation).not.toHaveBeenCalled();
 
-    vi.mocked(startStoreOperation).mockResolvedValueOnce({ operationId: "op" });
+    vi.mocked(startStoreOperation).mockResolvedValueOnce({ operationId: "00000000-0000-4000-8000-000000000004" });
     await saveAppSettings({ appId: "vaultwarden", composeSource: compose, webUiPort: 8080 });
     expect(startStoreOperation).toHaveBeenCalled();
   });

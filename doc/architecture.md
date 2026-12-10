@@ -132,12 +132,14 @@ Operations run in-process via `queueMicrotask()` in `lib/server/modules/apps/ope
 
 | File | Purpose |
 |---|---|
-| `tsconfig.json` | Next.js TypeScript config, strict mode, `noEmit: true`, `@/*` alias |
+| `tsconfig.json` | Next.js TypeScript config, strict mode, `noEmit: true`, `@/*` alias; covers tests too, excludes the JS `services/dbus-helper` sidecar |
 | `tsconfig.server.json` | Compiles `server.ts`, `lib/server/**/*.ts`, and `lib/shared/**/*.ts` to CommonJS in `dist-server/` |
 | `next.config.mjs` | Next build options; `NEXT_OUTPUT=standalone` enables standalone output for Docker |
-| `package.json` | `npm run build` runs `next build` then `npm run build:server` |
+| `package.json` | `npm run build` runs `next build`, then `npm run typecheck`, then `npm run build:server` |
 
 `dist-server/` is the compiled custom Node server used by `npm run start` and the Docker runner. `tsc-alias` rewrites `@/*` aliases after the server build.
+
+Type checking and the server build use TypeScript 7, the native compiler, installed under the npm alias `typescript7`. The `typescript` package is the TypeScript 6 compatibility build (`@typescript/typescript6`), because typescript-eslint and Next.js still load the JavaScript compiler API that 7.0 no longer ships. Scripts call `node node_modules/typescript7/lib/tsc.js` rather than `tsc`, since the compatibility package ships a `tsc` bin too and `node_modules/.bin/tsc` may point at either. Next's own type check is off (`typescript.ignoreBuildErrors`) because it would run the TypeScript 6 build; `npm run typecheck` takes its place and still fails the build. Write `package-lock.json` with npm 11 or later: npm 10 drops the `libc` fields of platform packages.
 
 `next.config.mjs` sets both `experimental.serverActions.bodySizeLimit` and `experimental.proxyClientMaxBodySize` to `10gb`. The proxy setting is required for large `POST /api/v1/files/upload` route-handler requests; Server Actions use a separate limit. The route itself now streams multipart data, but upstream proxies can still reject requests before Homeio receives them.
 
@@ -153,4 +155,4 @@ Operations run in-process via `queueMicrotask()` in `lib/server/modules/apps/ope
 - `/api/v1/**` routes use `requireApiSession()` except documented OAuth bootstrap/callback routes.
 - `lib/server/modules/docker/compose-runner.ts` is large and manipulates YAML textually.
 - `lib/server/modules/apps/operations.ts` runs long operations in-process with in-memory concurrency guards, not a durable external queue.
-- Production builds fail on TypeScript errors; do not reintroduce `typescript.ignoreBuildErrors`.
+- Production builds fail on TypeScript errors through `npm run typecheck`. `typescript.ignoreBuildErrors` only skips Next's own checker (see Build Pipeline); do not drop `typecheck` from `npm run build`.

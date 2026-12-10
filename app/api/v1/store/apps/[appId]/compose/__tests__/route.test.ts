@@ -60,6 +60,9 @@ describe("GET /api/v1/store/apps/:appId/compose", () => {
       scheme: "http",
       index: "/",
       mainServiceName: "immich-server",
+      sourceId: "official",
+      sourceName: "Homeio",
+      sourceKind: "official",
     });
     vi.mocked(readFile).mockResolvedValue(rawCompose);
     vi.mocked(parseComposeFile).mockReturnValue({
@@ -139,8 +142,8 @@ describe("GET /api/v1/store/apps/:appId/compose", () => {
       updatedAt: "2026-02-26T00:00:00.000Z",
       isUpToDate: true,
       lastUpdateCheck: null,
-      localDigest: null,
-      remoteDigest: null,
+      webUiUrl: null,
+      tunnelSubdomain: null,
     });
     vi.mocked(resolveStoreStacksRoot).mockReturnValue("/DATA/AppData");
     vi.mocked(readFile)
@@ -228,6 +231,10 @@ describe("GET /api/v1/store/apps/:appId/compose", () => {
       sourceType: "docker-compose",
       composeContent: rawCompose,
       sourceText: rawCompose,
+      sourceUrl: null,
+      sourceRef: null,
+      sourceChecksum: null,
+      lastImportedAt: null,
     });
     vi.mocked(parseComposeFile).mockReturnValue({
       services: {

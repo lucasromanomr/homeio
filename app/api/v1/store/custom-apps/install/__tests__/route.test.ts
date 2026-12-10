@@ -45,6 +45,10 @@ describe("POST /api/v1/store/custom-apps/install", () => {
       sourceType: "docker-compose",
       composeContent: "services:\n  app:\n    image: nginx:latest",
       sourceText: "services:\n  app:\n    image: nginx:latest",
+      sourceUrl: null,
+      sourceRef: null,
+      sourceChecksum: null,
+      lastImportedAt: null,
     });
     vi.mocked(startAppLifecycleAction).mockResolvedValueOnce({
       operationId: "11111111-1111-1111-1111-111111111111",

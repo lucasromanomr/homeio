@@ -7,7 +7,7 @@ describe("appStatusView", () => {
       appStatusView({
         status: "running",
         condition: { condition: "running", exitCode: null },
-        activeOperation: { id: "1", action: "update", status: "running", progressPercent: 40, currentStep: null, updatedAt: "" },
+        activeOperation: { action: "update", status: "running" },
       }),
     ).toMatchObject({ tone: "info", label: "Updating…" });
   });

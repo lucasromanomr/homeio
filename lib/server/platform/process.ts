@@ -142,7 +142,14 @@ export class ProcessError extends Error {
 
   constructor(
     binary: AllowedBinary,
-    cause: NodeJS.ErrnoException & { code?: number | string; stderr?: string; killed?: boolean; signal?: string },
+    // `code` is the exit status (a number) for a process that ran and failed,
+    // and a system error code (a string) for one that never started.
+    cause: Omit<NodeJS.ErrnoException, "code"> & {
+      code?: number | string;
+      stderr?: string;
+      killed?: boolean;
+      signal?: string;
+    },
   ) {
     const timedOut = cause.killed === true || cause.signal === "SIGTERM" || cause.code === "ETIMEDOUT";
     const stderr = typeof cause.stderr === "string" ? cause.stderr.trim() : "";

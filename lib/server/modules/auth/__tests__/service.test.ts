@@ -274,6 +274,7 @@ describe("auth service", () => {
       username: "admin",
       passwordHash: "salt:hash",
       expiresAt: new Date(Date.now() + 3600_000),
+      locked: false,
     });
     vi.mocked(verifyPassword).mockResolvedValueOnce(true);
 
