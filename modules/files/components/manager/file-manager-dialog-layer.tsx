@@ -31,6 +31,7 @@ type FileManagerDialogLayerProps = {
   contextShare:
     | {
         id: string;
+        shareName: string;
       }
     | undefined;
   createEntryDialog: CreateEntryDialogState | null;
@@ -77,6 +78,7 @@ type FileManagerDialogLayerProps = {
   onCloseGoogleDriveDialog: () => void;
   onCopyContextEntry: () => void;
   onCopyContextPath: () => void;
+  onCopyContextNetworkPath: (style: "smb" | "windows") => void;
   onCutContextEntry: () => void;
   onDeleteForeverContextEntry: () => void;
   onDownloadContextEntry: () => void;
@@ -123,6 +125,7 @@ export function FileManagerDialogLayer({
   currentPath,
   onCopyContextEntry,
   onCopyContextPath,
+  onCopyContextNetworkPath,
   onCutContextEntry,
   onDeleteForeverContextEntry,
   onDownloadContextEntry,
@@ -170,6 +173,7 @@ export function FileManagerDialogLayer({
           onClose={onCloseContextMenu}
           onCopy={onCopyContextEntry}
           onCopyPath={onCopyContextPath}
+          onCopyNetworkPath={onCopyContextNetworkPath}
           onCut={onCutContextEntry}
           onDeleteForever={onDeleteForeverContextEntry}
           onDownload={onDownloadContextEntry}

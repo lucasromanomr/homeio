@@ -46,6 +46,7 @@ type FileManagerViewProps = {
     handleConflictResolution: (choice: ConflictChoice | "stop", forRest?: boolean) => Promise<void>;
     transferEntries: (entries: FileEntry[], operation: "copy" | "move", destinationPath: string) => Promise<void>;
     handleCopyEntryPath: (entry: FileEntry) => Promise<void>;
+    handleCopyNetworkPath: (shareName: string, style: "smb" | "windows") => Promise<void>;
     handleDeleteFromTrash: (entries: FileEntry[]) => void;
     handleDownloadEntries: (entries: FileEntry[]) => void;
     handleUnzipEntry: (entry: FileEntry) => Promise<void>;
@@ -67,7 +68,7 @@ type FileManagerViewProps = {
   canSaveOpenFile: boolean;
   clipboardDisplayName: string | null;
   clipboardState: ClipboardState | null;
-  contextShare: { id: string } | undefined;
+  contextShare: { id: string; shareName: string } | undefined;
   counts: { fileCount: number; folderCount: number };
   createDialog: CreateEntryDialogState | null;
   createFilePending: boolean;
@@ -637,6 +638,7 @@ export function FileManagerView({
         }}
         onCopyContextEntry={() => showContextMenu && actions.setClipboardFromEntries(showContextMenu.targets, "copy")}
         onCopyContextPath={() => showContextMenu && void actions.handleCopyEntryPath(showContextMenu.entry)}
+        onCopyContextNetworkPath={(style) => contextShare && void actions.handleCopyNetworkPath(contextShare.shareName, style)}
         onCutContextEntry={() => showContextMenu && actions.setClipboardFromEntries(showContextMenu.targets, "move")}
         onDeleteForeverContextEntry={() => showContextMenu && actions.handleDeleteFromTrash(showContextMenu.targets)}
         onDownloadContextEntry={() => showContextMenu && actions.handleDownloadEntries(showContextMenu.targets)}

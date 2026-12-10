@@ -52,6 +52,7 @@ export function FileManagerContextMenu({
   onClose,
   onCopy,
   onCopyPath,
+  onCopyNetworkPath,
   onCut,
   onDeleteForever,
   onDownload,
@@ -79,6 +80,8 @@ export function FileManagerContextMenu({
   onClose: () => void;
   onCopy: () => void;
   onCopyPath: () => void;
+  /** Shown for a folder already shared on the network. */
+  onCopyNetworkPath?: (style: "smb" | "windows") => void;
   onCut: () => void;
   onDeleteForever: () => void;
   onDownload: () => void;
@@ -144,6 +147,12 @@ export function FileManagerContextMenu({
       {single?.type === "file" ? <MenuItem icon={<Share2 />} label={t("Share a link…")} onClick={run(onShareLink)} /> : null}
       {single?.type === "folder" ? (
         <MenuItem icon={<Users />} label={contextShareActive ? t("Stop sharing on the network") : t("Share on the network")} onClick={run(onToggleShare)} />
+      ) : null}
+      {single?.type === "folder" && contextShareActive && onCopyNetworkPath ? (
+        <>
+          <MenuItem icon={<Link2 />} label={t("Copy network path")} onClick={run(() => onCopyNetworkPath("smb"))} />
+          <MenuItem icon={<Link2 />} label={t("Copy Windows network path")} onClick={run(() => onCopyNetworkPath("windows"))} />
+        </>
       ) : null}
 
       <Divider />

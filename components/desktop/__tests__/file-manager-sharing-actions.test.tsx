@@ -85,6 +85,45 @@ describe("FileManager sharing and actions", () => {
     });
   });
 
+  it("copies the network address of a shared folder, for Mac and for Windows", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    mockUseFilesDirectory.mockReturnValue(mockDirectory([{ name: "Movies", path: "Media/Movies", type: "folder" }]));
+    mockUseLocalFolderShares.mockReturnValue({
+      data: [{ id: "local-9", shareName: "Filmes", sourcePath: "Media/Movies", sharedPath: "Shared/Filmes", isMounted: true, isExported: true }],
+      isLoading: false,
+      isError: false,
+      error: null,
+    });
+    mockUseSystemMetrics.mockReturnValue({
+      data: {
+        hostname: "home-server",
+        wifi: { ipv4: "192.168.1.12" },
+        storage: { mountPath: "/DATA", totalBytes: 4 * 1024 ** 4, availableBytes: 2.2 * 1024 ** 4, usedBytes: 1.8 * 1024 ** 4, usedPercent: 45 },
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+    });
+
+    await renderFileManager();
+    // Anywhere in Files, not only under Shared: the folder's own place.
+    fireEvent.contextMenu(screen.getByRole("button", { name: /^Movies/i }), { clientX: 120, clientY: 120 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Copy network path" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("smb://192.168.1.12/Filmes"));
+
+    fireEvent.contextMenu(screen.getByRole("button", { name: /^Movies/i }), { clientX: 120, clientY: 120 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Copy Windows network path" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("\\\\192.168.1.12\\Filmes"));
+  });
+
+  it("does not offer a network path for a folder that is not shared", async () => {
+    mockUseFilesDirectory.mockReturnValue(mockDirectory([{ name: "Plain", path: "Plain", type: "folder" }]));
+    await renderFileManager();
+    fireEvent.contextMenu(screen.getByRole("button", { name: /^Plain/i }), { clientX: 120, clientY: 120 });
+    expect(screen.queryByRole("menuitem", { name: "Copy network path" })).toBeNull();
+  });
+
   it("creates folder and file from header actions", async () => {
     await renderFileManager();
 
