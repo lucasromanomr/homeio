@@ -6,6 +6,8 @@ The system module exposes metrics, Docker info/stats, server info, updates, back
 
 For native installations, **Settings → Updates → Update channel** saves a server-wide preference. **Stable** follows the latest stable GitHub Release. **Beta** also considers published GitHub pre-releases, using SemVer precedence to select the newest available version. Publish a pre-release with a tag such as `v1.12.0-beta.1` and the GitHub pre-release flag. Switching back to Stable waits for a newer stable version. Docker follows its image tag, and an explicit `HOMEIO_REPO_BRANCH` takes precedence over the release channel.
 
+Before it runs the migrations, `scripts/update.sh` saves a `pg_dump` of the database as `database.dump` in the release backup (`/var/backups/home-server/releases/<timestamp>/`). If the update then fails and rolls back, the script restores that dump in a single transaction along with the previous code, so the old version does not start on a newer schema. A dump that cannot be taken (no `pg_dump`, or a client older than the server) only prints a warning. Set `HOMEIO_BACKUP_DATABASE=false` to skip it.
+
 To run the update channel integration test, set `HOMEIO_INTEGRATION_DATABASE_URL` to a disposable empty PostgreSQL database and run `npm run test:integration:updates`. The test applies the migrations, signs in, saves the channel, and exercises the update routes with fixture releases and a simulated systemd launcher.
 
 ## Locations
