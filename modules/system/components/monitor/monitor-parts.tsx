@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg } from "@/lib/i18n";
 import { AppTile, HomeioIcon } from "@/components/icons/homeio-icon";
 import { StatusChip } from "@/components/ui/status-chip";
 import type { MetricsHistoryRange } from "@/lib/shared/contracts/system";
@@ -9,19 +10,24 @@ import type { MonitorRow } from "@/modules/system/components/monitor/monitor-mod
 export const CARD = "rounded-[22px] bg-surface shadow-[var(--shadow-hairline)]";
 
 const RANGES: { id: MetricsHistoryRange; label: string }[] = [
-  { id: "15m", label: "15 min" },
-  { id: "1h", label: "1 h" },
-  { id: "24h", label: "24 h" },
+  { id: "15m", label: msg("15 min") },
+  { id: "1h", label: msg("1 h") },
+  { id: "24h", label: msg("24 h") },
 ];
 
 export function rangeLabel(range: MetricsHistoryRange) {
-  return range === "15m" ? "last 15 minutes" : range === "1h" ? "last hour" : "last 24 hours";
+  return range === "15m"
+    ? translateNow("last 15 minutes")
+    : range === "1h"
+      ? translateNow("last hour")
+      : translateNow("last 24 hours");
 }
 
 /** 15 min · 1 h · 24 h, the chosen one inked in. */
 export function RangeSwitch({ range, onChange }: { range: MetricsHistoryRange; onChange: (range: MetricsHistoryRange) => void }) {
+  const t = useT();
   return (
-    <div role="group" aria-label="Range" className={cn(CARD, "flex shrink-0 gap-0.5 rounded-[20px] p-1")}>
+    <div role="group" aria-label={t("Range")} className={cn(CARD, "flex shrink-0 gap-0.5 rounded-[20px] p-1")}>
       {RANGES.map((option) => (
         <button
           key={option.id}
@@ -33,7 +39,7 @@ export function RangeSwitch({ range, onChange }: { range: MetricsHistoryRange; o
             range === option.id ? "bg-fg font-extrabold text-bg" : "font-bold text-fg hover:bg-hover",
           )}
         >
-          {option.label}
+          {t(option.label)}
         </button>
       ))}
     </div>

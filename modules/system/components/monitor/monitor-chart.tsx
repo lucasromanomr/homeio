@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, uiLocale } from "@/lib/i18n";
 import { smoothPath } from "@/lib/client/smooth-path";
 import type { MetricsHistoryPoint } from "@/lib/shared/contracts/system";
 import { cn } from "@/lib/utils";
@@ -59,6 +60,7 @@ export function TimeChart({
   label: string;
   className?: string;
 }) {
+  const t = useT();
   const start = now - rangeMs;
   const visible = points.filter((point) => point.t >= start);
   const top =
@@ -106,7 +108,7 @@ export function TimeChart({
     return values.length ? { low: Math.min(...values), high: Math.max(...values) } : null;
   };
   const time = (t: number) =>
-    new Date(t).toLocaleString(undefined, rangeMs > 86_400_000 ? { weekday: "short", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
+    new Date(t).toLocaleString(uiLocale(), rangeMs > 86_400_000 ? { weekday: "short", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
 
   return (
     <div
@@ -171,7 +173,7 @@ export function TimeChart({
                   {line.label} {formatMetric(line.key, shown[line.key])}
                   {range ? (
                     <span className="font-semibold text-fg-3">
-                      · min {formatMetric(line.key, range.low)} · max {formatMetric(line.key, range.high)}
+                      {t("· min {metric} · max", { metric: formatMetric(line.key, range.low) })} {formatMetric(line.key, range.high)}
                     </span>
                   ) : null}
                 </span>

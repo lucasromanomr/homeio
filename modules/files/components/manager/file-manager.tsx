@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useEffect, useMemo, useReducer, useRef, useState, type MouseEvent } from "react";
 import {
@@ -399,13 +400,13 @@ export function FileManager({ openRequest }: { openRequest?: { nonce: number; pa
       currentEntriesCount={currentEntries.length}
       currentPath={state.currentPath}
       currentPathForDisplay={currentPathForDisplay}
-      directoryErrorMessage={directoryQuery.error instanceof Error ? directoryQuery.error.message : "This folder couldn’t be opened"}
+      directoryErrorMessage={directoryQuery.error instanceof Error ? directoryQuery.error.message : translateNow("This folder couldn’t be opened")}
       directoryIsError={directoryQuery.isError}
       directoryIsLoading={directoryQuery.isLoading}
       dispatch={dispatch}
       editorNotice={state.editorNotice}
       emptyTrashPending={emptyTrashMutation.isPending}
-      fileContentErrorMessage={fileContentQuery.error instanceof Error ? fileContentQuery.error.message : "This file couldn’t be opened"}
+      fileContentErrorMessage={fileContentQuery.error instanceof Error ? fileContentQuery.error.message : translateNow("This file couldn’t be opened")}
       fileContentIsError={fileContentQuery.isError}
       fileContentIsLoading={fileContentQuery.isLoading}
       fileInfoDialog={state.fileInfoDialog}

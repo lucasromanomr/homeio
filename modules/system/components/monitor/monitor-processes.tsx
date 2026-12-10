@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { cn } from "@/lib/utils";
 import type { HostProcess, HostProcessList } from "@/lib/shared/contracts/system";
@@ -9,19 +10,31 @@ import { useState } from "react";
 
 const COLUMNS = "grid-cols-[2fr_1fr_0.8fr_0.9fr_1fr_0.8fr] gap-x-3";
 
+/** The states systeminformation reports. */
+const PROCESS_STATES: Record<string, string> = {
+  running: msg("Running"),
+  sleeping: msg("Sleeping"),
+  blocked: msg("Blocked"),
+  stopped: msg("Stopped"),
+  zombie: msg("Zombie"),
+  idle: msg("Idle"),
+  unknown: msg("Unknown"),
+};
+
 function stateLabel(state: string | null) {
   if (!state) return "—";
-  return state.charAt(0).toUpperCase() + state.slice(1);
+  return translateNow(PROCESS_STATES[state.toLowerCase()] ?? state.charAt(0).toUpperCase() + state.slice(1));
 }
 
 function Details({ process }: { process: HostProcess }) {
+  const t = useT();
   const facts = [
-    { k: "PID", v: String(process.pid) },
-    { k: "User", v: process.user },
-    { k: "State", v: stateLabel(process.state) },
-    { k: "CPU", v: `${process.cpu.toFixed(1)}%` },
-    { k: "Memory", v: formatMemory(process.memoryBytes) },
-    { k: "Started", v: process.startedAt },
+    { k: t("PID"), v: String(process.pid) },
+    { k: t("User"), v: process.user },
+    { k: t("State"), v: stateLabel(process.state) },
+    { k: t("CPU"), v: `${process.cpu.toFixed(1)}%` },
+    { k: t("Memory"), v: formatMemory(process.memoryBytes) },
+    { k: t("Started"), v: process.startedAt },
   ].filter((fact): fact is { k: string; v: string } => Boolean(fact.v));
 
   return (
@@ -30,7 +43,7 @@ function Details({ process }: { process: HostProcess }) {
         <HomeioIcon name="advanced" size={48} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-[19px] font-extrabold">{process.name}</span>
-          <span className="truncate text-[13px] font-bold text-fg-2">Process {process.pid}</span>
+          <span className="truncate text-[13px] font-bold text-fg-2">{t("Process {pid}", { pid: process.pid })}</span>
         </span>
       </div>
       {process.command ? (
@@ -49,6 +62,7 @@ function Details({ process }: { process: HostProcess }) {
 }
 
 export function MonitorProcesses({ query, data, error }: { query: string; data?: HostProcessList; error: boolean }) {
+  const t = useT();
   const [selectedPid, setSelectedPid] = useState<number | null>(null);
   const needle = query.trim().toLowerCase();
   const list = data?.processes ?? [];
@@ -59,23 +73,23 @@ export function MonitorProcesses({ query, data, error }: { query: string; data?:
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3.5 @4xl/monitor:flex-row">
-      <article aria-label="System" className={cn(CARD, "flex min-w-0 flex-1 flex-col px-[18px] py-1")}>
+      <article aria-label={t("System")} className={cn(CARD, "flex min-w-0 flex-1 flex-col px-[18px] py-1")}>
         <div className={cn("grid h-[42px] shrink-0 items-center border-b border-line text-[13px] font-bold text-fg-2", COLUMNS)}>
-          <span>Process</span>
-          <span>State</span>
-          <span>CPU</span>
-          <span>Memory</span>
-          <span>User</span>
-          <span>PID</span>
+          <span>{t("Process")}</span>
+          <span>{t("State")}</span>
+          <span>{t("CPU")}</span>
+          <span>{t("Memory")}</span>
+          <span>{t("User")}</span>
+          <span>{t("PID")}</span>
         </div>
         {data?.containerOnly ? (
           <p className="mt-2 rounded-2xl bg-surface-2 px-3.5 py-2.5 text-[13px] font-semibold text-fg-2">
-            Homeio runs in Docker here, so only its own processes are visible.
+            {t("Homeio runs in Docker here, so only its own processes are visible.")}
           </p>
         ) : null}
         {filtered.length === 0 ? (
           <p className="py-8 text-center text-sm font-semibold text-fg-2">
-            {error ? "Couldn’t read the processes." : !data ? "Reading processes…" : "Nothing matches that filter."}
+            {error ? t("Couldn’t read the processes.") : !data ? t("Reading processes…") : t("Nothing matches that filter.")}
           </p>
         ) : (
           <div className="-mx-2.5 flex min-h-0 flex-col overflow-y-auto py-1">

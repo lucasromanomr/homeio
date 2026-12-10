@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, uiLocale } from "@/lib/i18n";
 import { getFileIcon, type FileEntry } from "@/modules/files/components/file-manager-presenters";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { cn } from "@/lib/utils";
@@ -81,6 +82,7 @@ function NameDialog({
   onClose: () => void;
   onSubmit: () => void;
 }) {
+  const t = useT();
   return (
     <KitDialog label={label} onClose={onClose}>
       <div className="flex items-center gap-3">
@@ -112,7 +114,7 @@ function NameDialog({
       {error ? <p className="text-[13px] font-semibold text-danger-ink">{error}</p> : null}
       <div className="mt-1 flex justify-end gap-2.5">
         <button type="button" onClick={onClose} disabled={pending} className={secondaryButton}>
-          Cancel
+          {t("Cancel")}
         </button>
         <button type="button" onClick={onSubmit} disabled={submitDisabled} className={primaryButton}>
           {submitLabel}
@@ -135,11 +137,12 @@ export function CreateEntryDialog({
   onDialogChange: (value: string) => void;
   onSubmit: () => void;
 }) {
+  const t = useT();
   const isFolder = dialog.kind === "folder";
   return (
     <NameDialog
-      label={isFolder ? "Create new folder" : "Create new file"}
-      title={isFolder ? "New folder" : "New file"}
+      label={isFolder ? t("Create new folder") : t("Create new file")}
+      title={isFolder ? t("New folder") : t("New file")}
       icon={
         isFolder ? (
           <HomeioIcon name="folder-data" size={40} />
@@ -149,12 +152,12 @@ export function CreateEntryDialog({
           </span>
         )
       }
-      fieldLabel={isFolder ? "Folder name" : "File name"}
+      fieldLabel={isFolder ? t("Folder name") : t("File name")}
       value={dialog.name}
-      placeholder={isFolder ? "Holiday photos" : "notes.txt"}
+      placeholder={isFolder ? t("Holiday photos") : t("notes.txt")}
       error={dialog.error}
       pending={isCreatePending}
-      submitLabel={isCreatePending ? "Creating…" : "Create"}
+      submitLabel={isCreatePending ? t("Creating…") : t("Create")}
       submitDisabled={dialog.name.trim().length === 0 || Boolean(dialog.error) || isCreatePending}
       onChange={onDialogChange}
       onClose={onClose}
@@ -176,10 +179,11 @@ export function RenameEntryDialog({
   onDialogChange: (value: string) => void;
   onSubmit: () => void;
 }) {
+  const t = useT();
   return (
     <NameDialog
-      label="Rename item"
-      title={`Rename “${dialog.entry.name}”`}
+      label={t("Rename item")}
+      title={t("Rename “{name}”", { name: dialog.entry.name })}
       icon={
         dialog.entry.type === "folder" ? (
           <HomeioIcon name="folder-data" size={40} />
@@ -187,12 +191,12 @@ export function RenameEntryDialog({
           <span className="flex size-10 items-center justify-center">{getFileIcon(dialog.entry)}</span>
         )
       }
-      fieldLabel="New name"
+      fieldLabel={t("New name")}
       value={dialog.name}
       placeholder={dialog.entry.name}
       error={dialog.error}
       pending={isRenamePending}
-      submitLabel={isRenamePending ? "Renaming…" : "Rename"}
+      submitLabel={isRenamePending ? t("Renaming…") : t("Rename")}
       submitDisabled={
         dialog.name.trim().length === 0 ||
         dialog.name.trim() === dialog.entry.name ||
@@ -223,6 +227,7 @@ export function DeleteForeverDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const t = useT();
   return (
     <div
       className="homeio-anim-overlay absolute inset-0 z-[205] flex items-center justify-center bg-[rgba(17,19,24,0.32)] px-4 backdrop-blur-[2px]"
@@ -251,7 +256,7 @@ export function DeleteForeverDialog({
             onClick={onCancel}
             className="h-11 rounded-full bg-surface-2 px-5 text-[15px] font-bold transition-colors hover:bg-surface-3"
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
@@ -285,16 +290,17 @@ export function UploadProgressDialog({
   progress: { loaded: number; total: number } | null;
   onCancel?: () => void;
 }) {
+  const t = useT();
   const isUpload = operation === "upload";
   const progressPercent = getUploadPercent(progress);
   const done = progress !== null && progress.total > 0 && progress.loaded >= progress.total;
   const progressText = progress
-    ? `${formatBytesCompact(progress.loaded)} of ${formatBytesCompact(progress.total)}`
+    ? t("{loaded} of {total}", { loaded: formatBytesCompact(progress.loaded), total: formatBytesCompact(progress.total) })
     : isUpload
-      ? "Getting ready"
-      : "Extracting the archive";
-  const title = isUpload ? (done ? "Finishing upload" : "Uploading files") : "Unzipping";
-  const progressLabel = isUpload ? "Upload progress" : "Unzip progress";
+      ? t("Getting ready")
+      : t("Extracting the archive");
+  const title = isUpload ? (done ? t("Finishing upload") : t("Uploading files")) : t("Unzipping");
+  const progressLabel = isUpload ? t("Upload progress") : t("Unzip progress");
 
   return (
     <section
@@ -334,10 +340,10 @@ export function UploadProgressDialog({
         <button
           type="button"
           onClick={onCancel}
-          aria-label={`Cancel ${operation}`}
+          aria-label={t("Cancel {operation}", { operation })}
           className="self-end rounded-full px-3 py-1 text-[13px] font-bold text-fg-2 transition-colors hover:bg-hover hover:text-fg"
         >
-          Cancel
+          {t("Cancel")}
         </button>
       ) : null}
     </section>
@@ -351,8 +357,9 @@ export function FileInfoDialogOverlay({
   fileInfo: FileInfoResponse;
   onClose: () => void;
 }) {
+  const t = useT();
   const when = (iso: string) =>
-    new Date(iso).toLocaleString(undefined, {
+    new Date(iso).toLocaleString(uiLocale(), {
       day: "numeric",
       month: "long",
       year: "numeric",
@@ -361,19 +368,19 @@ export function FileInfoDialogOverlay({
     });
   const rows = [
     {
-      label: "Kind",
-      value: fileInfo.type === "folder" ? "Folder" : fileInfo.ext ? `${fileInfo.ext.toUpperCase()} file` : "File",
+      label: t("Kind"),
+      value: fileInfo.type === "folder" ? t("Folder") : fileInfo.ext ? t("{ext} file", { ext: fileInfo.ext.toUpperCase() }) : t("File"),
     },
-    { label: "Size", value: fileInfo.type === "folder" ? "—" : formatBytesCompact(fileInfo.sizeBytes) },
-    { label: "Modified", value: when(fileInfo.modifiedAt) },
-    { label: "Created", value: when(fileInfo.createdAt) },
-    { label: "Where", value: fileInfo.path, mono: true },
-    { label: "Permissions", value: fileInfo.permissions, mono: true },
-    { label: "Starred", value: fileInfo.starred ? "Yes" : "No" },
+    { label: t("Size"), value: fileInfo.type === "folder" ? "—" : formatBytesCompact(fileInfo.sizeBytes) },
+    { label: t("Modified"), value: when(fileInfo.modifiedAt) },
+    { label: t("Created"), value: when(fileInfo.createdAt) },
+    { label: t("Where"), value: fileInfo.path, mono: true },
+    { label: t("Permissions"), value: fileInfo.permissions, mono: true },
+    { label: t("Starred"), value: fileInfo.starred ? t("Yes") : t("No") },
   ];
 
   return (
-    <KitDialog label="File info" onClose={onClose} width="max-w-[460px]">
+    <KitDialog label={t("File info")} onClose={onClose} width="max-w-[460px]">
       <div className="flex items-center gap-3">
         {fileInfo.type === "folder" ? (
           <HomeioIcon name="folder-data" size={46} />
@@ -388,7 +395,7 @@ export function FileInfoDialogOverlay({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={t("Close")}
           className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-surface-2 text-fg transition-colors hover:bg-surface-3"
         >
           <X className="size-3.5" />

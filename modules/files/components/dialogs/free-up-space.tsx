@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { Check } from "@/components/icons/platform-icons";
@@ -62,20 +63,26 @@ function itemsFor(summary: CleanupSummary | undefined): Item[] {
     items.push({
       id: "trash",
       icon: "trash",
-      title: "Empty the Trash",
-      detail: `${summary.trash.count} ${summary.trash.count === 1 ? "item" : "items"} in the Trash`,
+      title: translateNow("Empty the Trash"),
+      detail:
+        summary.trash.count === 1
+          ? translateNow("1 item in the Trash")
+          : translateNow("{count} items in the Trash", { count: summary.trash.count }),
       bytes: summary.trash.bytes ?? 0,
     });
   if (summary.oldDownloads.count > 0)
     items.push({
       id: "oldDownloads",
       icon: "folder-downloads",
-      title: "Old downloads",
-      detail: `Not changed for 30 days · ${summary.oldDownloads.count} ${summary.oldDownloads.count === 1 ? "file" : "files"}`,
+      title: translateNow("Old downloads"),
+      detail:
+        summary.oldDownloads.count === 1
+          ? translateNow("Not changed for 30 days · 1 file")
+          : translateNow("Not changed for 30 days · {count} files", { count: summary.oldDownloads.count }),
       bytes: summary.oldDownloads.bytes,
     });
   if (summary.unusedImages && summary.unusedImages.bytes > 0)
-    items.push({ id: "unusedImages", icon: "apps", title: "Unused app images", detail: "Left behind by updates", bytes: summary.unusedImages.bytes });
+    items.push({ id: "unusedImages", icon: "apps", title: translateNow("Unused app images"), detail: translateNow("Left behind by updates"), bytes: summary.unusedImages.bytes });
   return items;
 }
 
@@ -84,34 +91,36 @@ const TICKED_BY_DEFAULT = new Set<keyof CleanupRequest>(["trash", "unusedImages"
 
 function freeText(space: DiskSpace) {
   return space.freeBytes !== null && space.totalBytes
-    ? `${formatFileSize(space.freeBytes)} free of ${formatFileSize(space.totalBytes)}`
+    ? translateNow("{free} free of {total}", { free: formatFileSize(space.freeBytes), total: formatFileSize(space.totalBytes) })
     : null;
 }
 
 export function DiskFullBanner({ space, onFreeUp }: { space: DiskSpace; onFreeUp: () => void }) {
+  const t = useT();
   return (
     <div role="alert" className="mx-[22px] mt-3 flex shrink-0 items-center gap-3 rounded-[18px] bg-danger-soft px-3.5 py-3 text-danger-ink">
       <HomeioIcon name="data-disk" size={30} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[15px] font-extrabold">The data disk is almost full</span>
+        <span className="text-[15px] font-extrabold">{t("The data disk is almost full")}</span>
         <span className="text-[13px] font-semibold">
           {space.freeBytes !== null && space.totalBytes
-            ? `${formatFileSize(space.freeBytes)} left of ${formatFileSize(space.totalBytes)}. `
+            ? `${t("{free} left of {total}.", { free: formatFileSize(space.freeBytes), total: formatFileSize(space.totalBytes) })} `
             : ""}
-          New uploads and app updates may fail.
+          {t("New uploads and app updates may fail.")}
         </span>
       </span>
       <button type="button" onClick={onFreeUp} className="h-9 shrink-0 rounded-full bg-[#D92D20] px-3.5 text-[13px] font-extrabold text-white hover:brightness-110">
-        Free up space
+        {t("Free up space")}
       </button>
     </div>
   );
 }
 
 function UsedBar({ space, afterBytes }: { space: DiskSpace; afterBytes?: number }) {
+  const t = useT();
   const freeing = afterBytes && space.totalBytes ? Math.min(space.percent, (afterBytes / space.totalBytes) * 100) : 0;
   return (
-    <div role="img" aria-label={`${Math.round(space.percent)}% used`} className="flex h-2.5 gap-0.5 overflow-hidden rounded-[5px] bg-surface-3">
+    <div role="img" aria-label={t("{percent}% used", { percent: Math.round(space.percent) })} className="flex h-2.5 gap-0.5 overflow-hidden rounded-[5px] bg-surface-3">
       <span className="bg-accent-fill" style={{ width: `${space.percent - freeing}%` }} />
       {freeing > 0 ? <span className="bg-ok" style={{ width: `${freeing}%` }} /> : null}
     </div>
@@ -128,25 +137,26 @@ export function FreeUpAside({
   onFreeUp: () => void;
   onReviewDownloads: () => void;
 }) {
+  const t = useT();
   const summary = useCleanupSummary(true);
   const run = useRunCleanup();
   const items = itemsFor(summary.data);
   const safeBytes = items.filter((item) => item.id !== "oldDownloads").reduce((sum, item) => sum + item.bytes, 0);
-  const verb = { trash: "Empty", oldDownloads: "Review", unusedImages: "Clean" } as const;
+  const verb = { trash: t("Empty"), oldDownloads: t("Review"), unusedImages: t("Clean") };
 
   return (
-    <aside aria-label="Free up space" className="flex w-[340px] shrink-0 flex-col gap-1.5 rounded-[22px] bg-surface p-[18px] shadow-[var(--shadow-hairline)]">
-      <h2 className="text-base font-extrabold">Free up space</h2>
+    <aside aria-label={t("Free up space")} className="flex w-[340px] shrink-0 flex-col gap-1.5 rounded-[22px] bg-surface p-[18px] shadow-[var(--shadow-hairline)]">
+      <h2 className="text-base font-extrabold">{t("Free up space")}</h2>
       <div className="mt-1.5 mb-0.5">
         <UsedBar space={space} />
       </div>
       <span className="text-xs font-bold text-fg-2">{freeText(space)}</span>
-      {summary.isLoading ? <span className="py-3 text-[13px] font-semibold text-fg-2">Looking for space…</span> : null}
+      {summary.isLoading ? <span className="py-3 text-[13px] font-semibold text-fg-2">{t("Looking for space…")}</span> : null}
       {items.map((item) => (
         <div key={item.id} className="flex items-center gap-3 border-b border-hairline py-2.5">
           <HomeioIcon name={item.icon} size={34} />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-sm font-extrabold">{item.id === "trash" ? "Trash" : item.title}</span>
+            <span className="text-sm font-extrabold">{item.id === "trash" ? t("Trash") : item.title}</span>
             <span className="truncate text-xs font-semibold text-fg-2">{item.detail}</span>
           </span>
           <span className="mr-1 text-sm font-extrabold whitespace-nowrap">{formatFileSize(item.bytes)}</span>
@@ -162,13 +172,13 @@ export function FreeUpAside({
       ))}
       {safeBytes > 0 ? (
         <span className="mt-2 text-sm font-extrabold text-ok-ink">
-          You can free {formatFileSize(safeBytes)} without touching your files.
+          {t("You can free {fileSize} without touching your files.", { fileSize: formatFileSize(safeBytes) })}
         </span>
       ) : summary.data && items.length === 0 ? (
-        <span className="mt-2 text-[13px] font-semibold text-fg-2">Nothing safe to remove. The biggest files are yours to judge.</span>
+        <span className="mt-2 text-[13px] font-semibold text-fg-2">{t("Nothing safe to remove. The biggest files are yours to judge.")}</span>
       ) : null}
       <button type="button" onClick={onFreeUp} className="mt-2 self-start text-sm font-bold text-link hover:underline">
-        See the biggest files
+        {t("See the biggest files")}
       </button>
     </aside>
   );
@@ -184,6 +194,7 @@ export function FreeUpDialog({
   /** Opens the folder holding a file, in Files. */
   onShowPath: (segments: string[]) => void;
 }) {
+  const t = useT();
   const summary = useCleanupSummary(true);
   const run = useRunCleanup();
   const items = itemsFor(summary.data);
@@ -216,33 +227,33 @@ export function FreeUpDialog({
       <section
         role="dialog"
         aria-modal="true"
-        aria-label="Free up space"
+        aria-label={t("Free up space")}
         data-state="open"
         className="homeio-anim-dialog flex max-h-full w-full max-w-[620px] flex-col gap-[18px] overflow-y-auto rounded-[28px] bg-surface p-6 font-sans text-fg shadow-[var(--shadow-panel)]"
       >
         <div className="flex items-center gap-3.5">
           <HomeioIcon name="data-disk" size={56} />
           <div className="flex min-w-0 flex-col gap-0.5">
-            <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">Free up space</h1>
-            <span className="text-sm font-semibold text-fg-2">Data disk{freeText(space) ? ` · ${freeText(space)}` : ""}</span>
+            <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{t("Free up space")}</h1>
+            <span className="text-sm font-semibold text-fg-2">{t("Data disk")}{freeText(space) ? ` · ${freeText(space)}` : ""}</span>
           </div>
         </div>
 
         <div className="flex flex-col gap-2">
           <UsedBar space={space} afterBytes={freeing} />
           <span className="flex flex-wrap gap-x-4 text-[13px] font-bold text-fg-2">
-            <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-accent-fill" />Used</span>
-            {freeing > 0 ? <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-ok" />Freed</span> : null}
+            <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-accent-fill" />{t("Used")}</span>
+            {freeing > 0 ? <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-ok" />{t("Freed")}</span> : null}
             <span className="flex-1" />
-            {after !== null ? <span className="text-ok-ink">After cleaning: {formatFileSize(after)} free</span> : null}
+            {after !== null ? <span className="text-ok-ink">{t("After cleaning: {fileSize} free", { fileSize: formatFileSize(after) })}</span> : null}
           </span>
         </div>
 
         <div className="flex flex-col gap-1">
-          <span className="text-sm font-extrabold">Safe to remove</span>
-          {summary.isLoading ? <span className="py-2 text-sm font-semibold text-fg-2">Looking for space…</span> : null}
+          <span className="text-sm font-extrabold">{t("Safe to remove")}</span>
+          {summary.isLoading ? <span className="py-2 text-sm font-semibold text-fg-2">{t("Looking for space…")}</span> : null}
           {summary.data && items.length === 0 ? (
-            <span className="py-2 text-sm font-semibold text-fg-2">The Trash is empty and no app image is left over.</span>
+            <span className="py-2 text-sm font-semibold text-fg-2">{t("The Trash is empty and no app image is left over.")}</span>
           ) : null}
           {items.map((item) => (
             <label key={item.id} className="flex cursor-pointer items-center gap-3 rounded-[16px] px-2 py-2 hover:bg-hover">
@@ -270,7 +281,7 @@ export function FreeUpDialog({
                   }}
                   className="text-sm font-bold text-link hover:underline"
                 >
-                  Review
+                  {t("Review")}
                 </button>
               ) : null}
               <span className="text-sm font-extrabold whitespace-nowrap">{formatFileSize(item.bytes)}</span>
@@ -280,7 +291,7 @@ export function FreeUpDialog({
 
         {summary.data && summary.data.biggest.length > 0 ? (
           <div className="flex flex-col gap-1">
-            <span className="text-sm font-extrabold">Biggest files, for you to decide</span>
+            <span className="text-sm font-extrabold">{t("Biggest files, for you to decide")}</span>
             {summary.data.biggest.map((file) => {
               const segments = file.path.split("/");
               const name = segments.pop()!;
@@ -290,7 +301,7 @@ export function FreeUpDialog({
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm font-extrabold">{name}</span>
                     <span className="truncate text-xs font-semibold text-fg-2">
-                      {segments.length > 0 ? normalizePathForDisplay(segments).join(" › ") : "Data"}
+                      {segments.length > 0 ? normalizePathForDisplay(segments).join(" › ") : t("Data")}
                     </span>
                   </span>
                   <span className="text-sm font-extrabold whitespace-nowrap">{formatFileSize(file.bytes)}</span>
@@ -299,7 +310,7 @@ export function FreeUpDialog({
                     onClick={() => onShowPath(segments)}
                     className="h-8 rounded-full bg-surface-2 px-3.5 text-[13px] font-bold hover:bg-surface-3"
                   >
-                    Show
+                    {t("Show")}
                   </button>
                 </div>
               );
@@ -316,11 +327,11 @@ export function FreeUpDialog({
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="min-w-0 flex-1 text-[13px] font-semibold text-fg-2">
             {ticked.has("oldDownloads") && chosen.some((item) => item.id === "oldDownloads")
-              ? "Old downloads are deleted for good, not moved to the Trash."
-              : "Only what you tick is removed. Your own files stay."}
+              ? t("Old downloads are deleted for good, not moved to the Trash.")
+              : t("Only what you tick is removed. Your own files stay.")}
           </span>
           <button type="button" onClick={onClose} className="h-11 rounded-full bg-surface-2 px-5 text-[15px] font-bold hover:bg-surface-3">
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
@@ -328,7 +339,7 @@ export function FreeUpDialog({
             disabled={chosen.length === 0 || run.isPending}
             className="h-11 rounded-full bg-accent-fill px-5 text-[15px] font-extrabold text-white hover:brightness-110 disabled:opacity-50"
           >
-            {run.isPending ? "Freeing…" : freeing > 0 ? `Free ${formatFileSize(freeing)}` : "Free up"}
+            {run.isPending ? t("Freeing…") : freeing > 0 ? t("Free {fileSize}", { fileSize: formatFileSize(freeing) }) : t("Free up")}
           </button>
         </div>
       </section>
@@ -350,20 +361,21 @@ export function UploadStopped({
   onFreeUp: () => void;
   onDismiss: () => void;
 }) {
+  const t = useT();
   return (
     <div role="alert" className="animate-homeio-in absolute right-4 bottom-4 z-30 flex w-[min(380px,calc(100%-2rem))] gap-3 rounded-[22px] bg-surface px-4 py-3.5 shadow-[0_16px_40px_rgba(0,0,0,0.22)]">
       <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-danger-soft text-base font-black text-danger-ink">!</span>
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <span className="text-[15px] font-extrabold">Upload stopped</span>
+        <span className="text-[15px] font-extrabold">{t("Upload stopped")}</span>
         <span className="text-[13px] font-semibold break-words text-fg-2">
-          {name} needs {formatFileSize(needsBytes)}; {formatFileSize(freeBytes)} is free.
+          {t("{name} needs {needed}; {free} is free.", { name, needed: formatFileSize(needsBytes), free: formatFileSize(freeBytes) })}
         </span>
         <span className="mt-2 flex gap-2">
           <button type="button" onClick={onFreeUp} className="h-[34px] rounded-full bg-accent-fill px-3.5 text-[13px] font-extrabold text-white hover:brightness-110">
-            Free up space
+            {t("Free up space")}
           </button>
           <button type="button" onClick={onDismiss} className="h-[34px] rounded-full px-3.5 text-[13px] font-bold hover:bg-hover">
-            Dismiss
+            {t("Dismiss")}
           </button>
         </span>
       </span>
@@ -376,5 +388,5 @@ export function uploadThatWontFit(files: File[], freeBytes: number | null) {
   if (freeBytes === null || files.length === 0) return null;
   const needs = files.reduce((sum, file) => sum + file.size, 0);
   if (needs <= freeBytes) return null;
-  return { name: files.length === 1 ? files[0]!.name : `${files.length} files`, needsBytes: needs };
+  return { name: files.length === 1 ? files[0]!.name : translateNow("{count} files", { count: files.length }), needsBytes: needs };
 }

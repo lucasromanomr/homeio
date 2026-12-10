@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg } from "@/lib/i18n";
 import {
   Globe,
   Loader2,
@@ -63,9 +64,9 @@ const ROUND =
   "flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-fg shadow-[var(--shadow-hairline)] transition-colors hover:bg-surface-2 data-[state=open]:bg-surface-2";
 
 const SORT_LABELS: Record<SortBy, string> = {
-  name: "Name",
-  modified: "Date modified",
-  size: "Size",
+  name: msg("Name"),
+  modified: msg("Date modified"),
+  size: msg("Size"),
 };
 
 function SortViewIcon() {
@@ -103,6 +104,7 @@ export function FileManagerToolbar({
   onToggleSortDir,
   onUploadInputChange,
 }: ToolbarProps) {
+  const t = useT();
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const showSearch = searchOpen || searchQuery.length > 0;
@@ -128,8 +130,8 @@ export function FileManagerToolbar({
       <button
         type="button"
         onClick={onOpenSidebar}
-        aria-label="Show places"
-        title="Show places"
+        aria-label={t("Show places")}
+        title={t("Show places")}
         className={cn(ROUND, "self-center @2xl/files:hidden")}
       >
         <PanelLeftIcon className="size-[18px]" />
@@ -137,7 +139,7 @@ export function FileManagerToolbar({
 
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         {crumbs.length > 0 ? (
-          <nav aria-label="File path" className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-fg-2">
+          <nav aria-label={t("File path")} className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-fg-2">
             {crumbs.map((crumb, index) => (
               <span key={crumb.path.join("/") || "root"} className="flex min-w-0 items-center gap-1.5">
                 {index > 0 ? <span aria-hidden="true">›</span> : null}
@@ -175,16 +177,16 @@ export function FileManagerToolbar({
                 setSearchOpen(false);
               }
             }}
-            placeholder={globalSearch ? "Search everywhere" : "Search this folder"}
-            aria-label={globalSearch ? "Search everywhere" : "Search this folder"}
+            placeholder={globalSearch ? t("Search everywhere") : t("Search this folder")}
+            aria-label={globalSearch ? t("Search everywhere") : t("Search this folder")}
             className="h-full w-full min-w-0 rounded-full bg-transparent pr-[4.5rem] pl-10 text-sm font-semibold text-fg outline-none placeholder:text-fg-3"
           />
           <button
             type="button"
             onClick={onToggleGlobalSearch}
-            aria-label={globalSearch ? "Search this folder only" : "Search everywhere"}
+            aria-label={globalSearch ? t("Search this folder only") : t("Search everywhere")}
             aria-pressed={globalSearch}
-            title={globalSearch ? "Search this folder only" : "Search everywhere"}
+            title={globalSearch ? t("Search this folder only") : t("Search everywhere")}
             className={cn(
               "absolute right-9 flex size-7 items-center justify-center rounded-full transition-colors",
               globalSearch ? "bg-accent-soft text-accent-ink" : "text-fg-2 hover:bg-hover",
@@ -198,45 +200,45 @@ export function FileManagerToolbar({
               onSearchQueryChange("");
               setSearchOpen(false);
             }}
-            aria-label="Close search"
+            aria-label={t("Close search")}
             className="absolute right-1.5 flex size-7 items-center justify-center rounded-full text-fg-2 hover:bg-hover"
           >
             <X className="size-3.5" />
           </button>
         </div>
       ) : (
-        <button type="button" aria-label="Search" title="Search" onClick={() => setSearchOpen(true)} className={ROUND}>
+        <button type="button" aria-label={t("Search")} title={t("Search")} onClick={() => setSearchOpen(true)} className={ROUND}>
           <Search className="size-[18px]" />
         </button>
       )}
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button type="button" aria-label="Sort and view" title="Sort and view" className={ROUND}>
+          <button type="button" aria-label={t("Sort and view")} title={t("Sort and view")} className={ROUND}>
             <SortViewIcon />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuLabel>View</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("View")}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={viewMode} onValueChange={(value) => onSetViewMode(value as "grid" | "list")}>
-            <DropdownMenuRadioItem value="grid">Icons</DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="list">List</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="grid">{t("Icons")}</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="list">{t("List")}</DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("Sort by")}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => onSetSortBy(value as SortBy)}>
             {(Object.keys(SORT_LABELS) as SortBy[]).map((key) => (
               <DropdownMenuRadioItem key={key} value={key}>
-                {SORT_LABELS[key]}
+                {t(SORT_LABELS[key])}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <DropdownMenuCheckboxItem checked={sortDir === "desc"} onCheckedChange={onToggleSortDir}>
-            Descending order
+            {t("Descending order")}
           </DropdownMenuCheckboxItem>
           <DropdownMenuCheckboxItem checked={includeHidden} onCheckedChange={onToggleIncludeHidden}>
-            Show hidden files
+            {t("Show hidden files")}
           </DropdownMenuCheckboxItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -247,11 +249,11 @@ export function FileManagerToolbar({
             type="button"
             onClick={() => uploadInputRef.current?.click()}
             disabled={uploadFilesPending}
-            aria-label="Upload files"
+            aria-label={t("Upload files")}
             className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-accent-fill px-5 text-[15px] font-bold text-white transition-[filter] hover:brightness-110 disabled:opacity-60"
           >
             {uploadFilesPending ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
-            <span className="hidden @3xl/files:inline">Upload</span>
+            <span className="hidden @3xl/files:inline">{t("Upload")}</span>
           </button>
           <input
             ref={uploadInputRef}

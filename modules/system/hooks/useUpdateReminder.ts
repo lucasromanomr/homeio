@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useDesktopPreferences } from "@/hooks/useDesktopPreferences";
 import {
@@ -27,6 +28,7 @@ function browserStorage(): Storage | null {
  * "Update notifications" preference.
  */
 export function useUpdateReminder({ enabled }: { enabled: boolean }) {
+  const t = useT();
   const { data: status } = useSystemUpdateStatus();
   const { notificationPreferences, isHydrated } = useDesktopPreferences();
   const [snooze, setSnooze] = useState<UpdateReminderSnooze | null>(null);
@@ -82,7 +84,7 @@ export function useUpdateReminder({ enabled }: { enabled: boolean }) {
     try {
       await applySystemUpdateRequest(latestVersion);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to start the update");
+      setError(err instanceof Error ? err.message : t("Failed to start the update"));
       setIsApplying(false);
       return;
     }

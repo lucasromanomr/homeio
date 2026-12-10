@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import { useMemo } from "react";
 import { toFilePath, type FilePasteCollision } from "@/modules/files/hooks/useFiles";
 import type { FileEntry } from "@/modules/files/components/file-manager-presenters";
@@ -37,7 +38,9 @@ function isNameTaken(error: unknown) {
 }
 
 function jobLabel(job: TransferJob) {
-  return job.names.length === 1 ? job.names[0] ?? "item" : `${job.names.length} items`;
+  return job.names.length === 1
+    ? (job.names[0] ?? translateNow("item"))
+    : translateNow("{count} items", { count: job.names.length });
 }
 
 export function useFileManagerClipboardActions({
@@ -48,6 +51,7 @@ export function useFileManagerClipboardActions({
   pasteFileEntryMutation,
   setStatusNotice,
 }: UseFileManagerClipboardActionsArgs) {
+  const t = useT();
   return useMemo(() => {
     /**
      * Copies or moves the job's items one by one from `start`. The item at
@@ -77,12 +81,16 @@ export function useFileManagerClipboardActions({
             });
             return;
           }
-          setStatusNotice(error instanceof Error ? error.message : `${job.operation === "copy" ? "Copy" : "Move"} failed`);
+          setStatusNotice(error instanceof Error ? error.message : job.operation === "copy" ? translateNow("Copy failed") : translateNow("Move failed"));
           return;
         }
       }
 
-      setStatusNotice(`${job.operation === "copy" ? "Copied" : "Moved"}: ${jobLabel(job)}`);
+      setStatusNotice(
+        job.operation === "copy"
+          ? translateNow("Copied: {items}", { items: jobLabel(job) })
+          : translateNow("Moved: {items}", { items: jobLabel(job) }),
+      );
       if (job.operation === "move") {
         if (job.fromClipboard) dispatch({ type: "CLEAR_CLIPBOARD" });
         if (openFile && job.sourcePaths.includes(toFilePath(openFile.path))) {
@@ -98,13 +106,15 @@ export function useFileManagerClipboardActions({
         names: entries.map((entry) => entry.name),
         operation,
       });
-      const label = entries.length === 1 ? entries[0].name : `${entries.length} items`;
-      setStatusNotice(`${operation === "copy" ? "Copied" : "Cut"}: ${label}`);
+      const label = entries.length === 1 ? entries[0].name : translateNow("{count} items", { count: entries.length });
+      setStatusNotice(
+        operation === "copy" ? translateNow("Copied: {items}", { items: label }) : translateNow("Cut: {items}", { items: label }),
+      );
     }
 
     async function handlePasteToDestination(destinationPath: string, collision?: FilePasteCollision) {
       if (!clipboardState) {
-        setStatusNotice("Clipboard is empty");
+        setStatusNotice(t("Clipboard is empty"));
         return;
       }
       await runTransfer(
@@ -123,7 +133,7 @@ export function useFileManagerClipboardActions({
         return destinationPath !== entry.path && !destinationPath.startsWith(`${entry.path}/`);
       });
       if (sources.length === 0) {
-        setStatusNotice(operation === "move" ? "Already in that folder" : "Can't copy a folder into itself");
+        setStatusNotice(operation === "move" ? t("Already in that folder") : t("Can't copy a folder into itself"));
         return;
       }
       await runTransfer({
@@ -147,5 +157,5 @@ export function useFileManagerClipboardActions({
     }
 
     return { handleConflictResolution, handlePasteToDestination, setClipboardFromEntries, transferEntries };
-  }, [clipboardState, dispatch, openFile, pasteConflict, pasteFileEntryMutation, setStatusNotice]);
+  }, [clipboardState, dispatch, openFile, pasteConflict, pasteFileEntryMutation, setStatusNotice, t]);
 }

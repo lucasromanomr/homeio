@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg, uiLocale } from "@/lib/i18n";
 import { AppTile, HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { useDesktopPreferences } from "@/hooks/useDesktopPreferences";
@@ -41,12 +42,12 @@ type DesktopWidgetsProps = {
 const WIDE = new Set<DesktopWidgetId>(["apps", "network"]);
 
 export const WIDGET_LABELS: Record<DesktopWidgetId, { label: string; hint: string; icon: HomeioIconName }> = {
-  storage: { label: "Storage", hint: "Space used and free on the data disk", icon: "storage" },
-  system: { label: "System", hint: "CPU, memory and temperature", icon: "system" },
-  apps: { label: "Apps", hint: "Your apps and what needs attention", icon: "apps" },
-  backup: { label: "Next backup", hint: "When the next backup runs", icon: "backup" },
-  uptime: { label: "Uptime", hint: "How long the server has been up", icon: "monitor" },
-  network: { label: "Network", hint: "Download and upload, last minutes", icon: "network" },
+  storage: { label: msg("Storage"), hint: msg("Space used and free on the data disk"), icon: "storage" },
+  system: { label: msg("System"), hint: msg("CPU, memory and temperature"), icon: "system" },
+  apps: { label: msg("Apps"), hint: msg("Your apps and what needs attention"), icon: "apps" },
+  backup: { label: msg("Next backup"), hint: msg("When the next backup runs"), icon: "backup" },
+  uptime: { label: msg("Uptime"), hint: msg("How long the server has been up"), icon: "monitor" },
+  network: { label: msg("Network"), hint: msg("Download and upload, last minutes"), icon: "network" },
 };
 
 export function DesktopWidgets({
@@ -58,6 +59,7 @@ export function DesktopWidgets({
   onReorder,
   onHide,
 }: DesktopWidgetsProps) {
+  const t = useT();
   const shown = order.filter((id) => !hidden.includes(id) && !(id === "apps" && hideApps));
   // Hidden widgets keep their place at the end, so adding one back puts it last.
   const reorder = useReorder(shown, (next) => onReorder?.([...next, ...order.filter((id) => !next.includes(id))]), editing);
@@ -72,7 +74,7 @@ export function DesktopWidgets({
 
   return (
     <aside
-      aria-label="Widgets"
+      aria-label={t("Widgets")}
       className="grid w-[344px] auto-rows-[164px] grid-cols-2 gap-4 font-sans text-fg tabular-nums"
     >
       {reorder.order.map((id) => {
@@ -93,7 +95,7 @@ export function DesktopWidgets({
             {editing && !lifted ? (
               <button
                 type="button"
-                aria-label={`Remove the ${WIDGET_LABELS[id].label} widget`}
+                aria-label={t("Remove the {label} widget", { label: t(WIDGET_LABELS[id].label) })}
                 onClick={() => onHide?.(id)}
                 className="absolute -top-[9px] -left-[9px] z-10 flex size-7 items-center justify-center rounded-full bg-surface text-fg shadow-[0_2px_8px_rgba(0,0,0,0.25)]"
               >
@@ -163,13 +165,14 @@ function formatBytes(bytes: number | null | undefined) {
 }
 
 function StorageWidget({ onOpen }: { onOpen: () => void }) {
+  const t = useT();
   const { data: metrics } = useSystemMetrics();
   const storage = metrics?.storage;
   const used = Math.round(storage?.usedPercent ?? 0);
   const full = used >= 90;
   const circumference = 2 * Math.PI * 23;
   return (
-    <Card label="Storage" icon="storage" onOpen={onOpen} className="justify-between">
+    <Card label={t("Storage")} icon="storage" onOpen={onOpen} className="justify-between">
       <span className="flex items-center gap-3">
         <svg width="58" height="58" viewBox="0 0 58 58" aria-hidden>
           <circle cx="29" cy="29" r="23" fill="none" className="stroke-surface-3" strokeWidth="9" />
@@ -194,22 +197,23 @@ function StorageWidget({ onOpen }: { onOpen: () => void }) {
         <span className={cn("font-extrabold", full && "text-danger-ink")}>
           {formatBytes(storage?.availableBytes)}
         </span>{" "}
-        <span className="text-fg-2">free</span>
+        <span className="text-fg-2">{t("free")}</span>
       </span>
     </Card>
   );
 }
 
 function SystemWidget({ onOpen }: { onOpen: () => void }) {
+  const t = useT();
   const { data: metrics } = useSystemMetrics();
   const temperature = metrics?.temperature.mainCelsius;
   const meters = [
-    { label: "CPU", value: metrics?.cpu.normalizedPercent, colour: "bg-accent-fill", suffix: "%" },
-    { label: "Memory", value: metrics?.memory.usedPercent, colour: "bg-[var(--violet)]", suffix: "%" },
-    { label: "Temp", value: temperature, colour: "bg-warn", suffix: "°" },
+    { label: t("CPU"), value: metrics?.cpu.normalizedPercent, colour: "bg-accent-fill", suffix: "%" },
+    { label: t("Memory"), value: metrics?.memory.usedPercent, colour: "bg-[var(--violet)]", suffix: "%" },
+    { label: t("Temp"), value: temperature, colour: "bg-warn", suffix: "°" },
   ];
   return (
-    <Card label="System" icon="system" onOpen={onOpen} className="gap-[7px]">
+    <Card label={t("System")} icon="system" onOpen={onOpen} className="gap-[7px]">
       {meters.map((meter) => {
         const known = typeof meter.value === "number" && Number.isFinite(meter.value);
         const pct = known ? Math.max(0, Math.min(100, Math.round(meter.value as number))) : 0;
@@ -230,6 +234,7 @@ function SystemWidget({ onOpen }: { onOpen: () => void }) {
 }
 
 function AppsWidget({ onOpen }: { onOpen: () => void }) {
+  const t = useT();
   const { data: apps } = useInstalledApps();
   const views = useMemo(
     () => (apps ?? []).map((app) => ({ app, view: appStatusView(app) })),
@@ -241,14 +246,14 @@ function AppsWidget({ onOpen }: { onOpen: () => void }) {
   const shown = [...views].sort((a, b) => Number(b.view.attention) - Number(a.view.attention)).slice(0, 5);
 
   return (
-    <Card label="Apps" wide onOpen={onOpen} className="justify-between">
+    <Card label={t("Apps")} wide onOpen={onOpen} className="justify-between">
       <span className="flex items-baseline justify-between">
         <span className="flex items-center gap-2 text-[13px] font-bold text-fg-2">
           <HomeioIcon name="apps" size={22} lift />
-          Apps
+          {t("Apps")}
         </span>
         <span className="text-[13px] font-bold">
-          {apps ? `${running} running` : ""}
+          {apps ? t("{running} running", { running }) : ""}
         </span>
       </span>
       {shown.length > 0 ? (
@@ -272,16 +277,16 @@ function AppsWidget({ onOpen }: { onOpen: () => void }) {
         </span>
       ) : (
         <span className="text-sm font-semibold text-fg-2">
-          {apps ? "No apps yet. Open the launcher to add one." : "Loading…"}
+          {apps ? t("No apps yet. Open the launcher to add one.") : t("Loading…")}
         </span>
       )}
       <span className="truncate text-xs font-semibold text-fg-2">
         {attention ? (
           <span className="text-warn-ink">
-            {attention.app.name}: {attention.view.label.toLowerCase()}
+            {attention.app.name}: {attention.view.label.toLocaleLowerCase(uiLocale())}
           </span>
         ) : (
-          `${views.length} installed`
+          t("{count} installed", { count: views.length })
         )}
       </span>
     </Card>
@@ -289,6 +294,7 @@ function AppsWidget({ onOpen }: { onOpen: () => void }) {
 }
 
 function BackupWidget({ onOpen }: { onOpen: () => void }) {
+  const t = useT();
   const { data } = useBackupsState();
   const next = nextBackupAt(data?.settings);
   const { timeFormat } = useDesktopPreferences().preferences;
@@ -298,21 +304,21 @@ function BackupWidget({ onOpen }: { onOpen: () => void }) {
 
   const dayLabel = next
     ? isSameDay(next, new Date())
-      ? "Tonight"
-      : next.toLocaleDateString(undefined, { weekday: "long" })
+      ? t("Tonight")
+      : next.toLocaleDateString(uiLocale(), { weekday: "long" })
     : null;
 
   return (
-    <Card label="Next backup" icon="backup" onOpen={onOpen} className="justify-between">
+    <Card label={t("Next backup")} icon="backup" onOpen={onOpen} className="justify-between">
       <span className="flex flex-col gap-0.5">
         <span className="text-[26px] leading-none font-extrabold tracking-[-0.02em]">
-          {next ? formatShortTime(next, timeFormat) : "Off"}
+          {next ? formatShortTime(next, timeFormat) : t("Off")}
         </span>
-        <span className="text-[13px] font-semibold">{dayLabel ?? "Not scheduled"}</span>
+        <span className="text-[13px] font-semibold">{dayLabel ?? t("Not scheduled")}</span>
       </span>
       <span className="truncate text-xs font-semibold text-ok-ink">
-        {last ? `Last: ${formatBytes(last.sizeBytes)}, ${relativeDay(new Date(last.createdAt))}` : (
-          <span className="text-fg-2">No backup yet</span>
+        {last ? t("Last: {size}, {day}", { size: formatBytes(last.sizeBytes), day: relativeDay(new Date(last.createdAt)) }) : (
+          <span className="text-fg-2">{t("No backup yet")}</span>
         )}
       </span>
     </Card>
@@ -320,26 +326,27 @@ function BackupWidget({ onOpen }: { onOpen: () => void }) {
 }
 
 function UptimeWidget() {
+  const t = useT();
   const { data: metrics } = useSystemMetrics();
   const { data: updates } = useSystemUpdateStatus();
   const seconds = metrics?.uptimeSeconds ?? null;
   const since = seconds !== null ? new Date(Date.now() - seconds * 1000) : null;
   return (
-    <Card label="Uptime" className="justify-between">
+    <Card label={t("Uptime")} className="justify-between">
       <span className="flex items-center gap-[7px] text-[13px] font-bold text-ok-ink">
         <span className="animate-homeio-pulse size-2 rounded-full bg-ok" />
-        Online
+        {t("Online")}
       </span>
       <span className="flex flex-col gap-0.5">
         <span className="text-[26px] leading-none font-extrabold tracking-[-0.02em]">
           {seconds !== null ? formatUptime(seconds) : "--"}
         </span>
         <span className="text-[13px] font-semibold">
-          {since ? `up since ${since.toLocaleDateString(undefined, { weekday: "long" })}` : ""}
+          {since ? t("up since {day}", { day: since.toLocaleDateString(uiLocale(), { weekday: "long" }) }) : ""}
         </span>
       </span>
       <span className="text-xs font-semibold text-fg-2">
-        {updates?.currentVersion ? `Homeio ${updates.currentVersion}` : "Homeio"}
+        {updates?.currentVersion ? t("Homeio {currentVersion}", { currentVersion: updates.currentVersion }) : t("Homeio")}
       </span>
     </Card>
   );
@@ -348,6 +355,7 @@ function UptimeWidget() {
 const HISTORY_POINTS = 30;
 
 function NetworkWidget({ onOpen }: { onOpen: () => void }) {
+  const t = useT();
   const { data: metrics } = useSystemMetrics();
   const [history, setHistory] = useState<{ down: number; up: number }[]>([]);
   const lastTimestamp = useRef<string | null>(null);
@@ -365,11 +373,11 @@ function NetworkWidget({ onOpen }: { onOpen: () => void }) {
   }, [metrics, down, up]);
 
   return (
-    <Card label="Network" wide onOpen={onOpen} className="gap-1.5 pb-3">
+    <Card label={t("Network")} wide onOpen={onOpen} className="gap-1.5 pb-3">
       <span className="flex items-baseline gap-4">
         <span className="flex flex-1 items-center gap-2 text-[13px] font-bold text-fg-2">
           <HomeioIcon name="network" size={22} lift />
-          Network
+          {t("Network")}
         </span>
         <span className="text-[13px] font-semibold">
           <span className="text-ok-ink">↓</span> <span className="font-extrabold">{formatRate(down)}</span> Mbps
@@ -384,6 +392,7 @@ function NetworkWidget({ onOpen }: { onOpen: () => void }) {
 }
 
 function Sparkline({ points }: { points: { down: number; up: number }[] }) {
+  const t = useT();
   const width = 300;
   const height = 96;
   const [hover, setHover] = useState<number | null>(null);
@@ -432,7 +441,7 @@ function Sparkline({ points }: { points: { down: number; up: number }[] }) {
               <span className="text-ok-ink">↓</span> {formatRate(shown.down)} · <span className="text-accent-ink">↑</span> {formatRate(shown.up)} Mbps
             </span>
             <span className="font-semibold text-fg-3">
-              max ↓ {formatRate(peak("down"))} · ↑ {formatRate(peak("up"))}
+              {t("max ↓ {down} · ↑ {up}", { down: formatRate(peak("down")), up: formatRate(peak("up")) })}
             </span>
           </span>
         </>
@@ -463,7 +472,7 @@ function relativeDay(date: Date) {
   const today = new Date();
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
-  if (isSameDay(date, today)) return "today";
-  if (isSameDay(date, yesterday)) return "yesterday";
-  return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  if (isSameDay(date, today)) return translateNow("today");
+  if (isSameDay(date, yesterday)) return translateNow("yesterday");
+  return date.toLocaleDateString(uiLocale(), { day: "numeric", month: "short" });
 }

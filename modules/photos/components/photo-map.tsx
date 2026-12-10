@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, uiLocale } from "@/lib/i18n";
 import { MapPin } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
 import { WORLD_HEIGHT, WORLD_LAND, WORLD_WIDTH } from "@/modules/photos/components/world-land";
@@ -21,11 +22,12 @@ const project = (lat: number, lon: number) => ({ x: ((lon + 180) / 360) * WORLD_
 async function loadPoints(): Promise<Point[]> {
   const response = await fetch("/api/v1/photos/map", { cache: "no-store" });
   const body = (await response.json().catch(() => ({}))) as { data?: Point[]; error?: string };
-  if (!response.ok) throw new Error(body.error ?? "The map could not be read.");
+  if (!response.ok) throw new Error(body.error ?? translateNow("The map could not be read."));
   return body.data ?? [];
 }
 
 export function PhotoMap({ onPick }: { onPick: (ids: string[], label: string) => void }) {
+  const t = useT();
   const points = useQuery({ queryKey: ["photos", "map"], queryFn: loadPoints });
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: 500 });
@@ -104,7 +106,7 @@ export function PhotoMap({ onPick }: { onPick: (ids: string[], label: string) =>
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={() => (drag.current = null)}
-      aria-label="Map of where your photos were taken"
+      aria-label={t("Map of where your photos were taken")}
       role="application"
     >
       <svg width={size.w} height={size.h} aria-hidden="true" className="absolute inset-0">
@@ -117,33 +119,33 @@ export function PhotoMap({ onPick }: { onPick: (ids: string[], label: string) =>
           key={`${c.ids[0]}-${c.ids.length}`}
           type="button"
           onPointerDown={(event) => event.stopPropagation()}
-          onClick={() => (c.ids.length > 1 && view.scale < MAX_SCALE / 2 && c.places.size > 1 ? zoomAt(2.5, c.x, c.y) : onPick(c.ids, c.label ?? "Photos here"))}
-          aria-label={`${c.label ?? "Photos"}, ${c.ids.length} ${c.ids.length === 1 ? "photo" : "photos"}`}
+          onClick={() => (c.ids.length > 1 && view.scale < MAX_SCALE / 2 && c.places.size > 1 ? zoomAt(2.5, c.x, c.y) : onPick(c.ids, c.label ?? t("Photos here")))}
+          aria-label={t("{place}, {count}", { place: c.label ?? t("Photos"), count: c.ids.length === 1 ? t("1 photo") : t("{count} photos", { count: c.ids.length }) })}
           className={cn("absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full bg-surface py-1 pr-2.5 pl-1 text-[13px] font-extrabold whitespace-nowrap shadow-[0_6px_18px_rgba(17,19,24,0.18)] hover:scale-105")}
           style={{ left: c.x, top: c.y }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- the newest photo's thumbnail. */}
           <img src={`/api/v1/photos/${c.ids[0]}/thumb`} alt="" className="size-[34px] rounded-full object-cover" />
           {c.label ? `${c.label} · ` : ""}
-          {c.ids.length.toLocaleString()}
+          {c.ids.length.toLocaleString(uiLocale())}
         </button>
       ))}
       <div className="absolute top-[18px] right-[18px] flex flex-col gap-1.5">
-        <button type="button" aria-label="Zoom in" className={roundButton} onPointerDown={(e) => e.stopPropagation()} onClick={() => zoomAt(1.6, size.w / 2, size.h / 2)}>
+        <button type="button" aria-label={t("Zoom in")} className={roundButton} onPointerDown={(e) => e.stopPropagation()} onClick={() => zoomAt(1.6, size.w / 2, size.h / 2)}>
           +
         </button>
-        <button type="button" aria-label="Zoom out" className={roundButton} onPointerDown={(e) => e.stopPropagation()} onClick={() => zoomAt(0.625, size.w / 2, size.h / 2)}>
+        <button type="button" aria-label={t("Zoom out")} className={roundButton} onPointerDown={(e) => e.stopPropagation()} onClick={() => zoomAt(0.625, size.w / 2, size.h / 2)}>
           −
         </button>
       </div>
       {points.data && points.data.length === 0 ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center">
           <MapPin className="size-10 text-fg-2" />
-          <span className="text-lg font-extrabold">No photos with a place yet</span>
-          <span className="max-w-[360px] text-[14px] font-semibold text-fg-2">Photos taken with location on show up here, at the place they were taken.</span>
+          <span className="text-lg font-extrabold">{t("No photos with a place yet")}</span>
+          <span className="max-w-[360px] text-[14px] font-semibold text-fg-2">{t("Photos taken with location on show up here, at the place they were taken.")}</span>
         </div>
       ) : null}
-      <span className="absolute bottom-3.5 left-[18px] text-[12px] font-bold text-fg-2">Map drawn on this server · Natural Earth · place names GeoNames (CC BY 4.0)</span>
+      <span className="absolute bottom-3.5 left-[18px] text-[12px] font-bold text-fg-2">{t("Map drawn on this server · Natural Earth · place names GeoNames (CC BY 4.0)")}</span>
     </div>
   );
 }

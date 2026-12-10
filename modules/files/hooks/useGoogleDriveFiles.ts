@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/shared/query-keys";
 import type { DriveAbout, DriveBrowseResponse, DriveFileEntry, DriveUploadResponse } from "@/lib/shared/contracts/google-drive";
@@ -103,7 +104,7 @@ async function uploadDriveFiles(
       }
     });
 
-    xhr.addEventListener("error", () => reject(new Error("Network error during upload")));
+    xhr.addEventListener("error", () => reject(new Error(translateNow("Network error during upload"))));
     xhr.send(formData);
   });
 }
@@ -177,7 +178,7 @@ export function useGoogleDriveAbout(connectionId: string) {
     queryFn: async (): Promise<DriveAbout> => {
       const response = await fetch(`/api/v1/files/google-drive/${encodeURIComponent(connectionId)}/about`, { cache: "no-store" });
       const json = (await response.json().catch(() => ({}))) as { data?: DriveAbout; error?: string };
-      if (!response.ok || !json.data) throw new Error(json.error ?? "Drive didn’t answer");
+      if (!response.ok || !json.data) throw new Error(json.error ?? translateNow("Drive didn’t answer"));
       return json.data;
     },
     staleTime: 60_000,
@@ -195,7 +196,7 @@ export function useGoogleDriveCopy(connectionId: string) {
         body: JSON.stringify({ fileId }),
       });
       const json = (await response.json().catch(() => ({}))) as { data?: { name: string; isFolder: boolean }; error?: string };
-      if (!response.ok || !json.data) throw new Error(json.error ?? "The copy didn’t start");
+      if (!response.ok || !json.data) throw new Error(json.error ?? translateNow("The copy didn’t start"));
       return json.data;
     },
   });

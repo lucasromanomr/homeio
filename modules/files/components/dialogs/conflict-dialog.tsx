@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, uiLocale } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { Check } from "@/components/icons/platform-icons";
 import type { FileInfoResponse } from "@/lib/shared/contracts/files";
@@ -68,7 +69,7 @@ function Side({
         {info
           ? [
               info.type === "folder" ? "Folder" : formatFileSize(info.sizeBytes),
-              new Date(info.modifiedAt).toLocaleDateString(undefined, { day: "numeric", month: "long" }),
+              new Date(info.modifiedAt).toLocaleDateString(uiLocale(), { day: "numeric", month: "long" }),
             ].join(" · ")
           : " "}
       </span>
@@ -93,6 +94,7 @@ export function ConflictDialog({
   conflict: PasteConflictState;
   onResolve: (choice: ConflictChoice | "stop", forRest: boolean) => void;
 }) {
+  const t = useT();
   const { job, index, conflictName } = conflict;
   const [choice, setChoice] = useState<ConflictChoice>("keep-both");
   const [forRest, setForRest] = useState(false);
@@ -101,8 +103,7 @@ export function ConflictDialog({
   const source = useInfo(sourcePath).data;
   const target = useInfo(targetPath).data;
   const left = job.sourcePaths.length - index - 1;
-  const moving = job.operation === "move" ? "Moving" : "Copying";
-  const being = job.operation === "move" ? "Being moved" : "Being copied";
+  const being = job.operation === "move" ? t("Being moved") : t("Being copied");
 
   let olderNewer: { target: string; source: string } | null = null;
   if (source && target && source.modifiedAt !== target.modifiedAt) {
@@ -111,9 +112,9 @@ export function ConflictDialog({
   }
 
   const options: { value: ConflictChoice; title: string; hint: string }[] = [
-    { value: "replace", title: "Replace", hint: `Keep only the ${job.operation === "move" ? "moved" : "copied"} one` },
-    { value: "keep-both", title: "Keep both", hint: `Saved as ${keepBothName(conflictName, source?.type === "folder")}` },
-    { value: "skip", title: "Skip", hint: "Leave this one where it is" },
+    { value: "replace", title: t("Replace"), hint: job.operation === "move" ? t("Keep only the moved one") : t("Keep only the copied one") },
+    { value: "keep-both", title: t("Keep both"), hint: t("Saved as {name}", { name: keepBothName(conflictName, source?.type === "folder") }) },
+    { value: "skip", title: t("Skip"), hint: t("Leave this one where it is") },
   ];
 
   return (
@@ -121,7 +122,7 @@ export function ConflictDialog({
       <section
         role="dialog"
         aria-modal="true"
-        aria-label="Files already exist"
+        aria-label={t("Files already exist")}
         data-state="open"
         className="homeio-anim-dialog flex max-h-full w-full max-w-[620px] flex-col gap-[18px] overflow-y-auto rounded-[28px] bg-surface px-7 pt-7 pb-6 font-sans text-fg shadow-[var(--shadow-panel)]"
         onKeyDown={(event) => {
@@ -133,30 +134,36 @@ export function ConflictDialog({
       >
         <div className="flex flex-col gap-1">
           <span className="text-[13px] font-extrabold text-accent-ink">
-            {moving} {job.sourcePaths.length === 1 ? "1 item" : `${job.sourcePaths.length} items`}
-            {index > 0 ? ` · ${index} done` : ""}
+            {job.operation === "move"
+              ? job.sourcePaths.length === 1
+                ? t("Moving 1 item")
+                : t("Moving {count} items", { count: job.sourcePaths.length })
+              : job.sourcePaths.length === 1
+                ? t("Copying 1 item")
+                : t("Copying {count} items", { count: job.sourcePaths.length })}
+            {index > 0 ? t(" · {index} done", { index }) : ""}
           </span>
           <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">
-            “{conflictName}” is already in {folderName(job.destinationPath)}
+            {t("“{name}” is already in {folder}", { name: conflictName, folder: folderName(job.destinationPath) })}
           </h1>
         </div>
 
         <div className="flex gap-2.5">
           <Side
-            label="Already there"
+            label={t("Already there")}
             path={targetPath}
             info={target}
-            badge={olderNewer ? { text: olderNewer.target, tone: olderNewer.target === "Newer" ? "ok" : "neutral" } : null}
+            badge={olderNewer ? { text: olderNewer.target === "Newer" ? t("Newer") : t("Older"), tone: olderNewer.target === "Newer" ? "ok" : "neutral" } : null}
           />
           <Side
             label={being}
             path={sourcePath}
             info={source}
-            badge={olderNewer ? { text: olderNewer.source, tone: olderNewer.source === "Newer" ? "ok" : "neutral" } : null}
+            badge={olderNewer ? { text: olderNewer.source === "Newer" ? t("Newer") : t("Older"), tone: olderNewer.source === "Newer" ? "ok" : "neutral" } : null}
           />
         </div>
 
-        <div role="radiogroup" aria-label="What to do" className="flex flex-col gap-2 sm:flex-row">
+        <div role="radiogroup" aria-label={t("What to do")} className="flex flex-col gap-2 sm:flex-row">
           {options.map((option) => {
             const checked = choice === option.value;
             return (
@@ -202,7 +209,7 @@ export function ConflictDialog({
             >
               {forRest ? <Check className="size-3.5" strokeWidth={3.4} /> : null}
             </span>
-            Do the same for {left === 1 ? "the other item" : `the other ${left} items`}
+            {left === 1 ? t("Do the same for the other item") : t("Do the same for the other {left} items", { left })}
           </button>
         ) : null}
 
@@ -212,7 +219,7 @@ export function ConflictDialog({
             onClick={() => onResolve("stop", false)}
             className="h-11 rounded-full bg-surface-2 px-5 text-[15px] font-bold whitespace-nowrap transition-colors hover:bg-surface-3"
           >
-            Stop {job.operation === "move" ? "moving" : "copying"}
+            {job.operation === "move" ? t("Stop moving") : t("Stop copying")}
           </button>
           <button
             type="button"
@@ -220,7 +227,7 @@ export function ConflictDialog({
             onClick={() => onResolve(choice, forRest)}
             className="h-11 rounded-full bg-accent-fill px-5 text-[15px] font-extrabold whitespace-nowrap text-white transition-[filter] hover:brightness-110"
           >
-            Continue
+            {t("Continue")}
           </button>
         </div>
       </section>

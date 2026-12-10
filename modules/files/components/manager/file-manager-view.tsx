@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow, useT } from "@/lib/i18n";
 import { FileManagerSidebar, FileManagerToolbar, type FileManagerSidebarItem, type FileManagerSidebarSection, type RemovableSidebarItem, type CloudSidebarItem, type StorageGauge } from "@/modules/files/components/file-manager-chrome";
 import { formatFileSize } from "@/modules/files/components/file-manager-presenters";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
@@ -239,6 +240,7 @@ export function FileManagerView({
   unzipPending,
   viewMode,
 }: FileManagerViewProps) {
+  const t = useT();
   // Narrow panels show the places list and the file list one at a time; the
   // switch itself is CSS (see @container/files below), so there is no width to
   // measure and no observer to mis-time. This state only remembers whether the
@@ -282,7 +284,7 @@ export function FileManagerView({
       await createFolder({ parentPath: "Backups/USB", name }).catch(() => undefined);
       await actions.transferEntries(sortedEntries, "copy", `Backups/USB/${name}`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The backup didn’t start.");
+      toast.error(error instanceof Error ? error.message : t("The backup didn’t start."));
     }
   }
   const [uploadStopped, setUploadStopped] = useState<{ name: string; needsBytes: number } | null>(null);
@@ -366,7 +368,7 @@ export function FileManagerView({
             onOpenSidebar={() => setSidebarOpen(true)}
             currentPath={currentPath}
             currentPathForDisplay={currentPathForDisplay}
-            rootLabel="Data"
+            rootLabel={t("Data")}
             showPath={!isTrashView && !isStarredView && !currentUsbDrive}
             title={title}
             subtitle={subtitle}
@@ -466,7 +468,7 @@ export function FileManagerView({
         </div>
         {isDragOver && canUpload ? (
           <div
-            aria-label="Drop to upload"
+            aria-label={t("Drop to upload")}
             className="animate-homeio-in pointer-events-none absolute inset-2 z-30 flex flex-col items-center justify-center gap-3 rounded-[24px] border-[3px] border-dashed border-accent-fill bg-[rgba(228,237,253,0.82)] px-6 text-center backdrop-blur-[6px] dark:bg-[rgba(26,102,224,0.14)]"
           >
             <span className="relative">
@@ -475,9 +477,9 @@ export function FileManagerView({
                 <Upload className="size-[18px]" />
               </span>
             </span>
-            <span className="text-[26px] font-extrabold tracking-[-0.01em]">Drop to upload to {title}</span>
+            <span className="text-[26px] font-extrabold tracking-[-0.01em]">{t("Drop to upload to {folder}", { folder: title })}</span>
             {storage.text ? (
-              <span className="text-[15px] font-semibold text-fg-2">{storage.text} on the data disk</span>
+              <span className="text-[15px] font-semibold text-fg-2">{t("{size} on the data disk", { size: storage.text })}</span>
             ) : null}
           </div>
         ) : null}
@@ -704,19 +706,23 @@ function describeFolder({
 }) {
   const parts: string[] = [];
   if (trash) {
-    parts.push(trash.count === 0 ? "Empty" : trash.count === 1 ? "1 item" : `${trash.count} items`);
+    parts.push(trash.count === 0 ? translateNow("Empty") : trash.count === 1 ? translateNow("1 item") : translateNow("{count} items", { count: trash.count }));
     if (trash.count > 0 && trash.bytes) parts.push(formatFileSize(trash.bytes));
   } else if (isGlobalSearchActive) {
-    parts.push(totalEntriesCount === 1 ? "1 result" : `${totalEntriesCount} results`);
+    parts.push(totalEntriesCount === 1 ? translateNow("1 result") : translateNow("{count} results", { count: totalEntriesCount }));
   } else {
     const { folderCount, fileCount } = counts;
-    if (folderCount > 0) parts.push(folderCount === 1 ? "1 folder" : `${folderCount} folders`);
-    if (fileCount > 0) parts.push(fileCount === 1 ? "1 file" : `${fileCount} files`);
-    if (parts.length === 0) parts.push("Empty");
+    if (folderCount > 0) parts.push(folderCount === 1 ? translateNow("1 folder") : translateNow("{count} folders", { count: folderCount }));
+    if (fileCount > 0) parts.push(fileCount === 1 ? translateNow("1 file") : translateNow("{count} files", { count: fileCount }));
+    if (parts.length === 0) parts.push(translateNow("Empty"));
   }
-  if (selectedCount > 0) parts.push(`${selectedCount} selected`);
+  if (selectedCount > 0) parts.push(translateNow("{count} selected", { count: selectedCount }));
   if (clipboardDisplayName && clipboardOperation) {
-    parts.push(`${clipboardDisplayName} ${clipboardOperation === "copy" ? "copied" : "cut"}, ready to paste`);
+    parts.push(
+      clipboardOperation === "copy"
+        ? translateNow("{name} copied, ready to paste", { name: clipboardDisplayName })
+        : translateNow("{name} cut, ready to paste", { name: clipboardDisplayName }),
+    );
   }
   return parts.join(" · ");
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { StatusChip } from "@/components/ui/status-chip";
 import { seriesStats } from "@/lib/client/metrics-history";
 import type { NetworkInterfaceOverview } from "@/lib/shared/contracts/network";
@@ -51,20 +52,21 @@ function InterfaceCard({
   tailnetName: string | null;
   wifiName: string | null;
 }) {
+  const t = useT();
   const down = iface.up === false || (iface.kind === "wireless" && !iface.ip4);
   const kind =
-    iface.kind === "wired" ? "Wired" : iface.kind === "wireless" ? "Wi-Fi" : iface.kind === "vpn" ? "VPN" : "Other";
+    iface.kind === "wired" ? t("Wired") : iface.kind === "wireless" ? t("Wi-Fi") : iface.kind === "vpn" ? "VPN" : t("Other");
   const state = down
-    ? { tone: "neutral" as const, label: "Down" }
+    ? { tone: "neutral" as const, label: t("Down") }
     : iface.kind === "vpn"
-      ? { tone: "info" as const, label: "Connected" }
-      : { tone: "ok" as const, label: iface.speedMbps ? `Up · ${linkSpeed(iface.speedMbps)}` : "Up" };
+      ? { tone: "info" as const, label: t("Connected") }
+      : { tone: "ok" as const, label: iface.speedMbps ? t("Up · {speed}", { speed: linkSpeed(iface.speedMbps) }) : t("Up") };
   const rows = [
     { k: "IPv4", v: iface.ip4 ?? "—" },
-    iface.kind === "vpn" && tailnetName ? { k: "Name", v: tailnetName } : { k: "MAC", v: iface.mac ?? "—" },
+    iface.kind === "vpn" && tailnetName ? { k: t("Name"), v: tailnetName } : { k: "MAC", v: iface.mac ?? "—" },
     iface.kind === "wireless"
-      ? { k: "Network", v: wifiName ?? "—" }
-      : { k: "Since boot", v: `↓ ${gigabytes(iface.rxBytes)} ↑ ${gigabytes(iface.txBytes)}` },
+      ? { k: t("Network"), v: wifiName ?? "—" }
+      : { k: t("Since boot"), v: `↓ ${gigabytes(iface.rxBytes)} ↑ ${gigabytes(iface.txBytes)}` },
   ];
 
   return (
@@ -77,8 +79,8 @@ function InterfaceCard({
       </div>
       <span className="text-[13px] font-bold text-fg-2">
         {kind}
-        {iface.isDefault ? " · default route" : ""}
-        {iface.kind === "vpn" && tailnetName ? " · Tailscale" : ""}
+        {iface.isDefault ? t(" · default route") : ""}
+        {iface.kind === "vpn" && tailnetName ? t(" · Tailscale") : ""}
       </span>
       {rows.map((row) => (
         <div key={row.k} className="flex justify-between gap-3 text-sm">
@@ -103,6 +105,7 @@ export function MonitorNetwork({
   range: MetricsHistoryRange;
   rows: { apps: MonitorRow[]; containers: MonitorRow[] };
 }) {
+  const t = useT();
   const network = useNetworkOverview(true);
   const tailscale = useTailscaleStatus();
   const download = seriesStats(chart.points, "downloadMbps");
@@ -122,18 +125,18 @@ export function MonitorNetwork({
     ports.set(own, "Homeio");
   }
   for (const row of rows.containers) for (const port of row.ports) if (!ports.has(port)) ports.set(port, appByPort.get(port) ?? row.name);
-  const scope = tailnetName ? "LAN and tailnet" : "LAN";
+  const scope = tailnetName ? t("LAN and tailnet") : t("LAN");
 
   const cards = [
-    { k: "Download", v: mbps(livePoint?.downloadMbps), sub: download.peak !== null ? `peak ${mbps(download.peak)}` : "—" },
-    { k: "Upload", v: mbps(livePoint?.uploadMbps), sub: upload.peak !== null ? `peak ${mbps(upload.peak)}` : "—" },
-    { k: "Gateway", v: network.data?.gateway ?? "—", sub: defaultInterface ? `via ${defaultInterface.iface}` : "No default route" },
-    { k: "DNS", v: dns[0] ?? "—", sub: dns.length > 1 ? `+ ${dns.slice(1).join(", ")}` : dns.length === 1 ? "1 server" : "None found" },
+    { k: t("Download"), v: mbps(livePoint?.downloadMbps), sub: download.peak !== null ? t("peak {rate}", { rate: mbps(download.peak) }) : "—" },
+    { k: t("Upload"), v: mbps(livePoint?.uploadMbps), sub: upload.peak !== null ? t("peak {rate}", { rate: mbps(upload.peak) }) : "—" },
+    { k: t("Gateway"), v: network.data?.gateway ?? "—", sub: defaultInterface ? t("via {iface}", { iface: defaultInterface.iface }) : t("No default route") },
+    { k: "DNS", v: dns[0] ?? "—", sub: dns.length > 1 ? `+ ${dns.slice(1).join(", ")}` : dns.length === 1 ? t("1 server") : t("None found") },
   ];
 
   return (
     <>
-      <h1 className="shrink-0 text-[32px] leading-tight font-extrabold tracking-[-0.02em]">Network</h1>
+      <h1 className="shrink-0 text-[32px] leading-tight font-extrabold tracking-[-0.02em]">{t("Network")}</h1>
       <div className="grid shrink-0 grid-cols-2 gap-3 @4xl/monitor:grid-cols-4">
         {cards.map((card) => (
           <div key={card.k} className={cn(CARD, "flex min-w-0 flex-col gap-1 px-[18px] py-4")}>
@@ -145,16 +148,16 @@ export function MonitorNetwork({
       </div>
       {network.data?.inContainer ? (
         <p className="rounded-2xl bg-warn-soft px-4 py-3 text-sm font-semibold text-warn-ink">
-          Homeio runs in Docker, so these are the container’s interfaces, gateway and DNS, not the server’s.
+          {t("Homeio runs in Docker, so these are the container’s interfaces, gateway and DNS, not the server’s.")}
         </p>
       ) : null}
       <div className="flex min-h-0 flex-1 flex-col gap-3 @4xl/monitor:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <span className="text-base font-extrabold">Interfaces</span>
+          <span className="text-base font-extrabold">{t("Interfaces")}</span>
           {network.isLoading ? (
-            <p className="text-sm font-semibold text-fg-2">Reading the interfaces…</p>
+            <p className="text-sm font-semibold text-fg-2">{t("Reading the interfaces…")}</p>
           ) : interfaces.length === 0 ? (
-            <p className="text-sm font-semibold text-fg-2">No active network interface.</p>
+            <p className="text-sm font-semibold text-fg-2">{t("No active network interface.")}</p>
           ) : (
             <div className="grid grid-cols-1 gap-3 @2xl/monitor:grid-cols-2 @5xl/monitor:grid-cols-3">
               {interfaces.map((iface) => (
@@ -162,26 +165,26 @@ export function MonitorNetwork({
               ))}
             </div>
           )}
-          <span className="mt-1 text-base font-extrabold">Throughput · {rangeLabel(range)}</span>
+          <span className="mt-1 text-base font-extrabold">{t("Throughput · {range}", { range: rangeLabel(range) })}</span>
           <div className={cn(CARD, "flex min-h-[180px] flex-1 flex-col px-[18px] py-4")}>
             <TimeChart
               {...chart}
               height={160}
-              label="Download and upload over time"
+              label={t("Download and upload over time")}
               className="min-h-0 flex-1 text-fg"
               lines={[
-                { key: "downloadMbps", label: "Download", stroke: "#16A34A", fill: "rgba(22,163,74,0.14)" },
-                { key: "uploadMbps", label: "Upload", stroke: "#1A66E0" },
+                { key: "downloadMbps", label: t("Download"), stroke: "#16A34A", fill: "rgba(22,163,74,0.14)" },
+                { key: "uploadMbps", label: t("Upload"), stroke: "#1A66E0" },
               ]}
             />
             <span className="flex gap-4 pt-2 text-xs font-bold text-fg-2">
-              <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#16A34A]" />Download</span>
-              <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#1A66E0]" />Upload</span>
+              <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#16A34A]" />{t("Download")}</span>
+              <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#1A66E0]" />{t("Upload")}</span>
             </span>
           </div>
         </div>
-        <article aria-label="Open to the network" className={cn(CARD, "flex w-full shrink-0 flex-col gap-1 px-5 py-[18px] @4xl/monitor:w-[360px]")}>
-          <span className="mb-1.5 text-base font-extrabold">Open to the network</span>
+        <article aria-label={t("Open to the network")} className={cn(CARD, "flex w-full shrink-0 flex-col gap-1 px-5 py-[18px] @4xl/monitor:w-[360px]")}>
+          <span className="mb-1.5 text-base font-extrabold">{t("Open to the network")}</span>
           {[...ports.entries()].map(([port, who]) => (
             <div key={port} className="flex min-h-[46px] items-center gap-3 border-t border-line">
               <span className="w-[58px] text-sm font-extrabold tabular-nums">{port}</span>
