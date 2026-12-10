@@ -13,6 +13,7 @@ Homeio is a self-hosted home server dashboard with a desktop-style Next.js UI fo
 | [database.md](./database.md) | Inspect tables, relationships, and migration workflow |
 | [security.md](./security.md) | Understand auth, host privilege risks, and known gaps |
 | [testing.md](./testing.md) | Add or run Vitest tests |
+| [i18n.md](./i18n.md) | Add or translate a UI string, or add a language |
 | [contributing.md](./contributing.md) | Set up local development and prepare PRs |
 | [modules/README.md](./modules/README.md) | Choose the correct feature module doc |
 
@@ -27,6 +28,7 @@ Homeio is a self-hosted home server dashboard with a desktop-style Next.js UI fo
 - I want to modify system metrics, server info, disks, or SSE: [modules/system.md](./modules/system.md), [architecture.md](./architecture.md#sse)
 - I want to modify terminal behavior: [modules/shell.md](./modules/shell.md), [api-reference.md](./api-reference.md#terminal)
 - I want to add a database table: [database.md](./database.md#migration-workflow), [conventions.md](./conventions.md#drizzle-patterns)
+- I want to add or translate a UI string: [i18n.md](./i18n.md)
 - I want to add a settings section: [contributing.md](./contributing.md#add-a-feature-module), [conventions.md](./conventions.md#folder-placement)
 
 ## Source Of Truth
