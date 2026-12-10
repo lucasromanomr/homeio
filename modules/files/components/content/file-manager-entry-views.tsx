@@ -59,7 +59,7 @@ function EntryActionsButton({
       className={cn(
         "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-fg-2 transition-all",
         "hover:bg-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-fill/40",
-        "opacity-0 focus-visible:opacity-100 group-hover:opacity-100",
+        "opacity-0 focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100",
         isSelected && "opacity-100",
         className,
       )}

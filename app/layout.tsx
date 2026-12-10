@@ -24,6 +24,11 @@ const jetbrainsMono = localFont({
 // desktop does not flash dark (or the reverse) on load.
 const themeBootScript = `try{var t=localStorage.getItem("homeio.theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}var r=document.documentElement;r.classList.toggle("dark",t==="dark");r.dataset.desktopTheme=t;r.style.colorScheme=t}catch(e){}`;
 
+// iOS Safari ignores user-scalable=no for a pinch. On a touch screen without
+// a mouse the gesture is cancelled; a computer's trackpad pinch (Safari on a
+// Mac sends the same event) keeps zooming the page.
+const zoomGuardScript = `document.addEventListener("gesturestart",function(e){if(matchMedia("(pointer: coarse) and (hover: none)").matches)e.preventDefault()},{passive:false})`;
+
 export const metadata: Metadata = {
   title: "Homeio",
   description:
@@ -38,6 +43,16 @@ export const metadata: Metadata = {
     ],
     apple: "/icon.png",
   },
+  // Added to the Home Screen, Homeio opens full screen like an app, under a
+  // translucent status bar so the wallpaper runs to the top edge instead of a
+  // light strip. Next writes the standard mobile-web-app-capable tag; older
+  // iOS still reads only the Apple one.
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Homeio",
+  },
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 export const viewport: Viewport = {
@@ -45,7 +60,12 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: light)", color: "#f4f5f8" },
     { media: "(prefers-color-scheme: dark)", color: "#16171c" },
   ],
+  // On phones and tablets Homeio is an app, not a page: no pinch or
+  // double-tap zoom, and with maximum-scale iOS no longer zooms into a field
+  // whose text is under 16px when it gets focus. Desktop browsers ignore the
+  // viewport tag, so page zoom keeps working there.
   userScalable: false,
+  maximumScale: 1,
   // Draw into the notch and gesture areas rather than letterboxing the page,
   // then keep the shell's own chrome clear of them with env(safe-area-inset-*).
   // Without cover, those insets are always 0 and the phone's status bar sits on
@@ -65,6 +85,7 @@ export default async function RootLayout({
     <html lang={language} suppressHydrationWarning={true}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: zoomGuardScript }} />
       </head>
       <body
         className={`${figtree.variable} ${jetbrainsMono.variable} font-sans antialiased`}

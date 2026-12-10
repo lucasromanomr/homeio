@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { WindowHeaderSlotsContext } from "@/components/ui/window-leading-slot";
 import { WindowCrashBoundary } from "@/modules/shell/components/window-crash-boundary";
 import {
-  TASKBAR_CLEARANCE,
   edgeZone,
   snapStore,
   useSnapState,
@@ -48,8 +47,12 @@ type WindowProps = {
 export { TASKBAR_CLEARANCE } from "@/modules/shell/window-manager/snap";
 const SCREEN_GAP = 12;
 
-/** Below this width there is no room for a window to float; it fills the screen. */
+/**
+ * Below this width, or this height (a phone held sideways), there is no room
+ * for a window to float; it fills the screen.
+ */
 const COMPACT_VIEWPORT_WIDTH = 640;
+const COMPACT_VIEWPORT_HEIGHT = 500;
 
 /** Never shrink a window past the point where its own chrome stops working. */
 const MIN_WINDOW_WIDTH = 420;
@@ -80,6 +83,13 @@ const EDGES: { edge: Edge; className: string }[] = [
 ];
 
 
+/** The status bar's height on a tablet (env(safe-area-inset-top)); 0 on a computer. */
+function safeTop(): number {
+  if (typeof document === "undefined") return 0;
+  const value = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-top"));
+  return Number.isFinite(value) ? value : 0;
+}
+
 /**
  * Sizes are requests, clamped to what the display can show: a window that
  * asked for 1100px on a 900px screen used to sit half off the edge. Only ever
@@ -87,13 +97,15 @@ const EDGES: { edge: Edge; className: string }[] = [
  */
 function fitToWorkArea(rect: Rect): Rect {
   const area = workArea();
+  // A tablet's status bar sits over the top of the page; windows start below it.
+  const top = SCREEN_GAP + safeTop();
   const w = Math.max(MIN_WINDOW_WIDTH, Math.min(rect.w, area.width - SCREEN_GAP * 2));
-  const h = Math.max(MIN_WINDOW_HEIGHT, Math.min(rect.h, area.height - SCREEN_GAP * 2));
+  const h = Math.max(MIN_WINDOW_HEIGHT, Math.min(rect.h, area.height - SCREEN_GAP - top));
   return {
     w,
     h,
     x: Math.min(Math.max(SCREEN_GAP, rect.x), Math.max(SCREEN_GAP, area.width - w - SCREEN_GAP)),
-    y: Math.min(Math.max(SCREEN_GAP, rect.y), Math.max(SCREEN_GAP, area.height - h - SCREEN_GAP)),
+    y: Math.min(Math.max(top, rect.y), Math.max(top, area.height - h - SCREEN_GAP)),
   };
 }
 
@@ -122,8 +134,9 @@ function resizeRect(start: Rect, edge: Edge, dx: number, dy: number): Rect {
   return { x, y, w, h };
 }
 
+// 40px under a finger, where 34px is a small target to hit.
 const CONTROL =
-  "flex size-[34px] items-center justify-center rounded-full bg-window-control text-fg transition-colors hover:bg-pressed focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40";
+  "flex size-[34px] pointer-coarse:size-10 items-center justify-center rounded-full bg-window-control text-fg transition-colors hover:bg-pressed focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40";
 
 export function Window({
   id,
@@ -169,7 +182,7 @@ export function Window({
 
   useEffect(() => {
     function fit() {
-      setIsCompact(window.innerWidth < COMPACT_VIEWPORT_WIDTH);
+      setIsCompact(window.innerWidth < COMPACT_VIEWPORT_WIDTH || window.innerHeight < COMPACT_VIEWPORT_HEIGHT);
       setRect((previous) => (previous ? fitToWorkArea(previous) : centred(defaultWidth, defaultHeight)));
     }
     fit();
@@ -213,7 +226,7 @@ export function Window({
         ...active.startRect,
         // Keep enough of the title bar on screen to grab it again.
         x: Math.min(Math.max(active.startRect.x + dx, 80 - active.startRect.w), area.width - 80),
-        y: Math.min(Math.max(active.startRect.y + dy, 0), area.height - 52),
+        y: Math.min(Math.max(active.startRect.y + dy, safeTop()), area.height - 52),
       });
       snapStore.dragOver(snapTargetAt(event.clientX, event.clientY));
     } else {
@@ -233,13 +246,25 @@ export function Window({
     setIsInteracting(false);
   }, []);
 
+  // Filling the screen, a window stays below the status bar and above the
+  // taskbar; full screen on a phone it runs under a notch held sideways, its
+  // content padded clear of it. Every inset is 0 on a computer.
   const placement: React.CSSProperties = fills
-    ? {
-        top: isCompact ? 0 : SCREEN_GAP,
-        left: isCompact ? 0 : SCREEN_GAP,
-        right: isCompact ? 0 : SCREEN_GAP,
-        bottom: TASKBAR_CLEARANCE,
-      }
+    ? isCompact
+      ? {
+          top: "var(--safe-top)",
+          left: 0,
+          right: 0,
+          bottom: "var(--window-bottom)",
+          paddingLeft: "var(--safe-left)",
+          paddingRight: "var(--safe-right)",
+        }
+      : {
+          top: `calc(${SCREEN_GAP}px + var(--safe-top))`,
+          left: `max(${SCREEN_GAP}px, var(--safe-left))`,
+          right: `max(${SCREEN_GAP}px, var(--safe-right))`,
+          bottom: "var(--window-bottom)",
+        }
     : snapped
       ? { left: snapped.x, top: snapped.y, width: snapped.w, height: snapped.h }
       : rect
@@ -294,7 +319,7 @@ export function Window({
         {subtitle ? (
           <span className="truncate text-sm font-semibold text-fg-2">{subtitle}</span>
         ) : null}
-        <span ref={setCenterSlot} className="flex min-w-0 flex-1 justify-center" />
+        {isCompact ? <span className="flex-1" /> : <span ref={setCenterSlot} className="flex min-w-0 flex-1 justify-center" />}
         <button type="button" aria-label={t("Minimize")} className={CONTROL} onClick={onMinimize}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
             <path d="M6 12h12" />
@@ -325,6 +350,15 @@ export function Window({
           </svg>
         </button>
       </header>
+      {/* Full screen on a phone the title bar has no room for an app's tabs
+          beside the title: they get a row of their own under it. */}
+      {isCompact ? (
+        <div
+          ref={setCenterSlot}
+          data-window-tabs-row
+          className="flex shrink-0 justify-[safe_center] overflow-x-auto px-3 pb-2.5 [scrollbar-width:none] empty:hidden"
+        />
+      ) : null}
 
       <div
         data-window-body

@@ -9,6 +9,7 @@ import type { LoginResponseData, TwoFactorErrorCode } from "@/lib/shared/contrac
 import { useDesktopPreferences } from "@/hooks/useDesktopPreferences";
 import { formatShortTime } from "@/lib/desktop/clock-format";
 import { cn } from "@/lib/utils";
+import { useKeyboardInset } from "@/modules/shell/hooks/useKeyboardInset";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
@@ -89,6 +90,7 @@ export function SignInScreen(props: SignInScreenProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const now = useNow();
+  const keyboardInset = useKeyboardInset();
   const { timeFormat } = useDesktopPreferences().preferences;
   const nextPath = useMemo(() => {
     const requested = searchParams.get("next") ?? "/";
@@ -269,7 +271,7 @@ export function SignInScreen(props: SignInScreenProps) {
         }}
       />
 
-      <header className="absolute top-6 right-7 left-7 flex items-center justify-between">
+      <header className="absolute top-[max(1.5rem,calc(var(--safe-top)+0.5rem))] right-[max(1.75rem,var(--safe-right))] left-[max(1.75rem,var(--safe-left))] flex items-center justify-between max-[400px]:right-4 max-[400px]:left-4">
         <span className={cn(GLASS, "flex h-11 items-center gap-2.5 rounded-full pr-4 pl-1.5 text-[15px] font-extrabold")}>
           <span className="flex size-8 items-center justify-center rounded-[10px] bg-accent-fill text-white">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -284,16 +286,26 @@ export function SignInScreen(props: SignInScreenProps) {
         </span>
       </header>
 
-      <div className="absolute inset-x-0 top-[118px] flex flex-col items-center [text-shadow:0_2px_24px_rgba(0,0,0,0.22)]">
+      {/* No room for the clock on a phone held sideways, or once the keyboard is up. */}
+      <div
+        className={cn(
+          "absolute inset-x-0 top-[max(118px,calc(var(--safe-top)+80px))] flex flex-col items-center [text-shadow:0_2px_24px_rgba(0,0,0,0.22)] [@media(max-height:560px)]:hidden",
+          keyboardInset > 0 && "hidden",
+        )}
+      >
         <span className="text-[22px] font-bold tracking-[0.01em]">
           {now ? now.toLocaleDateString(uiLocale(), { weekday: "long", day: "numeric", month: "long" }) : " "}
         </span>
-        <span className="mt-0.5 text-[clamp(96px,14vw,196px)] leading-[0.95] font-bold tracking-[-0.055em]">
+        <span className="mt-0.5 text-[clamp(96px,14vw,196px)] leading-[0.95] font-bold tracking-[-0.055em] whitespace-nowrap max-sm:text-[clamp(56px,19vw,96px)]">
           {now ? formatShortTime(now, timeFormat) : " "}
         </span>
       </div>
 
-      <div className="absolute bottom-24 left-1/2 flex w-[min(340px,calc(100vw-32px))] -translate-x-1/2 flex-col items-center gap-3">
+      <div
+        className="absolute bottom-[max(6rem,calc(var(--safe-bottom)+1.5rem))] left-1/2 flex w-[min(340px,calc(100vw-32px))] -translate-x-1/2 flex-col items-center gap-3 [@media(max-height:560px)]:bottom-[max(1rem,var(--safe-bottom))]"
+        // Above the on-screen keyboard, which covers the page instead of resizing it.
+        style={keyboardInset > 0 ? { bottom: keyboardInset + 16 } : undefined}
+      >
         {showRestoreBanner ? (
           <p className={cn(GLASS, "mb-2 rounded-2xl px-4 py-2.5 text-center text-sm font-semibold")}>
             {t("Restore finished. Sign in with the password that was active when the backup was taken.")}

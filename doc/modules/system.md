@@ -37,6 +37,7 @@ The rules are pure (`disk-health-rules.ts`). An unreadable sample keeps the prev
 |---|---|
 | `lib/server/modules/system/service.ts` | Metrics snapshot collection |
 | `lib/server/modules/system/info-service.ts` | Server info |
+| `lib/server/modules/system/demo-host.ts` | With `DEMO_MODE=true`, the host name, kernel, serial numbers and network addresses that server info, metrics, preferences and the first-run pages report are replaced by placeholders |
 | `lib/server/modules/system/update-service.ts` | Update status/apply |
 | `lib/server/modules/system/backup-service.ts` | Backup settings/list/run |
 | `lib/server/modules/system/power-service.ts` | Shutdown/reboot/factory reset |
