@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { Check, Image as ImageIcon, LayoutGrid, Link2, Plus, Settings2, X } from "@/components/icons/platform-icons";
 import {
   ContextMenu,
@@ -31,6 +32,7 @@ function WallpaperTile({
   onSelect: () => void;
   onRemove?: () => void;
 }) {
+  const t = useT();
   return (
     <span className="relative flex min-w-0 flex-col gap-1.5">
       <button
@@ -51,7 +53,7 @@ function WallpaperTile({
       {onRemove ? (
         <button
           type="button"
-          aria-label={`Remove ${label}`}
+          aria-label={t("Remove {label}", { label })}
           onClick={onRemove}
           className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-[rgba(17,19,24,0.6)] text-white hover:bg-[rgba(17,19,24,0.8)]"
         >
@@ -92,6 +94,7 @@ export function DesktopMenu({
   onAddLink?: () => void;
   onOpenSettings: (section: string) => void;
 }) {
+  const t = useT();
   const fileRef = useRef<HTMLInputElement>(null);
   const custom = useCustomWallpapers();
 
@@ -99,7 +102,7 @@ export function DesktopMenu({
     try {
       onSelectWallpaper(await custom.upload.mutateAsync(file));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn’t use that photo");
+      toast.error(error instanceof Error ? error.message : t("Couldn’t use that photo"));
     }
   }
 
@@ -108,7 +111,7 @@ export function DesktopMenu({
       await custom.remove.mutateAsync(src);
       if (src === current) onSelectWallpaper(DEFAULT_APPEARANCE_SETTINGS.wallpaper);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn’t remove that wallpaper");
+      toast.error(error instanceof Error ? error.message : t("Couldn’t remove that wallpaper"));
     }
   }
 
@@ -128,23 +131,23 @@ export function DesktopMenu({
           if (file) void upload(file);
         }}
       />
-      <ContextMenuContent aria-label="Desktop" className="w-[260px]">
+      <ContextMenuContent aria-label={t("Desktop")} className="w-[260px]">
         <ContextMenuSub>
           <ContextMenuSubTrigger>
-            <ImageIcon /> Wallpaper
+            <ImageIcon /> {t("Wallpaper")}
           </ContextMenuSubTrigger>
-          <ContextMenuSubContent aria-label="Wallpaper" className="flex w-[520px] flex-col gap-3.5 p-[18px]">
+          <ContextMenuSubContent aria-label={t("Wallpaper")} className="flex w-[520px] flex-col gap-3.5 p-[18px]">
             <div className="flex items-baseline justify-between">
-              <h2 className="text-lg font-extrabold">Wallpaper</h2>
+              <h2 className="text-lg font-extrabold">{t("Wallpaper")}</h2>
               <button type="button" className="text-[13px] font-extrabold text-link hover:underline" onClick={() => onOpenSettings("appearance")}>
-                Theme and colour
+                {t("Theme and colour")}
               </button>
             </div>
             <div className="grid max-h-[372px] grid-cols-4 gap-2.5 overflow-y-auto p-1">
               {custom.wallpapers.map((src, index) => (
                 <WallpaperTile
                   key={src}
-                  label={`Your photo ${custom.wallpapers.length - index}`}
+                  label={t("Your photo {number}", { number: custom.wallpapers.length - index })}
                   src={src}
                   selected={src === current}
                   onSelect={() => onSelectWallpaper(src)}
@@ -169,28 +172,28 @@ export function DesktopMenu({
                 <span className="flex aspect-[16/10] w-full items-center justify-center rounded-[14px] border-2 border-dashed border-line-strong text-link">
                   <Plus className="size-[22px]" strokeWidth={2.4} />
                 </span>
-                <span className="truncate px-0.5 text-[12.5px] font-bold">{custom.upload.isPending ? "Uploading…" : "Your own photo"}</span>
+                <span className="truncate px-0.5 text-[12.5px] font-bold">{custom.upload.isPending ? t("Uploading…") : t("Your own photo")}</span>
               </button>
             </div>
-            <p className="text-[12.5px] font-semibold text-fg-2">JPEG, PNG, WebP or AVIF up to 10 MB. Kept on the server, so every browser gets it.</p>
+            <p className="text-[12.5px] font-semibold text-fg-2">{t("JPEG, PNG, WebP or AVIF up to 10 MB. Kept on the server, so every browser gets it.")}</p>
           </ContextMenuSubContent>
         </ContextMenuSub>
         <ContextMenuCheckboxItem checked={widgetsEnabled} onCheckedChange={(checked) => onToggleWidgets(checked === true)}>
-          Widgets on the desktop
+          {t("Widgets on the desktop")}
         </ContextMenuCheckboxItem>
         {onEditHome ? (
           <ContextMenuItem onSelect={onEditHome}>
-            <LayoutGrid /> Edit home screen
+            <LayoutGrid /> {t("Edit home screen")}
           </ContextMenuItem>
         ) : null}
         {onAddLink ? (
           <ContextMenuItem onSelect={onAddLink}>
-            <Link2 /> Add a link…
+            <Link2 /> {t("Add a link…")}
           </ContextMenuItem>
         ) : null}
         <ContextMenuSeparator />
         <ContextMenuItem onSelect={() => onOpenSettings("appearance")}>
-          <Settings2 /> Settings
+          <Settings2 /> {t("Settings")}
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>

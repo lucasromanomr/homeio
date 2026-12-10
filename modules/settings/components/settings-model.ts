@@ -1,3 +1,4 @@
+import { t as translateNow, msg, uiLocale } from "@/lib/i18n";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import {
   SYSTEM_SECURITY_BAN_DURATION_MAX,
@@ -43,21 +44,21 @@ export type SettingsSection = {
 
 /** In the canvas's order; a new group starts with a gap in the sidebar. */
 export const SETTINGS_SECTIONS: SettingsSection[] = [
-  { id: "general", label: "General", group: "System", icon: "settings-general" },
-  { id: "appearance", label: "Appearance", group: "System", icon: "appearance" },
-  { id: "updates", label: "Updates", group: "System", icon: "update" },
-  { id: "network", label: "Network", group: "Network and storage", icon: "network" },
-  { id: "storage", label: "Storage", group: "Network and storage", icon: "storage" },
-  { id: "docker", label: "Docker", group: "Network and storage", icon: "apps" },
-  { id: "integrations", label: "Integrations", group: "Integrations", icon: "integrations" },
-  { id: "scheduled-tasks", label: "Scheduled tasks", group: "Maintenance", icon: "scheduled-tasks" },
-  { id: "backup", label: "Backup and restore", group: "Maintenance", icon: "backup" },
-  { id: "users", label: "Account and access", group: "Access", icon: "users" },
-  { id: "security", label: "Security", group: "Access", icon: "secret-key" },
-  { id: "notifications", label: "Notifications", group: "Access", icon: "do-not-disturb" },
-  { id: "power", label: "Power", group: "Server", icon: "power-off" },
-  { id: "advanced", label: "Advanced", group: "Server", icon: "advanced" },
-  { id: "about", label: "About Homeio", group: "Homeio", icon: "homeio-box" },
+  { id: "general", label: msg("General"), group: msg("System"), icon: "settings-general" },
+  { id: "appearance", label: msg("Appearance"), group: msg("System"), icon: "appearance" },
+  { id: "updates", label: msg("Updates"), group: msg("System"), icon: "update" },
+  { id: "network", label: msg("Network"), group: msg("Network and storage"), icon: "network" },
+  { id: "storage", label: msg("Storage"), group: msg("Network and storage"), icon: "storage" },
+  { id: "docker", label: msg("Docker"), group: msg("Network and storage"), icon: "apps" },
+  { id: "integrations", label: msg("Integrations"), group: msg("Integrations"), icon: "integrations" },
+  { id: "scheduled-tasks", label: msg("Scheduled tasks"), group: msg("Maintenance"), icon: "scheduled-tasks" },
+  { id: "backup", label: msg("Backup and restore"), group: msg("Maintenance"), icon: "backup" },
+  { id: "users", label: msg("Account and access"), group: msg("Access"), icon: "users" },
+  { id: "security", label: msg("Security"), group: msg("Access"), icon: "secret-key" },
+  { id: "notifications", label: msg("Notifications"), group: msg("Access"), icon: "do-not-disturb" },
+  { id: "power", label: msg("Power"), group: msg("Server"), icon: "power-off" },
+  { id: "advanced", label: msg("Advanced"), group: msg("Server"), icon: "advanced" },
+  { id: "about", label: msg("About Homeio"), group: msg("Homeio"), icon: "homeio-box" },
 ];
 
 /** Stable identity, so consumers can pass it to hook dependency arrays. */
@@ -89,7 +90,8 @@ export const SETTINGS_SEARCH_WORDS: Record<SettingsSectionId, string> = {
 export function matchesSettingsSearch(section: SettingsSection, query: string) {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
-  return `${section.label} ${SETTINGS_SEARCH_WORDS[section.id]}`.toLowerCase().includes(needle);
+  // The English name and words keep working in every language.
+  return `${translateNow(section.label)} ${section.label} ${SETTINGS_SEARCH_WORDS[section.id]}`.toLowerCase().includes(needle);
 }
 
 export type DayOfWeek = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
@@ -104,6 +106,21 @@ export const DAY_OF_WEEK_OPTIONS: DayOfWeek[] = [
   "sunday",
 ];
 
+export const DAY_OF_WEEK_LABELS: Record<DayOfWeek, string> = {
+  monday: msg("Monday"),
+  tuesday: msg("Tuesday"),
+  wednesday: msg("Wednesday"),
+  thursday: msg("Thursday"),
+  friday: msg("Friday"),
+  saturday: msg("Saturday"),
+  sunday: msg("Sunday"),
+};
+
+/** "Monday" in the UI language; anything unknown is shown capitalised. */
+export function dayOfWeekLabel(day: string) {
+  return translateNow(DAY_OF_WEEK_LABELS[day as DayOfWeek] ?? capitalize(day));
+}
+
 export const SCHEDULE_TIME_OPTIONS = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
 
 export function capitalize(value: string) {
@@ -113,8 +130,8 @@ export function capitalize(value: string) {
 /** "every night at 03:00", "every Sunday at 04:00". */
 export function describeSchedule(schedule: { frequency: "daily" | "weekly"; dayOfWeek: string; time: string }) {
   return schedule.frequency === "daily"
-    ? `Every night at ${schedule.time}`
-    : `Every ${capitalize(schedule.dayOfWeek)} at ${schedule.time}`;
+    ? translateNow("Every night at {time}", { time: schedule.time })
+    : translateNow("Every {day} at {time}", { day: dayOfWeekLabel(schedule.dayOfWeek), time: schedule.time });
 }
 
 export function normalizeHostnameDraft(hostname: string) {
@@ -147,10 +164,12 @@ export function isThresholdValid(value: number, max = 100) {
 
 /** 3600 → "1 hour", 600 → "10 minutes", 86400 → "1 day". */
 export function formatDuration(seconds: number) {
-  if (seconds % 86_400 === 0) return seconds === 86_400 ? "1 day" : `${seconds / 86_400} days`;
-  if (seconds % 3_600 === 0) return seconds === 3_600 ? "1 hour" : `${seconds / 3_600} hours`;
+  if (seconds % 86_400 === 0)
+    return seconds === 86_400 ? translateNow("1 day") : translateNow("{count} days", { count: seconds / 86_400 });
+  if (seconds % 3_600 === 0)
+    return seconds === 3_600 ? translateNow("1 hour") : translateNow("{count} hours", { count: seconds / 3_600 });
   const minutes = Math.round(seconds / 60);
-  return minutes === 1 ? "1 minute" : `${minutes} minutes`;
+  return minutes === 1 ? translateNow("1 minute") : translateNow("{count} minutes", { count: minutes });
 }
 
 /** Decimal units, as disks are sold: "512 GB", "1.4 TB". */
@@ -169,9 +188,12 @@ export function formatUptimeShort(seconds: number | null | undefined) {
   const days = Math.floor(seconds / 86_400);
   const hours = Math.floor((seconds % 86_400) / 3_600);
   const minutes = Math.floor((seconds % 3_600) / 60);
-  if (days > 0) return `${days} ${days === 1 ? "day" : "days"} ${hours} h`;
-  if (hours > 0) return `${hours} h ${minutes} min`;
-  return `${minutes} min`;
+  if (days > 0)
+    return days === 1
+      ? translateNow("1 day {hours} h", { hours })
+      : translateNow("{days} days {hours} h", { days, hours });
+  if (hours > 0) return translateNow("{hours} h {minutes} min", { hours, minutes });
+  return translateNow("{minutes} min", { minutes });
 }
 
 /** "today, 03:04", "yesterday, 03:00", "12 Sep, 03:00". */
@@ -179,11 +201,11 @@ export function formatWhen(iso: string | null | undefined, now = new Date()) {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  const time = date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+  const time = date.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit", hour12: false });
   const day = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  if (day === today) return `today, ${time}`;
+  if (day === today) return translateNow("today, {time}", { time });
   // Rounded, so a night with a clock change still counts as one day.
-  if (Math.round((today - day) / 86_400_000) === 1) return `yesterday, ${time}`;
-  return `${date.toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${time}`;
+  if (Math.round((today - day) / 86_400_000) === 1) return translateNow("yesterday, {time}", { time });
+  return `${date.toLocaleDateString(uiLocale(), { day: "numeric", month: "short" })}, ${time}`;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, uiLocale } from "@/lib/i18n";
 import { AppTile, HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -64,10 +65,11 @@ function Separator() {
 }
 
 function TaskButton({ entry, onClick }: { entry: TaskbarWindow; onClick: () => void }) {
+  const t = useT();
   const button = (
     <button
       type="button"
-      aria-label={entry.minimized ? `${entry.title}, minimized` : entry.title}
+      aria-label={entry.minimized ? t("{title}, minimized", { title: entry.title }) : entry.title}
       aria-pressed={entry.active}
       title={entry.minimized ? undefined : entry.title}
       onClick={onClick}
@@ -106,7 +108,7 @@ function TaskButton({ entry, onClick }: { entry: TaskbarWindow; onClick: () => v
               <HomeioIcon name={entry.icon} size={22} />
               <span className="min-w-0 flex-1 truncate">{entry.title}</span>
               <span className="flex h-[22px] items-center rounded-full bg-surface-2 px-2 text-[11px] font-extrabold text-fg-2">
-                Minimized
+                {t("Minimized")}
               </span>
             </span>
             <WindowPreview id={entry.id} />
@@ -164,13 +166,14 @@ function OverflowMenu({
   onWindowClick: (id: string) => void;
   onEdit: () => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`${hidden.length} more windows`}
+          aria-label={hidden.length === 1 ? t("1 more window") : t("{count} more windows", { count: hidden.length })}
           className={cn(
             "flex h-[50px] min-w-[50px] shrink-0 items-center justify-center rounded-[15px] px-2.5 text-[15px] font-extrabold",
             open ? "bg-pressed" : "bg-hover",
@@ -183,11 +186,11 @@ function OverflowMenu({
         side="top"
         sideOffset={14}
         role="menu"
-        aria-label={`${hidden.length} more windows`}
+        aria-label={hidden.length === 1 ? t("1 more window") : t("{count} more windows", { count: hidden.length })}
         className="flex w-[300px] flex-col gap-0.5 border-0 bg-surface p-2.5 font-sans shadow-[0_16px_40px_rgba(0,0,0,0.22)] backdrop-blur-none"
       >
         <span className="flex justify-between px-2.5 pt-1 pb-2 text-[13px] font-extrabold text-fg-2">
-          {hidden.length} more {hidden.length === 1 ? "window" : "windows"}
+          {hidden.length === 1 ? t("1 more window") : t("{count} more windows", { count: hidden.length })}
           {/* Pinning lives on each app's right-click in the launcher, so that is where this leads. */}
           <button
             type="button"
@@ -197,7 +200,7 @@ function OverflowMenu({
             }}
             className="font-extrabold text-link hover:text-[var(--link-hover)]"
           >
-            Edit taskbar
+            {t("Edit taskbar")}
           </button>
         </span>
         {hidden.map((entry) => (
@@ -214,7 +217,7 @@ function OverflowMenu({
             <HomeioIcon name={entry.icon} size={34} />
             <span className="min-w-0 flex-1 truncate text-sm font-bold">{entry.title}</span>
             <span
-              aria-label={entry.minimized ? "Minimized" : "Open"}
+              aria-label={entry.minimized ? t("Minimized") : t("Open")}
               className={cn("size-2 shrink-0 rounded-full", entry.minimized ? "bg-fg-3/60" : "bg-ok")}
             />
           </button>
@@ -235,6 +238,7 @@ export function Taskbar({
   onWindowClick,
   onAppClick,
 }: TaskbarProps) {
+  const t = useT();
   const now = useClock();
   const { timeFormat } = useDesktopPreferences().preferences;
   const rightIsland = useRef<HTMLDivElement>(null);
@@ -268,13 +272,13 @@ export function Taskbar({
       <span aria-hidden className="min-w-0 shrink" style={{ flexBasis: rightWidth }} />
       <div className="flex flex-1 justify-center">
       <nav
-        aria-label="Apps"
+        aria-label={t("Apps")}
         data-tour="taskbar"
         className={cn(ISLAND, "max-w-full gap-1 overflow-x-auto px-2")}
       >
         <button
           type="button"
-          aria-label="All apps"
+          aria-label={t("All apps")}
           aria-expanded={panel === "launcher"}
           data-tour="launcher"
           onClick={() => onTogglePanel("launcher")}
@@ -305,12 +309,12 @@ export function Taskbar({
       <div
         ref={rightIsland}
         role="group"
-        aria-label="Clock and server"
+        aria-label={t("Clock and server")}
         className={cn(ISLAND, "gap-1.5 px-2 tabular-nums")}
       >
         <button
           type="button"
-          aria-label="Calendar and weather"
+          aria-label={t("Calendar and weather")}
           aria-expanded={panel === "calendar"}
           data-tour="clock"
           onClick={() => onTogglePanel("calendar")}
@@ -320,13 +324,17 @@ export function Taskbar({
             {now ? formatShortTime(now, timeFormat) : "--:--"}
           </span>
           <span className={cn("text-xs font-semibold", panel === "calendar" ? "text-white/85" : "text-fg-2")}>
-            {now ? now.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : ""}
+            {now ? now.toLocaleDateString(uiLocale(), { weekday: "short", day: "numeric", month: "short" }) : ""}
           </span>
         </button>
         <Separator />
         <button
           type="button"
-          aria-label={`Server ${serverName}, notifications and quick settings${unreadCount > 0 ? `, ${unreadCount} new` : ""}`}
+          aria-label={
+            unreadCount > 0
+              ? t("Server {name}, notifications and quick settings, {count} new", { name: serverName, count: unreadCount })
+              : t("Server {name}, notifications and quick settings", { name: serverName })
+          }
           aria-expanded={panel === "notifications"}
           data-tour="notifications"
           onClick={() => onTogglePanel("notifications")}

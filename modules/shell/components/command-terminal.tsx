@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import type { TerminalOutputLine } from "@/lib/shared/contracts/terminal";
 import { useTerminalCommand } from "@/modules/shell/hooks/useTerminalCommand";
 import { Search, X } from "@/components/icons/platform-icons";
@@ -78,6 +79,7 @@ export function CommandTerminal({
   /** Bumped by the window's "Clear the screen" button. */
   clearSignal?: number;
 }) {
+  const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
 
   const [lines, setLines] = useState<TermLine[]>([]);
@@ -274,7 +276,7 @@ export function CommandTerminal({
             content:
               error instanceof Error
                 ? error.message
-                : "The command didn’t run",
+                : translateNow("The command didn’t run"),
           },
         ]);
       }
@@ -503,14 +505,14 @@ export function CommandTerminal({
                 navigateSearchMatch(e.shiftKey ? "prev" : "next");
               }
             }}
-            placeholder="Search output…"
-            aria-label="Search output"
+            placeholder={t("Search output…")}
+            aria-label={t("Search output")}
             className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-fg outline-none placeholder:text-fg-3"
             spellCheck={false}
           />
           {searchQuery.trim() ? (
             <span className="shrink-0 text-[12.5px] font-bold text-fg-2">
-              {searchMatchLineIndices.length > 0 ? `${searchMatchIndex + 1}/${searchMatchLineIndices.length}` : "no matches"}
+              {searchMatchLineIndices.length > 0 ? `${searchMatchIndex + 1}/${searchMatchLineIndices.length}` : t("no matches")}
             </span>
           ) : null}
           <button
@@ -521,7 +523,7 @@ export function CommandTerminal({
               scheduleFocusInput();
             }}
             className="rounded-full p-1 text-fg-2 hover:bg-hover"
-            aria-label="Close search"
+            aria-label={t("Close search")}
           >
             <X className="size-4" />
           </button>
@@ -532,7 +534,7 @@ export function CommandTerminal({
       <div
         ref={scrollRef}
         role="log"
-        aria-label="Terminal output"
+        aria-label={t("Terminal output")}
         className="min-h-0 flex-1 cursor-text overflow-y-auto rounded-[20px] bg-[#1B1C22] px-[22px] py-[18px] font-mono text-[13.5px] leading-[1.7] text-[#E6E8EE] dark:bg-[#111216] dark:text-[#D7DBE2]"
         onClick={readOnly ? undefined : focusInput}
       >
@@ -556,7 +558,7 @@ export function CommandTerminal({
       </div>
 
       {readOnly ? (
-        <p className="px-1.5 text-[12.5px] font-bold text-fg-2">Read-only mode. Command input is disabled.</p>
+        <p className="px-1.5 text-[12.5px] font-bold text-fg-2">{t("Read-only mode. Command input is disabled.")}</p>
       ) : (
         <form
           onSubmit={handleSubmit}
@@ -566,7 +568,7 @@ export function CommandTerminal({
           <input
             ref={inputRef}
             type="text"
-            aria-label="Command"
+            aria-label={t("Command")}
             value={currentInput}
             onChange={(event) => {
               setCurrentInput(event.target.value);
@@ -580,13 +582,13 @@ export function CommandTerminal({
             autoComplete="off"
             autoCapitalize="off"
           />
-          <span className="hidden shrink-0 text-[12.5px] font-bold text-fg-2 sm:inline">↑ for the last ones</span>
+          <span className="hidden shrink-0 text-[12.5px] font-bold text-fg-2 sm:inline">{t("↑ for the last ones")}</span>
           <button
             type="submit"
             disabled={!currentInput.trim()}
             className="h-[38px] shrink-0 rounded-full bg-accent-fill px-[18px] text-sm font-extrabold text-white hover:brightness-110 disabled:opacity-50"
           >
-            {isExecuting ? "Running…" : "Run"}
+            {isExecuting ? t("Running…") : t("Run")}
           </button>
         </form>
       )}

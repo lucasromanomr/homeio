@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { useEffect, useRef } from "react";
 import { useUpdateLog } from "@/modules/shell/hooks/useUpdateLog";
 
@@ -14,6 +15,7 @@ type UpdateLogPaneProps = {
  * and an update is not something to offer people buttons in the middle of.
  */
 export function UpdateLogPane({ enabled }: UpdateLogPaneProps) {
+  const t = useT();
   const { lines, available, unavailableReason, isLoading } = useUpdateLog(enabled);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const pinnedToBottomRef = useRef(true);
@@ -41,7 +43,7 @@ export function UpdateLogPane({ enabled }: UpdateLogPaneProps) {
     // A dark terminal card in both themes, as on the "Update failed" board.
     <div className="w-full overflow-hidden rounded-[18px] border border-white/8 bg-[#1b1c22] text-left dark:bg-[#0e0f12]">
       <div className="flex h-[42px] items-center px-4 text-sm font-bold text-[#d8dbe0]">
-        Updater output
+        {t("Updater output")}
       </div>
       <div
         ref={scrollerRef}
@@ -54,11 +56,11 @@ export function UpdateLogPane({ enabled }: UpdateLogPaneProps) {
         data-testid="update-log-pane"
         role="log"
         aria-live="polite"
-        aria-label="Updater output"
+        aria-label={t("Updater output")}
       >
         {lines.length === 0 ? (
           <p className="text-[#a9aeb8]">
-            {isLoading ? "Attaching to the updater…" : "Waiting for the updater to start…"}
+            {isLoading ? t("Attaching to the updater…") : t("Waiting for the updater to start…")}
           </p>
         ) : (
           lines.map((line, index) => (

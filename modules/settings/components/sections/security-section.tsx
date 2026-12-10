@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import type { SystemSecurityPolicy, SystemSecuritySettings } from "@/lib/shared/contracts/system";
@@ -19,7 +20,6 @@ import {
   errorText,
 } from "@/modules/settings/components/settings-parts";
 import {
-  capitalize,
   formatDuration,
   isBanDurationValid,
   isMaxRetriesValid,
@@ -44,6 +44,7 @@ function current(security: SettingsBackend["security"]): SystemSecuritySettings 
 }
 
 function SecurityDialog({ editing, backend, onOpenChange }: { editing: Editing; backend: SettingsBackend; onOpenChange: (open: boolean) => void }) {
+  const t = useT();
   const security = backend.security;
   const [draft, setDraft] = useState(() => current(security));
   const [retries, setRetries] = useState(String(security.fail2ban.maxRetries));
@@ -65,7 +66,7 @@ function SecurityDialog({ editing, backend, onOpenChange }: { editing: Editing; 
       );
       onOpenChange(false);
     } catch (reason) {
-      setError(errorText(reason, "The settings couldn’t be saved."));
+      setError(errorText(reason, t("The settings couldn’t be saved.")));
     } finally {
       setSaving(false);
     }
@@ -75,7 +76,7 @@ function SecurityDialog({ editing, backend, onOpenChange }: { editing: Editing; 
     <select className={FIELD} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value as SystemSecurityPolicy)}>
       {policies.map((policy) => (
         <option key={policy} value={policy}>
-          {capitalize(policy)}
+          {policyLabel(policy)}
         </option>
       ))}
     </select>
@@ -85,24 +86,24 @@ function SecurityDialog({ editing, backend, onOpenChange }: { editing: Editing; 
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{editing === "firewall" ? "Firewall" : "Intrusion prevention"}</DialogTitle>
+          <DialogTitle>{editing === "firewall" ? t("Firewall") : t("Intrusion prevention")}</DialogTitle>
           <DialogDescription>
             {editing === "firewall"
-              ? "UFW decides what may reach this server from the internet. Your home network, Tailscale and apps always get in."
-              : "Fail2ban bans an address that keeps failing to sign in."}
+              ? t("UFW decides what may reach this server from the internet. Your home network, Tailscale and apps always get in.")
+              : t("Fail2ban bans an address that keeps failing to sign in.")}
           </DialogDescription>
         </DialogHeader>
         {editing === "firewall" ? (
           <>
             <label className="flex items-center justify-between gap-3 text-[15px] font-bold">
-              Firewall on
-              <Switch checked={draft.firewallEnabled} onCheckedChange={(firewallEnabled) => setDraft({ ...draft, firewallEnabled })} aria-label="Firewall on" />
+              {t("Firewall on")}
+              <Switch checked={draft.firewallEnabled} onCheckedChange={(firewallEnabled) => setDraft({ ...draft, firewallEnabled })} aria-label={t("Firewall on")} />
             </label>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Incoming">
+              <Field label={t("Incoming")}>
                 {policySelect(draft.firewallIncomingPolicy, (firewallIncomingPolicy) => setDraft({ ...draft, firewallIncomingPolicy }), !draft.firewallEnabled)}
               </Field>
-              <Field label="Outgoing">
+              <Field label={t("Outgoing")}>
                 {policySelect(draft.firewallOutgoingPolicy, (firewallOutgoingPolicy) => setDraft({ ...draft, firewallOutgoingPolicy }), !draft.firewallEnabled)}
               </Field>
             </div>
@@ -110,19 +111,22 @@ function SecurityDialog({ editing, backend, onOpenChange }: { editing: Editing; 
         ) : (
           <>
             <label className="flex items-center justify-between gap-3 text-[15px] font-bold">
-              Intrusion prevention on
-              <Switch checked={draft.fail2banEnabled} onCheckedChange={(fail2banEnabled) => setDraft({ ...draft, fail2banEnabled })} aria-label="Intrusion prevention on" />
+              {t("Intrusion prevention on")}
+              <Switch checked={draft.fail2banEnabled} onCheckedChange={(fail2banEnabled) => setDraft({ ...draft, fail2banEnabled })} aria-label={t("Intrusion prevention on")} />
             </label>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Ban after" hint={isMaxRetriesValid(maxRetries) ? "failed sign-ins" : `Between ${security.fail2ban.maxRetriesBounds.min} and ${security.fail2ban.maxRetriesBounds.max}.`}>
+              <Field label={t("Ban after")} hint={isMaxRetriesValid(maxRetries) ? t("failed sign-ins") : t("Between {min} and {max}.", { min: security.fail2ban.maxRetriesBounds.min, max: security.fail2ban.maxRetriesBounds.max })}>
                 <input className={FIELD} type="number" value={retries} disabled={!draft.fail2banEnabled} onChange={(event) => setRetries(event.target.value)} />
               </Field>
               <Field
-                label="For"
+                label={t("For")}
                 hint={
                   isBanDurationValid(banSeconds)
-                    ? "minutes"
-                    : `Between ${Math.ceil(security.fail2ban.banDurationBounds.min / 60)} and ${Math.floor(security.fail2ban.banDurationBounds.max / 60)} minutes.`
+                    ? t("minutes")
+                    : t("Between {min} and {max} minutes.", {
+                        min: Math.ceil(security.fail2ban.banDurationBounds.min / 60),
+                        max: Math.floor(security.fail2ban.banDurationBounds.max / 60),
+                      })
                 }
               >
                 <input className={FIELD} type="number" value={minutes} disabled={!draft.fail2banEnabled} onChange={(event) => setMinutes(event.target.value)} />
@@ -133,10 +137,10 @@ function SecurityDialog({ editing, backend, onOpenChange }: { editing: Editing; 
         {error ? <Notice tone="bad">{error}</Notice> : null}
         <DialogFooter>
           <button type="button" className={SECONDARY_BUTTON} onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button type="button" className={PRIMARY_BUTTON} disabled={!valid || saving} onClick={() => void save()}>
-            {saving ? "Saving…" : "Save"}
+            {saving ? t("Saving…") : t("Save")}
           </button>
         </DialogFooter>
       </DialogContent>
@@ -145,6 +149,7 @@ function SecurityDialog({ editing, backend, onOpenChange }: { editing: Editing; 
 }
 
 export function SecuritySection({ backend, isDemoMode }: { backend: SettingsBackend; isDemoMode: boolean }) {
+  const t = useT();
   const security = backend.security;
   const [editing, setEditing] = useState<Editing | null>(null);
   const firewall = security.firewall.enabled;
@@ -154,47 +159,53 @@ export function SecuritySection({ backend, isDemoMode }: { backend: SettingsBack
 
   return (
     <>
-      {isDemoMode ? <Notice tone="info">This is the demo: the firewall and intrusion prevention can’t be changed.</Notice> : null}
+      {isDemoMode ? <Notice tone="info">{t("This is the demo: the firewall and intrusion prevention can’t be changed.")}</Notice> : null}
       {security.error ? <Notice>{security.error}</Notice> : null}
       <Hero
-        label="Security"
+        label={t("Security")}
         icon="secret-key"
-        title={on === 3 ? "Well protected" : "Could be safer"}
-        sub={`${on} of 3 ${on === 1 ? "protection is" : "protections are"} on.${on < 3 ? " Turn the others on below." : ""}`}
+        title={on === 3 ? t("Well protected") : t("Could be safer")}
+        sub={`${on === 1 ? t("1 of 3 protections is on.") : t("{count} of 3 protections are on.", { count: on })}${on < 3 ? ` ${t("Turn the others on below.")}` : ""}`}
         chips={[
-          firewall ? { text: "Firewall on", tone: "ok" } : { text: "Firewall off", tone: "warn" },
-          fail2ban ? { text: "Banning repeat failures", tone: "ok" } : { text: "No intrusion prevention", tone: "warn" },
+          firewall ? { text: t("Firewall on"), tone: "ok" } : { text: t("Firewall off"), tone: "warn" },
+          fail2ban ? { text: t("Banning repeat failures"), tone: "ok" } : { text: t("No intrusion prevention"), tone: "warn" },
         ]}
         stats={[
-          { label: "Ban after", value: `${security.fail2ban.maxRetries} tries` },
-          { label: "Ban for", value: formatDuration(security.fail2ban.banDuration) },
-          { label: "Incoming", value: security.firewall.enabled ? capitalize(security.firewall.incomingPolicy) : "Off" },
-          { label: "Outgoing", value: security.firewall.enabled ? capitalize(security.firewall.outgoingPolicy) : "Off" },
+          { label: t("Ban after"), value: t("{count} tries", { count: security.fail2ban.maxRetries }) },
+          { label: t("Ban for"), value: formatDuration(security.fail2ban.banDuration) },
+          { label: t("Incoming"), value: security.firewall.enabled ? policyLabel(security.firewall.incomingPolicy) : t("Off") },
+          { label: t("Outgoing"), value: security.firewall.enabled ? policyLabel(security.firewall.outgoingPolicy) : t("Off") },
         ]}
       />
       <CardGrid>
-        <Card title="Protections" wide>
+        <Card title={t("Protections")} wide>
           <Gallery cols={3}>
             <GalleryItem
               icon="firewall"
-              title="Firewall"
-              sub={firewall ? `Incoming ${security.firewall.incomingPolicy === "allow" ? "allowed" : "blocked"} unless a rule says otherwise` : "Everything can reach the server"}
-              chip={firewall ? "On" : "Off"}
+              title={t("Firewall")}
+              sub={
+                firewall
+                  ? security.firewall.incomingPolicy === "allow"
+                    ? t("Incoming allowed unless a rule says otherwise")
+                    : t("Incoming blocked unless a rule says otherwise")
+                  : t("Everything can reach the server")
+              }
+              chip={firewall ? t("On") : t("Off")}
               tone={firewall ? "ok" : "off"}
-              action={{ label: "Rules", onClick: () => setEditing("firewall"), disabled: locked }}
+              action={{ label: t("Rules"), onClick: () => setEditing("firewall"), disabled: locked }}
             />
             <GalleryItem
               icon="secret-key"
-              title="Intrusion prevention"
-              sub={`Ban after ${security.fail2ban.maxRetries} failed sign-ins, ${formatDuration(security.fail2ban.banDuration)}`}
-              chip={fail2ban ? "On" : "Off"}
+              title={t("Intrusion prevention")}
+              sub={t("Ban after {maxRetries} failed sign-ins, {duration}", { maxRetries: security.fail2ban.maxRetries, duration: formatDuration(security.fail2ban.banDuration) })}
+              chip={fail2ban ? t("On") : t("Off")}
               tone={fail2ban ? "ok" : "off"}
-              action={{ label: "Settings", onClick: () => setEditing("fail2ban"), disabled: locked }}
+              action={{ label: t("Settings"), onClick: () => setEditing("fail2ban"), disabled: locked }}
             />
-            <GalleryItem icon="backup-code" title="Password before risky actions" sub="Formatting, resets, restores" chip="On" tone="ok" />
+            <GalleryItem icon="backup-code" title={t("Password before risky actions")} sub={t("Formatting, resets, restores")} chip={t("On")} tone="ok" />
           </Gallery>
         </Card>
-        <Card title="Recent sign-ins" wide>
+        <Card title={t("Recent sign-ins")} wide>
           <RecentSignIns />
         </Card>
       </CardGrid>
@@ -203,9 +214,16 @@ export function SecuritySection({ backend, isDemoMode }: { backend: SettingsBack
   );
 }
 
+const POLICY_LABELS: Record<SystemSecurityPolicy, string> = { allow: msg("Allow"), deny: msg("Deny"), reject: msg("Reject") };
+
+function policyLabel(policy: SystemSecurityPolicy) {
+  return translateNow(POLICY_LABELS[policy] ?? policy);
+}
+
 const OUTCOME: Record<SignInEvent["outcome"], "ok" | "warn" | "bad"> = { success: "ok", failed: "warn", blocked: "bad" };
 
 function RecentSignIns() {
+  const t = useT();
   const signIns = useQuery({
     queryKey: ["settings", "sign-ins"],
     queryFn: async () => {
@@ -216,7 +234,7 @@ function RecentSignIns() {
   });
   const events = signIns.data ?? [];
   if (signIns.isSuccess && events.length === 0) {
-    return <Row icon="machines" label="No sign-ins yet" hint="Each one appears here, with the attempts that failed" />;
+    return <Row icon="machines" label={t("No sign-ins yet")} hint={t("Each one appears here, with the attempts that failed")} />;
   }
   return (
     <>
@@ -225,10 +243,10 @@ function RecentSignIns() {
           key={`${event.at}-${event.ip}`}
           icon={isHomeioApp(event.userAgent) ? "phone" : "machines"}
           label={event.outcome === "success" ? deviceName(event.userAgent) : `“${event.username}” · ${deviceName(event.userAgent)}`}
-          hint={event.ip ? networkOf(event.ip) : "Unknown address"}
+          hint={event.ip ? networkOf(event.ip) : t("Unknown address")}
         >
           <Chip tone={OUTCOME[event.outcome]}>
-            {event.outcome === "blocked" ? "Blocked" : event.outcome === "failed" ? "Wrong password" : seenLabel(event.at).replace("Active", "Now")}
+            {event.outcome === "blocked" ? t("Blocked") : event.outcome === "failed" ? t("Wrong password") : seenLabel(event.at, Date.now(), t("Now"))}
           </Chip>
         </Row>
       ))}

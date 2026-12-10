@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { AppTile } from "@/components/icons/homeio-icon";
 import { orderBy } from "@/lib/desktop/appearance";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,7 @@ export function DesktopApps({
   onOpenApp: (target: AppActionTarget, tab: AppWindowTab) => void;
   onOpenTerminal: (target: AppActionTarget) => void;
 }) {
+  const t = useT();
   const menu = useAppMenu({ onOpenApp, onOpenTerminal });
   const { apps, openDashboardForApp } = menu.controller;
   const { links, remove } = useDesktopLinks();
@@ -75,7 +77,7 @@ export function DesktopApps({
       )}
     >
       <nav
-        aria-label="Apps on the desktop"
+        aria-label={t("Apps on the desktop")}
         style={{ width: cols * CELL }}
         // ponytail: scrolls past what fits above the taskbar; pages or an "All apps" tile if that gets crowded.
         className="pointer-events-auto grid max-h-[calc(100vh-15vh-116px)] max-w-full grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-y-[18px] overflow-y-auto"
@@ -93,7 +95,7 @@ export function DesktopApps({
                 <ContextMenuTrigger asChild disabled={editing}>
                   <button
                     type="button"
-                    aria-label={editing ? `Move ${link.name}` : `Open ${link.name}`}
+                    aria-label={editing ? t("Move {name}", { name: link.name }) : t("Open {name}", { name: link.name })}
                     onClick={editing ? undefined : () => openLink(link.url)}
                     {...reorder.itemProps(id)}
                     className={cn("flex min-w-0 flex-col items-center gap-2 rounded-[20px] py-2", editing && "cursor-grab", jiggle)}
@@ -118,7 +120,7 @@ export function DesktopApps({
                   onEdit={() => setEditingLink(link)}
                   onRemove={() =>
                     remove.mutate(link.id, {
-                      onSuccess: () => toast.success(`${link.name} removed`),
+                      onSuccess: () => toast.success(t("{name} removed", { name: link.name })),
                       onError: (error) => toast.error(error.message),
                     })
                   }
@@ -135,7 +137,7 @@ export function DesktopApps({
               <ContextMenuTrigger asChild disabled={editing}>
                 <button
                   type="button"
-                  aria-label={editing ? `Move ${app.name}` : `Open ${app.name}`}
+                  aria-label={editing ? t("Move {name}", { name: app.name }) : t("Open {name}", { name: app.name })}
                   onClick={
                     editing ? undefined : () => void openDashboardForApp(app)
                   }
@@ -196,7 +198,7 @@ export function DesktopApps({
                 app={app}
                 label={
                   app.updateAvailable && view.tone === "ok"
-                    ? "Update ready"
+                    ? t("Update ready")
                     : view.label
                 }
                 tone={view.tone}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg, uiLocale } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { Check } from "@/components/icons/platform-icons";
@@ -17,17 +18,17 @@ import { useEffect, useState } from "react";
 export type StartedRestore = { restoreId: string; backup: SystemBackupSummary };
 
 const RESTORES: { text: string; ok: boolean }[] = [
-  { text: "Account and password", ok: true },
-  { text: "Settings and scheduled tasks", ok: true },
-  { text: "Apps and their data", ok: true },
-  { text: "Your files: not in the backup, copy them back", ok: false },
+  { text: msg("Account and password"), ok: true },
+  { text: msg("Settings and scheduled tasks"), ok: true },
+  { text: msg("Apps and their data"), ok: true },
+  { text: msg("Your files: not in the backup, copy them back"), ok: false },
 ];
 
 /** "30 September 2026, 03:00", as on the canvas. */
 function backupTitle(backup: SystemBackupSummary) {
   const date = new Date(backup.createdAt);
-  const day = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  return `${day}, ${date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+  const day = date.toLocaleDateString(uiLocale() === "en-US" ? "en-GB" : uiLocale(), { day: "numeric", month: "long", year: "numeric" });
+  return `${day}, ${date.toLocaleTimeString(uiLocale() === "en-US" ? "en-GB" : uiLocale(), { hour: "2-digit", minute: "2-digit" })}`;
 }
 
 function SourcePill({ icon, label, checked, onSelect }: { icon: HomeioIconName; label: string; checked: boolean; onSelect: () => void }) {
@@ -57,6 +58,7 @@ export function RestoreStep({
   onBack: () => void;
   onStarted: (started: StartedRestore) => void;
 }) {
+  const t = useT();
   const [sources, setSources] = useState<SetupBackupSources | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [looking, setLooking] = useState(0);
@@ -70,7 +72,7 @@ export function RestoreStep({
     fetch("/api/public/setup/backups")
       .then(async (response) => {
         const json = (await response.json().catch(() => ({}))) as { data?: SetupBackupSources; error?: string };
-        if (!response.ok || !json.data) throw new Error(json.error ?? "Backups couldn’t be listed.");
+        if (!response.ok || !json.data) throw new Error(json.error ?? translateNow("Backups couldn’t be listed."));
         return json.data;
       })
       .then((data) => {
@@ -78,7 +80,7 @@ export function RestoreStep({
         setSources(data);
         setLoadError(null);
       })
-      .catch((reason) => !cancelled && setLoadError(errorMessage(reason, "Backups couldn’t be listed.")));
+      .catch((reason) => !cancelled && setLoadError(errorMessage(reason, msg("Backups couldn’t be listed."))));
     return () => {
       cancelled = true;
     };
@@ -95,10 +97,10 @@ export function RestoreStep({
     setError(null);
     try {
       const body = drive ? { source: "usb", driveId: drive.driveId, backupId: chosen.id } : { source: "server", backupId: chosen.id };
-      const started = await sendJson<{ data: { restoreId: string } }>("/api/public/setup/restore", "POST", body, "The restore couldn’t start.");
+      const started = await sendJson<{ data: { restoreId: string } }>("/api/public/setup/restore", "POST", body, msg("The restore couldn’t start."));
       onStarted({ restoreId: started.data.restoreId, backup: chosen });
     } catch (reason) {
-      setError(errorMessage(reason, "The restore couldn’t start."));
+      setError(errorMessage(reason, msg("The restore couldn’t start.")));
       setBusy(false);
     }
   }
@@ -106,36 +108,36 @@ export function RestoreStep({
   return (
     <>
       <div className={cn("flex flex-col gap-3", RISE_340)}>
-        <div role="radiogroup" aria-label="Where is the backup?" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          <SourcePill icon="homeio-box" label="This server" checked={source === "server"} onSelect={() => setSource("server")} />
+        <div role="radiogroup" aria-label={t("Where is the backup?")} className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <SourcePill icon="homeio-box" label={t("This server")} checked={source === "server"} onSelect={() => setSource("server")} />
           {sources?.usb.length ? (
             sources.usb.map((entry) => (
               <SourcePill key={entry.driveId} icon="usb-drive" label={entry.name} checked={source === entry.driveId} onSelect={() => setSource(entry.driveId)} />
             ))
           ) : (
-            <SourcePill icon="usb-drive" label="USB disk" checked={source === "usb"} onSelect={() => setSource("usb")} />
+            <SourcePill icon="usb-drive" label={t("USB disk")} checked={source === "usb"} onSelect={() => setSource("usb")} />
           )}
         </div>
 
         {sources === null && !loadError ? (
-          <p className="text-sm font-semibold text-fg-2">Looking for backups…</p>
+          <p className="text-sm font-semibold text-fg-2">{t("Looking for backups…")}</p>
         ) : backups.length === 0 ? (
           <div className="flex flex-wrap items-center gap-3 rounded-[18px] bg-[var(--wizard-panel,var(--surface-2))] px-4 py-3.5">
             <span className="flex-1 text-sm font-semibold text-fg-2">
               {source === "server"
-                ? "No backups on this server. Plug in the USB disk that has one."
+                ? t("No backups on this server. Plug in the USB disk that has one.")
                 : drive
-                  ? `No Homeio backups on ${drive.name}. They live in Backups/homeio.`
-                  : "Plug in the USB disk with your backup, then look again."}
+                  ? t("No Homeio backups on {name}. They live in Backups/homeio.", { name: drive.name })
+                  : t("Plug in the USB disk with your backup, then look again.")}
             </span>
             <button type="button" onClick={() => setLooking((count) => count + 1)} className="h-9 rounded-full bg-surface px-4 text-sm font-bold shadow-[var(--shadow-hairline)] hover:bg-surface-2">
-              Look again
+              {t("Look again")}
             </button>
           </div>
         ) : (
           <>
-            <span className="mt-0.5 text-sm font-bold">Found on {drive ? drive.name : "this server"}</span>
-            <div role="radiogroup" aria-label="Backups" className="flex flex-col gap-2">
+            <span className="mt-0.5 text-sm font-bold">{drive ? t("Found on {name}", { name: drive.name }) : t("Found on this server")}</span>
+            <div role="radiogroup" aria-label={t("Backups")} className="flex flex-col gap-2">
               {backups.map((backup) => {
                 const checked = chosen?.id === backup.id;
                 return (
@@ -154,7 +156,7 @@ export function RestoreStep({
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="text-[15px] font-extrabold">{backupTitle(backup)}</span>
                       <span className="truncate text-[13px] font-semibold text-fg-2">
-                        Homeio {backup.appVersion} · {backup.hostname}
+                        {t("Homeio {appVersion} ·", { appVersion: backup.appVersion })} {backup.hostname}
                       </span>
                     </span>
                     <span className="text-sm font-extrabold">{formatFileSize(backup.sizeBytes)}</span>
@@ -189,7 +191,13 @@ export function RestoreStep({
   );
 }
 
-const STAGES = ["Checked the backup", "Restored files, account and settings", "Started the apps again", "Restarting Homeio", "Ready to sign in"];
+const STAGES = [
+  msg("Checked the backup"),
+  msg("Restored files, account and settings"),
+  msg("Started the apps again"),
+  msg("Restarting Homeio"),
+  msg("Ready to sign in"),
+];
 
 /** Which of the stages above the restore script has reached. */
 export function restoreStage(outcome: Pick<SystemRestoreOutcome, "status" | "step"> | null, reachable: boolean): number {
@@ -206,6 +214,7 @@ export function restoreStage(outcome: Pick<SystemRestoreOutcome, "status" | "ste
 }
 
 export function RestoringStep({ started, onBack }: { started: StartedRestore; onBack: () => void }) {
+  const t = useT();
   const [outcome, setOutcome] = useState<SystemRestoreOutcome | null>(null);
   const [reachable, setReachable] = useState(true);
 
@@ -256,29 +265,29 @@ export function RestoringStep({ started, onBack }: { started: StartedRestore; on
                   </svg>
                 ) : null}
               </span>
-              <span className={cn("flex-1 text-[15px]", now ? "font-extrabold" : "font-semibold", !done && !now && "text-fg-2")}>{label}</span>
+              <span className={cn("flex-1 text-[15px]", now ? "font-extrabold" : "font-semibold", !done && !now && "text-fg-2")}>{t(label)}</span>
               <span className="text-[13px] font-semibold text-fg-2">
-                {index === 0 && stage > 0 ? `${formatFileSize(started.backup.sizeBytes)} · intact` : ""}
+                {index === 0 && stage > 0 ? t("{fileSize} · intact", { fileSize: formatFileSize(started.backup.sizeBytes) }) : ""}
               </span>
             </li>
           );
         })}
       </ol>
-      <div role="progressbar" aria-label="Restoring" aria-valuemin={0} aria-valuemax={100} aria-valuenow={stage * 25} className="h-2 overflow-hidden rounded-full bg-surface-2">
+      <div role="progressbar" aria-label={t("Restoring")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={stage * 25} className="h-2 overflow-hidden rounded-full bg-surface-2">
         <div className="h-full rounded-full bg-accent-fill transition-[width] duration-500" style={{ width: `${Math.max(6, stage * 25)}%` }} />
       </div>
       {failed ? (
         <>
           <StepError>{outcome.message}</StepError>
-          <StepFooter next="Choose another backup" onNext={onBack} />
+          <StepFooter next={t("Choose another backup")} onNext={onBack} />
         </>
       ) : stage === 4 ? (
-        <StepFooter next="Sign in" onNext={() => window.location.assign("/login")} />
+        <StepFooter next={t("Sign in")} onNext={() => window.location.assign("/login")} />
       ) : (
         <span className="text-sm font-semibold text-fg-2">
           {reachable
-            ? "Keep the server plugged in; this page reconnects by itself when Homeio restarts."
-            : "Homeio is offline while it restores and restarts. Keep the server plugged in; this page reconnects by itself."}
+            ? t("Keep the server plugged in; this page reconnects by itself when Homeio restarts.")
+            : t("Homeio is offline while it restores and restarts. Keep the server plugged in; this page reconnects by itself.")}
         </span>
       )}
     </>

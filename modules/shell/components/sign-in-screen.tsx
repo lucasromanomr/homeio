@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, uiLocale } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { Eye, EyeOff, Power } from "@/components/icons/platform-icons";
 import { useDomTheme } from "@/hooks/useDomTheme";
@@ -49,15 +50,15 @@ type SignInScreenProps = {
 function describeTotpError(code: TwoFactorErrorCode | undefined, fallback: string) {
   switch (code) {
     case "invalid_totp":
-      return "That code doesn't match. Check the time on your device and try again.";
+      return translateNow("That code doesn't match. Check the time on your device and try again.");
     case "invalid_backup_code":
-      return "That backup code isn't valid or has already been used.";
+      return translateNow("That backup code isn't valid or has already been used.");
     case "partial_auth_expired":
-      return "Your sign-in window expired. Enter your password again.";
+      return translateNow("Your sign-in window expired. Enter your password again.");
     case "partial_auth_consumed":
-      return "This sign-in attempt was already finalised. Start over.";
+      return translateNow("This sign-in attempt was already finalised. Start over.");
     case "too_many_attempts":
-      return "Too many attempts. Wait a moment before trying again.";
+      return translateNow("Too many attempts. Wait a moment before trying again.");
     default:
       return fallback;
   }
@@ -82,6 +83,7 @@ const GLASS =
 const LINK = "font-bold text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.35)] hover:underline";
 
 export function SignInScreen(props: SignInScreenProps) {
+  const t = useT();
   const { wallpaper, username: knownUsername, isDemoMode = false } = props;
   const theme = useDomTheme();
   const router = useRouter();
@@ -170,7 +172,7 @@ export function SignInScreen(props: SignInScreenProps) {
                 ? DEFAULT_RETRY_DELAY_SECONDS
                 : 0;
         if (retryAfter > 0) setRetryCountdown(retryAfter);
-        throw new Error(json.error ?? "That password didn't work.");
+        throw new Error(json.error ?? t("That password didn't work."));
       }
 
       const payload = (await response.json().catch(() => ({}))) as { data?: LoginResponseData };
@@ -185,7 +187,7 @@ export function SignInScreen(props: SignInScreenProps) {
         router.refresh();
       });
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Sign-in failed");
+      setError(submitError instanceof Error ? submitError.message : t("Sign-in failed"));
     } finally {
       setIsSubmitting(false);
     }
@@ -212,7 +214,7 @@ export function SignInScreen(props: SignInScreenProps) {
           backToPassword();
         }
         setCode("");
-        throw new Error(describeTotpError(payload.code, payload.error ?? "Sign-in failed"));
+        throw new Error(describeTotpError(payload.code, payload.error ?? t("Sign-in failed")));
       }
 
       leave(() => {
@@ -220,7 +222,7 @@ export function SignInScreen(props: SignInScreenProps) {
         router.refresh();
       });
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Sign-in failed");
+      setError(submitError instanceof Error ? submitError.message : t("Sign-in failed"));
     } finally {
       setIsSubmitting(false);
     }
@@ -278,13 +280,13 @@ export function SignInScreen(props: SignInScreenProps) {
         </span>
         <span className={cn(GLASS, "flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold")}>
           <span className="animate-homeio-pulse size-2 rounded-full bg-ok shadow-[0_0_0_3px_rgba(34,197,94,0.25)]" />
-          Online
+          {t("Online")}
         </span>
       </header>
 
       <div className="absolute inset-x-0 top-[118px] flex flex-col items-center [text-shadow:0_2px_24px_rgba(0,0,0,0.22)]">
         <span className="text-[22px] font-bold tracking-[0.01em]">
-          {now ? now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) : " "}
+          {now ? now.toLocaleDateString(uiLocale(), { weekday: "long", day: "numeric", month: "long" }) : " "}
         </span>
         <span className="mt-0.5 text-[clamp(96px,14vw,196px)] leading-[0.95] font-bold tracking-[-0.055em]">
           {now ? formatShortTime(now, timeFormat) : " "}
@@ -294,7 +296,7 @@ export function SignInScreen(props: SignInScreenProps) {
       <div className="absolute bottom-24 left-1/2 flex w-[min(340px,calc(100vw-32px))] -translate-x-1/2 flex-col items-center gap-3">
         {showRestoreBanner ? (
           <p className={cn(GLASS, "mb-2 rounded-2xl px-4 py-2.5 text-center text-sm font-semibold")}>
-            Restore finished. Sign in with the password that was active when the backup was taken.
+            {t("Restore finished. Sign in with the password that was active when the backup was taken.")}
           </p>
         ) : null}
 
@@ -302,14 +304,14 @@ export function SignInScreen(props: SignInScreenProps) {
           {name ? name.charAt(0).toUpperCase() : <HomeioIcon name="system" size={44} />}
         </span>
         <span className="text-xl font-extrabold [text-shadow:0_1px_10px_rgba(0,0,0,0.3)]">
-          {name ? displayName(name) : "Welcome back"}
+          {name ? displayName(name) : t("Welcome back")}
         </span>
 
         {step.kind === "password" ? (
-          <form onSubmit={submitPassword} aria-label={props.mode === "unlock" ? "Unlock" : "Sign in"} className="flex w-full flex-col items-center gap-3">
+          <form onSubmit={submitPassword} aria-label={props.mode === "unlock" ? t("Unlock") : t("Sign in")} className="flex w-full flex-col items-center gap-3">
             {knownUsername === null && !isDemoMode ? (
               <label className={cn(GLASS, "flex h-[54px] w-full items-center rounded-full bg-[var(--lock-glass-strong)] px-[18px]")}>
-                <span className="sr-only">Username</span>
+                <span className="sr-only">{t("Username")}</span>
                 <input
                   type="text"
                   autoComplete="username"
@@ -317,7 +319,7 @@ export function SignInScreen(props: SignInScreenProps) {
                   spellCheck={false}
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
-                  placeholder="Username"
+                  placeholder={t("Username")}
                   className="min-w-0 flex-1 bg-transparent text-base font-semibold text-[var(--lock-text)] outline-none placeholder:text-[var(--lock-text)]/55"
                   autoFocus
                 />
@@ -328,7 +330,7 @@ export function SignInScreen(props: SignInScreenProps) {
                 <rect x="5" y="11" width="14" height="10" rx="2.5" />
                 <path d="M8 11V8a4 4 0 0 1 8 0v3" />
               </svg>
-              <span className="sr-only">Password</span>
+              <span className="sr-only">{t("Password")}</span>
               <input
                 type={isPasswordVisible ? "text" : "password"}
                 autoComplete="current-password"
@@ -337,14 +339,14 @@ export function SignInScreen(props: SignInScreenProps) {
                   setPassword(event.target.value);
                   setError(null);
                 }}
-                placeholder="Password"
+                placeholder={t("Password")}
                 aria-invalid={error ? true : undefined}
                 className="min-w-0 flex-1 bg-transparent text-base font-semibold text-[var(--lock-text)] outline-none placeholder:text-[var(--lock-text)]/55"
                 autoFocus={knownUsername !== null || isDemoMode}
               />
               <button
                 type="button"
-                aria-label={isPasswordVisible ? "Hide password" : "Show password"}
+                aria-label={isPasswordVisible ? t("Hide password") : t("Show password")}
                 onClick={() => setIsPasswordVisible((value) => !value)}
                 className="flex size-9 shrink-0 items-center justify-center rounded-full opacity-70 hover:opacity-100"
               >
@@ -354,10 +356,10 @@ export function SignInScreen(props: SignInScreenProps) {
                 type="submit"
                 aria-label={
                   retryCountdown > 0
-                    ? `Try again in ${retryCountdown}s`
+                    ? t("Try again in {retryCountdown}s", { retryCountdown })
                     : props.mode === "unlock"
-                      ? "Unlock"
-                      : "Sign in"
+                      ? t("Unlock")
+                      : t("Sign in")
                 }
                 disabled={isSubmitting || !password.trim() || retryCountdown > 0}
                 className="flex size-[42px] shrink-0 items-center justify-center rounded-full bg-accent-fill text-white transition-[background-color,transform] hover:bg-accent-hover active:scale-95 disabled:opacity-60"
@@ -376,7 +378,7 @@ export function SignInScreen(props: SignInScreenProps) {
           </form>
         ) : (
           <form
-            aria-label={step.kind === "code" ? "Two-factor code" : "Backup code"}
+            aria-label={step.kind === "code" ? t("Two-factor code") : t("Backup code")}
             className="flex w-full flex-col items-center gap-3"
             onSubmit={(event) => {
               event.preventDefault();
@@ -385,12 +387,12 @@ export function SignInScreen(props: SignInScreenProps) {
           >
             <span className="text-[15px] font-semibold [text-shadow:0_1px_8px_rgba(0,0,0,0.35)]">
               {step.kind === "code"
-                ? "Enter the 6-digit code from your authenticator app"
-                : "Enter one of your backup codes"}
+                ? t("Enter the 6-digit code from your authenticator app")
+                : t("Enter one of your backup codes")}
             </span>
             {step.kind === "code" ? (
               <label className="relative flex items-center gap-2">
-                <span className="sr-only">Two-factor code</span>
+                <span className="sr-only">{t("Two-factor code")}</span>
                 <input
                   ref={codeInput}
                   inputMode="numeric"
@@ -424,7 +426,7 @@ export function SignInScreen(props: SignInScreenProps) {
             ) : (
               <label className={cn(GLASS, "flex h-[54px] w-full items-center gap-2.5 rounded-full bg-[var(--lock-glass-strong)] pr-1.5 pl-[18px]")}>
                 <HomeioIcon name="backup-code" size={26} />
-                <span className="sr-only">Backup code</span>
+                <span className="sr-only">{t("Backup code")}</span>
                 <input
                   ref={codeInput}
                   value={code}
@@ -436,7 +438,7 @@ export function SignInScreen(props: SignInScreenProps) {
                 />
                 <button
                   type="submit"
-                  aria-label="Sign in"
+                  aria-label={t("Sign in")}
                   disabled={isSubmitting || !code.trim()}
                   className="flex size-[42px] shrink-0 items-center justify-center rounded-full bg-accent-fill text-white hover:bg-accent-hover disabled:opacity-60"
                 >
@@ -460,11 +462,11 @@ export function SignInScreen(props: SignInScreenProps) {
                   );
                 }}
               >
-                {step.kind === "code" ? "Use a backup code" : "Use your authenticator app"}
+                {step.kind === "code" ? t("Use a backup code") : t("Use your authenticator app")}
               </button>
               <span aria-hidden className="opacity-60">·</span>
               <button type="button" className={LINK} onClick={backToPassword}>
-                Back
+                {t("Back")}
               </button>
             </span>
           </form>
@@ -479,7 +481,7 @@ export function SignInScreen(props: SignInScreenProps) {
         >
           {/* During the pause after a miss, say so: a try now is refused, not wrong. */}
           {retryCountdown > 0 && step.kind === "password"
-            ? `${error ? error.replace(/\.?$/, ". ") : ""}Try again in ${retryCountdown}s.`
+            ? `${error ? error.replace(/\.?$/, ". ") : ""}${t("Try again in {seconds}s.", { seconds: retryCountdown })}`
             : (error ?? "")}
         </p>
       </div>
@@ -487,8 +489,8 @@ export function SignInScreen(props: SignInScreenProps) {
       {props.mode === "unlock" ? (
         <button
           type="button"
-          aria-label="Sign out"
-          title="Sign out"
+          aria-label={t("Sign out")}
+          title={t("Sign out")}
           onClick={() => void props.onSignOut()}
           className={cn(GLASS, "absolute bottom-7 left-7 flex size-12 items-center justify-center rounded-full hover:bg-[var(--lock-glass-strong)]")}
         >

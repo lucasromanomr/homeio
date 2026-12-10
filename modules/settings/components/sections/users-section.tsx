@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg, uiLocale } from "@/lib/i18n";
 import type { AccountOverview, SignedInDevice, TwoFactorStatus } from "@/lib/shared/contracts/auth";
 import type { RemoteAccessAccount } from "@/lib/shared/contracts/remote-access";
 import { cn } from "@/lib/utils";
@@ -48,6 +49,7 @@ function countdown(seconds: number) {
  * expires, and the countdown says how long the thing being held up stays live.
  */
 function PairPhone({ disabled }: { disabled: boolean }) {
+  const t = useT();
   const [pairing, setPairing] = useState<Pairing | null>(null);
   const [remaining, setRemaining] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -58,12 +60,12 @@ function PairPhone({ disabled }: { disabled: boolean }) {
     setError(null);
     try {
       const response = await fetch("/api/v1/auth/pairing", { method: "POST" });
-      if (!response.ok) throw new Error("A pairing code couldn’t be made.");
+      if (!response.ok) throw new Error(translateNow("A pairing code couldn’t be made."));
       const json = (await response.json()) as { data: Pairing };
       setPairing(json.data);
       setRemaining(secondsLeft(json.data.expiresAt));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "That didn’t work. Try again.");
+      setError(reason instanceof Error ? reason.message : translateNow("That didn’t work. Try again."));
     } finally {
       setBusy(false);
     }
@@ -84,7 +86,7 @@ function PairPhone({ disabled }: { disabled: boolean }) {
       {pairing ? (
         <div
           role="img"
-          aria-label="Pairing code"
+          aria-label={t("Pairing code")}
           className="size-[132px] shrink-0 rounded-2xl bg-white p-2 shadow-[0_2px_10px_rgba(0,0,0,0.12)] [&_svg]:size-full"
           // The endpoint returns a complete <svg> the server builds itself.
           dangerouslySetInnerHTML={{ __html: pairing.qrSvg }}
@@ -96,28 +98,28 @@ function PairPhone({ disabled }: { disabled: boolean }) {
           disabled={busy || disabled}
           className={cn(PRIMARY_BUTTON, "h-[132px] w-[132px] rounded-2xl whitespace-normal")}
         >
-          {busy ? "Making a code…" : "Show a code"}
+          {busy ? t("Making a code…") : t("Show a code")}
         </button>
       )}
       <span className="flex min-w-[min(100%,220px)] flex-1 flex-col gap-1.5">
-        <span className="text-sm font-bold">Scan with the Homeio app to sign in on a phone.</span>
+        <span className="text-sm font-bold">{t("Scan with the Homeio app to sign in on a phone.")}</span>
         {pairing ? (
           <>
             <span className={cn("text-[13px] font-medium tabular-nums", remaining <= 10 ? "text-warn-ink" : "text-fg-2")}>
-              Single use, expires in {countdown(remaining)}. It points at {pairing.origin}.
+              {t("Single use, expires in {countdown}. It points at {origin}.", { countdown: countdown(remaining), origin: pairing.origin })}
             </span>
             <button type="button" onClick={() => void mint()} disabled={busy} className="self-start text-[13px] font-extrabold text-link hover:underline">
-              New code
+              {t("New code")}
             </button>
           </>
         ) : (
-          <span className="text-[13px] font-medium text-fg-2">The phone is signed in as you: treat the code like a password while it’s up.</span>
+          <span className="text-[13px] font-medium text-fg-2">{t("The phone is signed in as you: treat the code like a password while it’s up.")}</span>
         )}
         {pairing && !pairing.reachable ? (
           <span role="alert" className="text-[13px] font-semibold text-warn-ink">
             {pairing.reason === "mdns"
-              ? "That is a .local name, which Android often can’t find. Open Homeio at its IP or tailnet address, then show a new code."
-              : "That address only works on this machine. Open Homeio from another device, or connect Tailscale, then show a new code."}
+              ? t("That is a .local name, which Android often can’t find. Open Homeio at its IP or tailnet address, then show a new code.")
+              : t("That address only works on this machine. Open Homeio from another device, or connect Tailscale, then show a new code.")}
           </span>
         ) : null}
         {error ? (
@@ -133,30 +135,45 @@ function PairPhone({ disabled }: { disabled: boolean }) {
 function formatDay(iso: string | null) {
   if (!iso) return null;
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString(undefined, { day: "numeric", month: "long" });
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString(uiLocale(), { day: "numeric", month: "long" });
 }
 
 const DAY = 86_400_000;
-const PLAN_NAMES = { monthly: "Monthly", yearly: "Yearly", founder: "Founder" } as const;
+const PLAN_NAMES = { monthly: msg("Monthly"), yearly: msg("Yearly"), founder: msg("Founder") } as const;
 const day = (ms: number, year = false) =>
-  new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}) });
+  new Date(ms).toLocaleDateString(uiLocale() === "en-US" ? "en-GB" : uiLocale(), { day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}) });
 
 /** The plan row of the homeio.me card. Boards CSet_meTrial / mePaid / mePaused. */
 export function planSummary(account: RemoteAccessAccount, domain: string | null, now = Date.now()) {
   if (account.status === "trial") {
     const days = Math.max(0, Math.ceil((account.accessUntil - now) / DAY));
-    return { chip: "Free trial", tone: "info" as const, hint: `${days} ${days === 1 ? "day" : "days"} left · ends ${day(account.accessUntil)}` };
+    return { chip: translateNow("Free trial"), tone: "info" as const, hint:
+        days === 1
+          ? translateNow("1 day left · ends {date}", { date: day(account.accessUntil) })
+          : translateNow("{count} days left · ends {date}", { count: days, date: day(account.accessUntil) }),
+    };
   }
   if (account.status === "active") {
-    const plan = account.plan ? `${PLAN_NAMES[account.plan]} · ` : "";
-    return { chip: "Premium", tone: "ok" as const, hint: `${plan}renews on ${day(account.accessUntil, true)}` };
+    const renews = translateNow("renews on {date}", { date: day(account.accessUntil, true) });
+    return {
+      chip: translateNow("Premium"),
+      tone: "ok" as const,
+      hint: account.plan ? `${translateNow(PLAN_NAMES[account.plan])} · ${renews}` : translateNow("Renews on {date}", { date: day(account.accessUntil, true) }),
+    };
   }
-  const ended = `${account.plan ? "Premium" : "Trial"} ended ${day(account.accessUntil)}`;
-  return { chip: "Paused", tone: "warn" as const, hint: domain ? `${ended} · ${domain} kept until ${day(account.nameKeptUntil)}` : ended };
+  const ended = account.plan
+    ? translateNow("Premium ended {date}", { date: day(account.accessUntil) })
+    : translateNow("Trial ended {date}", { date: day(account.accessUntil) });
+  return {
+    chip: translateNow("Paused"),
+    tone: "warn" as const,
+    hint: domain ? `${ended} · ${translateNow("{domain} kept until {date}", { domain, date: day(account.nameKeptUntil) })}` : ended,
+  };
 }
 
 /** Boards CSet_meTrial / mePaid / mePaused / meNone. Nothing for a beta name claimed before accounts. */
 function HomeioMeCard({ onOpenNetwork }: { onOpenNetwork: () => void }) {
+  const t = useT();
   const remote = useRemoteAccess().data;
   if (!remote) return null;
   const account = remote.account;
@@ -164,8 +181,8 @@ function HomeioMeCard({ onOpenNetwork }: { onOpenNetwork: () => void }) {
     if (remote.enabled) return null;
     return (
       <Card title="homeio.me">
-        <Row icon="cloud-on-demand" label="Remote access" hint="Reach this server from anywhere at a name.homeio.me address · free for 30 days">
-          <RowButton onClick={onOpenNetwork}>Set up</RowButton>
+        <Row icon="cloud-on-demand" label={t("Remote access")} hint={t("Reach this server from anywhere at a name.homeio.me address · free for 30 days")}>
+          <RowButton onClick={onOpenNetwork}>{t("Set up")}</RowButton>
         </Row>
       </Card>
     );
@@ -173,24 +190,24 @@ function HomeioMeCard({ onOpenNetwork }: { onOpenNetwork: () => void }) {
   const plan = planSummary(account, remote.domain);
   return (
     <Card title="homeio.me">
-      <Row icon="mail" label="Account" hint="Signed in with a code sent by email">
+      <Row icon="mail" label={t("Account")} hint={t("Signed in with a code sent by email")}>
         <RowValue>{account.email}</RowValue>
       </Row>
-      <Row icon="cloud-on-demand" label="Plan" hint={plan.hint}>
+      <Row icon="cloud-on-demand" label={t("Plan")} hint={plan.hint}>
         <Chip tone={plan.tone}>{plan.chip}</Chip>
       </Row>
       {account.status === "active" ? (
-        <Row icon="secret-key" label="Billing" hint="Invoices, card and plan on homeio.me">
-          <RowButton href={ACCOUNT_PAGE}>Manage</RowButton>
+        <Row icon="secret-key" label={t("Billing")} hint={t("Invoices, card and plan on homeio.me")}>
+          <RowButton href={ACCOUNT_PAGE}>{t("Manage")}</RowButton>
         </Row>
       ) : (
         <Row
           icon="secret-key"
-          label="Premium"
-          hint={account.status === "trial" ? "4.99 € a month or 39 € a year · the days left are kept" : "Remote access comes back as soon as you pay"}
+          label={t("Premium")}
+          hint={account.status === "trial" ? t("4.99 € a month or 39 € a year · the days left are kept") : t("Remote access comes back as soon as you pay")}
         >
           <RowButton tone="primary" href={ACCOUNT_PAGE}>
-            Choose a plan
+            {t("Choose a plan")}
           </RowButton>
         </Row>
       )}
@@ -209,6 +226,7 @@ export function UsersSection({
   isDemoMode: boolean;
   onOpenNetwork: () => void;
 }) {
+  const t = useT();
   const [twoFactorOpen, setTwoFactorOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const since = formatDay(twoFactor.enrolledAt);
@@ -232,31 +250,35 @@ export function UsersSection({
 
   return (
     <>
-      {isDemoMode ? <Notice tone="info">This is the demo: sign-in settings can’t be changed.</Notice> : null}
+      {isDemoMode ? <Notice tone="info">{t("This is the demo: sign-in settings can’t be changed.")}</Notice> : null}
       <Hero
-        label="Account and access"
+        label={t("Account and access")}
         avatar={username.charAt(0).toUpperCase() || "?"}
         title={username}
-        sub={`The only account on this server · unlocks with a password${twoFactor.enabled ? " and a code" : ""}`}
+        sub={
+          twoFactor.enabled
+            ? t("The only account on this server · unlocks with a password and a code")
+            : t("The only account on this server · unlocks with a password")
+        }
         chips={[
-          twoFactor.enabled ? { text: "Two-factor on", tone: "ok" } : { text: "Two-factor off", tone: "warn" },
+          twoFactor.enabled ? { text: t("Two-factor on"), tone: "ok" } : { text: t("Two-factor off"), tone: "warn" },
         ]}
       />
       <CardGrid>
-        <Card title="Signing in">
-          <Row icon="backup-code" label="Password" hint={changedOn ? `Changed ${changedOn}` : "Chosen when this server was set up"}>
+        <Card title={t("Signing in")}>
+          <Row icon="backup-code" label={t("Password")} hint={changedOn ? t("Changed {changedOn}", { changedOn }) : t("Chosen when this server was set up")}>
             <RowButton disabled={isDemoMode} onClick={() => setPasswordOpen(true)}>
-              Change
+              {t("Change")}
             </RowButton>
           </Row>
-          <Row icon="secret-key" label="Two-factor" hint={twoFactor.enabled ? (since ? `On since ${since}` : "On") : "A code from your phone after the password"}>
-            {twoFactor.enabled ? <Chip tone="ok">Authenticator app</Chip> : null}
+          <Row icon="secret-key" label={t("Two-factor")} hint={twoFactor.enabled ? (since ? t("On since {since}", { since }) : t("On")) : t("A code from your phone after the password")}>
+            {twoFactor.enabled ? <Chip tone="ok">{t("Authenticator app")}</Chip> : null}
             <RowButton tone={twoFactor.enabled ? "default" : "primary"} disabled={isDemoMode} onClick={() => setTwoFactorOpen(true)}>
-              {twoFactor.enabled ? "Turn off" : "Turn on"}
+              {twoFactor.enabled ? t("Turn off") : t("Turn on")}
             </RowButton>
           </Row>
         </Card>
-        <Card title="Signed-in devices">
+        <Card title={t("Signed-in devices")}>
           <Gallery cols={2}>
             {(account.data?.devices ?? []).map((device) => (
               <GalleryItem
@@ -265,21 +287,21 @@ export function UsersSection({
                 title={deviceName(device.userAgent)}
                 sub={
                   device.current
-                    ? `This browser${device.ip ? ` · ${networkOf(device.ip)}` : ""}`
-                    : [device.ip ? networkOf(device.ip) : null, `since ${formatDay(device.signedInAt)}`].filter(Boolean).join(" · ")
+                    ? [t("This browser"), device.ip ? networkOf(device.ip) : null].filter(Boolean).join(" · ")
+                    : [device.ip ? networkOf(device.ip) : null, t("since {date}", { date: formatDay(device.signedInAt) })].filter(Boolean).join(" · ")
                 }
-                chip={device.current ? "Now" : seenLabel(device.lastSeenAt)}
+                chip={device.current ? t("Now") : seenLabel(device.lastSeenAt)}
                 tone={device.current ? "info" : Date.now() - new Date(device.lastSeenAt).getTime() < 10 * 60_000 ? "ok" : "off"}
                 action={
                   device.current
                     ? undefined
-                    : { label: "Remove", onClick: () => signOut.mutate(device), disabled: isDemoMode || signOut.isPending }
+                    : { label: t("Remove"), onClick: () => signOut.mutate(device), disabled: isDemoMode || signOut.isPending }
                 }
               />
             ))}
           </Gallery>
         </Card>
-        <Card title="Pair another phone">
+        <Card title={t("Pair another phone")}>
           <PairPhone disabled={isDemoMode} />
         </Card>
         {isDemoMode ? null : <HomeioMeCard onOpenNetwork={onOpenNetwork} />}
@@ -302,7 +324,7 @@ export function browserName(userAgent: string) {
         ? "Chrome"
         : /Safari\//.test(userAgent)
           ? "Safari"
-          : "Browser";
+          : translateNow("Browser");
   const os = /Android/.test(userAgent)
     ? "Android"
     : /iPhone|iPad/.test(userAgent)
@@ -314,7 +336,7 @@ export function browserName(userAgent: string) {
           : /Linux/.test(userAgent)
             ? "Linux"
             : null;
-  return os ? `${browser} on ${os}` : browser;
+  return os ? translateNow("{browser} on {os}", { browser, os }) : browser;
 }
 
 /** The phone app is a WebView: Android marks it "wv". */
@@ -324,8 +346,8 @@ export function isHomeioApp(userAgent: string | null) {
 
 /** "Chrome on macOS", or "Homeio app, Android". */
 export function deviceName(userAgent: string | null) {
-  if (!userAgent) return "Unknown device";
-  return isHomeioApp(userAgent) ? "Homeio app, Android" : browserName(userAgent);
+  if (!userAgent) return translateNow("Unknown device");
+  return isHomeioApp(userAgent) ? translateNow("Homeio app, Android") : browserName(userAgent);
 }
 
 /** Where an address is, as the owner would say it. */
@@ -333,21 +355,21 @@ export function networkOf(ip: string) {
   const v4 = ip.replace(/^::ffff:/, "");
   const [a, b] = v4.split(".").map(Number);
   if (a === 100 && b >= 64 && b <= 127) return "Tailscale";
-  if (ip === "::1" || a === 127) return "On the server itself";
+  if (ip === "::1" || a === 127) return translateNow("On the server itself");
   if (a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || ip === "::1" || /^f[cd]/i.test(ip)) {
-    return `${v4} · home`;
+    return translateNow("{address} · home", { address: v4 });
   }
-  return `${v4} · internet`;
+  return translateNow("{address} · internet", { address: v4 });
 }
 
 /** "Active" within 10 minutes, then "Today 08:12", "Yesterday" or the day. */
-export function seenLabel(iso: string, now = Date.now()) {
+export function seenLabel(iso: string, now = Date.now(), activeLabel = translateNow("Active")) {
   const date = new Date(iso);
-  if (now - date.getTime() < 10 * 60_000) return "Active";
+  if (now - date.getTime() < 10 * 60_000) return activeLabel;
   const today = new Date(now);
   if (date.toDateString() === today.toDateString()) {
-    return `Today ${date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
+    return translateNow("Today {time}", { time: date.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" }) });
   }
-  if (date.toDateString() === new Date(now - 86_400_000).toDateString()) return "Yesterday";
-  return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  if (date.toDateString() === new Date(now - 86_400_000).toDateString()) return translateNow("Yesterday");
+  return date.toLocaleDateString(uiLocale(), { day: "numeric", month: "short" });
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg, uiLocale, withNodes } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -29,7 +30,8 @@ export const ITEM = "flex min-h-[60px] items-center gap-3 border-t border-line p
 export const TAG = "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[13px] font-extrabold whitespace-nowrap";
 
 function Tick({ state }: { state: "done" | "busy" | "todo" | "bad" }) {
-  if (state === "busy") return <span role="img" aria-label="In progress" className="size-5 shrink-0 animate-spin rounded-full border-[3px] border-line border-t-accent-fill" />;
+  const t = useT();
+  if (state === "busy") return <span role="img" aria-label={t("In progress")} className="size-5 shrink-0 animate-spin rounded-full border-[3px] border-line border-t-accent-fill" />;
   if (state === "done")
     return (
       <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-accent-fill text-white">
@@ -56,13 +58,19 @@ const DAY = 86_400_000;
 /** "30 December", with the year only when it is not this year. */
 const dateOf = (ms: number) => {
   const d = new Date(ms);
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+  return d.toLocaleDateString(uiLocale() === "en-US" ? "en-GB" : uiLocale(), { day: "numeric", month: "long", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 };
 
 /** Trial, Premium, or Beta for a name claimed before accounts. */
 function PlanTag({ account }: { account: RemoteAccessAccount | null }) {
   const days = account ? Math.max(0, Math.ceil((account.accessUntil - Date.now()) / DAY)) : 0;
-  const text = !account ? "Beta" : account.status === "trial" ? `Trial · ${days} ${days === 1 ? "day" : "days"} left` : "Premium";
+  const text = !account
+    ? translateNow("Beta")
+    : account.status === "trial"
+      ? days === 1
+        ? translateNow("Trial · 1 day left")
+        : translateNow("Trial · {count} days left", { count: days })
+      : translateNow("Premium");
   return <span className={cn(TAG, "bg-accent-soft text-accent-ink")}>{text}</span>;
 }
 
@@ -78,6 +86,7 @@ export function RemoteAccessDialog({
   onTurnOnTwoFactor: () => void;
   onSetUpTailscale: () => void;
 }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const status = useRemoteAccess(true);
   const [name, setName] = useState("");
@@ -157,14 +166,14 @@ export function RemoteAccessDialog({
               <HomeioIcon name="language" size={56} />
               <span className="flex flex-col gap-1">
                 <span className="flex items-center gap-2.5">
-                  <DialogTitle>Remote access</DialogTitle>
-                  <span className={cn(TAG, "bg-ok-soft text-ok-ink")}>Free for 30 days</span>
+                  <DialogTitle>{t("Remote access")}</DialogTitle>
+                  <span className={cn(TAG, "bg-ok-soft text-ok-ink")}>{t("Free for 30 days")}</span>
                 </span>
-                <DialogDescription>Your own address, like yourname.homeio.me. It needs a homeio.me account: you sign in with a code sent by email, no password.</DialogDescription>
+                <DialogDescription>{t("Your own address, like yourname.homeio.me. It needs a homeio.me account: you sign in with a code sent by email, no password.")}</DialogDescription>
               </span>
             </DialogHeader>
             <label className="flex flex-col gap-2 text-[14px] font-extrabold">
-              Email
+              {t("Email")}
               <input
                 type="email"
                 autoComplete="email"
@@ -177,35 +186,45 @@ export function RemoteAccessDialog({
             <ul className={LIST}>
               {(
                 [
-                  ["router", "Your router stays closed", "homeio calls out to the relay; nothing comes in uninvited"],
-                  ["category-security", "Always behind your sign-in", "homeio and every app you open from outside ask for your password"],
+                  ["router", msg("Your router stays closed"), msg("homeio calls out to the relay; nothing comes in uninvited")],
+                  ["category-security", msg("Always behind your sign-in"), msg("homeio and every app you open from outside ask for your password")],
                 ] as const
               ).map(([icon, title, hint]) => (
                 <li key={title} className={ITEM}>
                   <HomeioIcon name={icon} size={32} />
                   <span className="flex min-w-0 grow flex-col">
-                    <span className="text-[15px] font-extrabold">{title}</span>
-                    <span className="text-[13px] font-semibold text-fg-2">{hint}</span>
+                    <span className="text-[15px] font-extrabold">{t(title)}</span>
+                    <span className="text-[13px] font-semibold text-fg-2">{t(hint)}</span>
                   </span>
                 </li>
               ))}
             </ul>
             <span className="text-[13px] font-semibold text-fg-2">
-              After the trial, 4.99 € a month or 39 € a year. No card until then. By continuing you accept the homeio.me{" "}
-              <a href="https://homeio.me/terms" target="_blank" rel="noreferrer" className="text-link hover:underline">terms</a> and{" "}
-              <a href="https://homeio.me/privacy" target="_blank" rel="noreferrer" className="text-link hover:underline">privacy policy</a>.
+              {t("After the trial, 4.99 € a month or 39 € a year. No card until then.")}{" "}
+              {withNodes(t("By continuing you accept the homeio.me {terms} and {privacy}."), {
+                terms: (
+                  <a href="https://homeio.me/terms" target="_blank" rel="noreferrer" className="text-link hover:underline">
+                    {t("terms")}
+                  </a>
+                ),
+                privacy: (
+                  <a href="https://homeio.me/privacy" target="_blank" rel="noreferrer" className="text-link hover:underline">
+                    {t("privacy policy")}
+                  </a>
+                ),
+              })}
             </span>
             {sendCode.error ? <Notice tone="bad">{errorText(sendCode.error)}</Notice> : null}
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="grow" />
-              <button type="button" className={SECONDARY_BUTTON} onClick={close}>Cancel</button>
+              <button type="button" className={SECONDARY_BUTTON} onClick={close}>{t("Cancel")}</button>
               <button
                 type="button"
                 className={PRIMARY_BUTTON}
                 disabled={!/^\S+@\S+\.\S+$/.test(email.trim()) || sendCode.isPending}
                 onClick={() => sendCode.mutate()}
               >
-                {sendCode.isPending ? "Sending…" : "Email me a code"}
+                {sendCode.isPending ? t("Sending…") : t("Email me a code")}
               </button>
             </div>
           </>
@@ -216,11 +235,11 @@ export function RemoteAccessDialog({
             <DialogHeader className="flex-row items-center gap-3.5 pr-10">
               <HomeioIcon name="language" size={56} />
               <span className="flex flex-col gap-1">
-                <DialogTitle>Check your email</DialogTitle>
-                <DialogDescription>Type the 6-digit code we sent to {email.trim()}.</DialogDescription>
+                <DialogTitle>{t("Check your email")}</DialogTitle>
+                <DialogDescription>{t("Type the 6-digit code we sent to {email}.", { email: email.trim() })}.</DialogDescription>
               </span>
             </DialogHeader>
-            <label className="relative flex w-fit gap-2.5" aria-label="6-digit code">
+            <label className="relative flex w-fit gap-2.5" aria-label={t("6-digit code")}>
               {Array.from({ length: 6 }, (_, i) => (
                 <span
                   key={i}
@@ -244,21 +263,21 @@ export function RemoteAccessDialog({
               />
             </label>
             <span className="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-fg-2">
-              No email? Check spam, or{" "}
+              {t("No email? Check spam, or")}{" "}
               {resendIn > 0 ? (
-                <span>resend in 0:{String(resendIn).padStart(2, "0")}</span>
+                <span>{t("resend in {time}", { time: `0:${String(resendIn).padStart(2, "0")}` })}</span>
               ) : (
-                <button type="button" className="font-bold text-link hover:underline" onClick={() => sendCode.mutate()}>resend it</button>
+                <button type="button" className="font-bold text-link hover:underline" onClick={() => sendCode.mutate()}>{t("resend it")}</button>
               )}
               <span aria-hidden>·</span>
-              <button type="button" className="font-bold text-link hover:underline" onClick={() => setCodeSent(false)}>Use another email</button>
+              <button type="button" className="font-bold text-link hover:underline" onClick={() => setCodeSent(false)}>{t("Use another email")}</button>
             </span>
             {verify.error || sendCode.error ? <Notice tone="bad">{errorText(verify.error ?? sendCode.error)}</Notice> : null}
             <div className="flex items-center gap-2.5">
-              <button type="button" className={SECONDARY_BUTTON} onClick={() => setCodeSent(false)}>Back</button>
+              <button type="button" className={SECONDARY_BUTTON} onClick={() => setCodeSent(false)}>{t("Back")}</button>
               <span className="grow" />
               <button type="button" className={PRIMARY_BUTTON} disabled={code.length !== 6 || verify.isPending} onClick={() => verify.mutate()}>
-                {verify.isPending ? "Checking…" : "Verify"}
+                {verify.isPending ? t("Checking…") : t("Verify")}
               </button>
             </div>
           </>
@@ -269,12 +288,12 @@ export function RemoteAccessDialog({
             <DialogHeader className="flex-row items-center gap-3.5 pr-10">
               <HomeioIcon name="language" size={56} />
               <span className="flex flex-col gap-1">
-                <span className="flex items-center gap-2.5"><DialogTitle>Remote access</DialogTitle><PlanTag account={account} /></span>
-                <DialogDescription>Open homeio from anywhere at your own address. No port to open.</DialogDescription>
+                <span className="flex items-center gap-2.5"><DialogTitle>{t("Remote access")}</DialogTitle><PlanTag account={account} /></span>
+                <DialogDescription>{t("Open homeio from anywhere at your own address. No port to open.")}</DialogDescription>
               </span>
             </DialogHeader>
             <label className="flex flex-col gap-2 text-[14px] font-extrabold">
-              Your address
+              {t("Your address")}
               <span className="flex h-12 items-center gap-2.5 rounded-[14px] border border-line bg-surface px-4 focus-within:border-accent-fill">
                 <input
                   className="w-0 min-w-[3ch] bg-transparent font-mono text-[15px] font-semibold outline-none"
@@ -283,31 +302,31 @@ export function RemoteAccessDialog({
                   maxLength={20}
                   autoFocus
                   spellCheck={false}
-                  aria-label="Your address"
+                  aria-label={t("Your address")}
                   onChange={(event) => setName(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
                 />
                 <span className="grow font-mono text-[14px] font-medium text-fg-2">.homeio.me</span>
                 {check && check.name === name.trim().toLowerCase() ? (
                   <span className={cn(TAG, "h-[26px]", check.available ? "bg-ok-soft text-ok-ink" : "bg-bad-soft text-bad-ink")}>
-                    {check.available ? "Available" : check.reason === "taken" ? "Taken" : check.reason === "reserved" ? "Reserved" : "Not allowed"}
+                    {check.available ? t("Available") : check.reason === "taken" ? t("Taken") : check.reason === "reserved" ? t("Reserved") : t("Not allowed")}
                   </span>
                 ) : null}
               </span>
-              <span className="text-[13px] font-semibold text-fg-2">Letters, digits and dashes. To change it later, turn remote access off and on again.</span>
+              <span className="text-[13px] font-semibold text-fg-2">{t("Letters, digits and dashes. To change it later, turn remote access off and on again.")}</span>
             </label>
             <ul className={LIST}>
               {(
                 [
-                  ["router", "Your router stays closed", "homeio calls out to the relay; nothing comes in uninvited"],
-                  ["secret-key", "Only this server can read the pages", "The certificate stays here. The relay sees the address, not what you open"],
-                  ["category-security", "Always behind your sign-in", "homeio and every app you open from outside ask for your password"],
+                  ["router", msg("Your router stays closed"), msg("homeio calls out to the relay; nothing comes in uninvited")],
+                  ["secret-key", msg("Only this server can read the pages"), msg("The certificate stays here. The relay sees the address, not what you open")],
+                  ["category-security", msg("Always behind your sign-in"), msg("homeio and every app you open from outside ask for your password")],
                 ] as const
               ).map(([icon, title, hint]) => (
                 <li key={title} className={ITEM}>
                   <HomeioIcon name={icon} size={32} />
                   <span className="flex min-w-0 grow flex-col">
-                    <span className="text-[15px] font-extrabold">{title}</span>
-                    <span className="text-[13px] font-semibold text-fg-2">{hint}</span>
+                    <span className="text-[15px] font-extrabold">{t(title)}</span>
+                    <span className="text-[13px] font-semibold text-fg-2">{t(hint)}</span>
                   </span>
                 </li>
               ))}
@@ -316,22 +335,22 @@ export function RemoteAccessDialog({
               <div className="flex gap-3 rounded-[18px] bg-warn-soft px-4 py-3.5 text-[13px] leading-[1.45] font-semibold text-warn-ink">
                 <span className="text-[18px] font-black">!</span>
                 <span className="flex grow flex-col gap-0.5">
-                  <span className="text-[15px] font-extrabold">Two-factor is off</span>
-                  <span>Anyone who finds your address can try your password. Turn on two-factor first.</span>
+                  <span className="text-[15px] font-extrabold">{t("Two-factor is off")}</span>
+                  <span>{t("Anyone who finds your address can try your password. Turn on two-factor first.")}</span>
                 </span>
                 <button type="button" className="h-8 shrink-0 self-center rounded-full bg-surface px-3.5 text-[13px] font-extrabold" onClick={onTurnOnTwoFactor}>
-                  Turn on two-factor
+                  {t("Turn on two-factor")}
                 </button>
               </div>
             ) : null}
             {enable.error && !full ? <Notice tone="bad">{errorText(enable.error)}</Notice> : null}
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="grow text-[13px] font-semibold text-fg-2">
-                {account ? `Signed in to homeio.me as ${account.email}.` : "Needs a homeio.me account: free for 30 days, then 4.99 € a month or 39 € a year."}
+                {account ? t("Signed in to homeio.me as {email}.", { email: account.email }) : t("Needs a homeio.me account: free for 30 days, then 4.99 € a month or 39 € a year.")}
               </span>
-              <button type="button" className={SECONDARY_BUTTON} onClick={close}>Cancel</button>
+              <button type="button" className={SECONDARY_BUTTON} onClick={close}>{t("Cancel")}</button>
               <button type="button" className={PRIMARY_BUTTON} disabled={!nameOk || enable.isPending} onClick={() => enable.mutate()}>
-                {enable.isPending ? "Turning on…" : "Turn on"}
+                {enable.isPending ? t("Turning on…") : t("Turn on")}
               </button>
             </div>
           </>
@@ -342,18 +361,18 @@ export function RemoteAccessDialog({
             <DialogHeader className="flex-row items-center gap-3.5 pr-10">
               <HomeioIcon name="language" size={56} />
               <span className="flex flex-col gap-1">
-                <DialogTitle>Turning on remote access</DialogTitle>
+                <DialogTitle>{t("Turning on remote access")}</DialogTitle>
                 <DialogDescription className="font-mono">{data.domain}</DialogDescription>
               </span>
             </DialogHeader>
             <ol className={LIST}>
-              <Step state="done" title="Address reserved" hint={`${data.domain} and every app under it`} />
-              <Step state="busy" title="Certificate issued" hint="Let's Encrypt · kept on this server, renewed for you" />
-              <Step state="todo" title="Connecting to the relay" hint="Checking that the address opens from outside" />
+              <Step state="done" title={t("Address reserved")} hint={t("{domain} and every app under it", { domain: data.domain })} />
+              <Step state="busy" title={t("Certificate issued")} hint={t("Let's Encrypt · kept on this server, renewed for you")} />
+              <Step state="todo" title={t("Connecting to the relay")} hint={t("Checking that the address opens from outside")} />
             </ol>
             <div className="flex items-center gap-2.5">
-              <span className="grow text-[13px] font-semibold text-fg-2">About a minute. You can close this, it carries on.</span>
-              <button type="button" className={SECONDARY_BUTTON} onClick={close}>Close</button>
+              <span className="grow text-[13px] font-semibold text-fg-2">{t("About a minute. You can close this, it carries on.")}</span>
+              <button type="button" className={SECONDARY_BUTTON} onClick={close}>{t("Close")}</button>
             </div>
           </>
         ) : null}
@@ -364,30 +383,30 @@ export function RemoteAccessDialog({
               <HomeioIcon name="language" size={56} />
               <span className="flex flex-col gap-1">
                 <span className="flex flex-wrap items-center gap-2.5">
-                  <DialogTitle>Remote access</DialogTitle>
-                  <span className={cn(TAG, "bg-ok-soft text-ok-ink")}><span className="size-2 rounded-full bg-[#22C55E]" />Connected</span>
+                  <DialogTitle>{t("Remote access")}</DialogTitle>
+                  <span className={cn(TAG, "bg-ok-soft text-ok-ink")}><span className="size-2 rounded-full bg-[#22C55E]" />{t("Connected")}</span>
                   <PlanTag account={account} />
                 </span>
-                <DialogDescription>Open homeio at this address from any browser or the Homeio app.</DialogDescription>
+                <DialogDescription>{t("Open homeio at this address from any browser or the Homeio app.")}</DialogDescription>
               </span>
             </DialogHeader>
             {account?.status === "trial" ? (
               <div className="flex items-center gap-3 rounded-[18px] bg-accent-soft px-4 py-3.5 text-[13px] leading-[1.45] font-semibold">
                 <span className="flex grow flex-col gap-0.5">
-                  <span className="text-[15px] font-extrabold">Your free trial ends on {dateOf(account.accessUntil)}</span>
-                  <span className="text-fg-2">Then 4.99 € a month or 39 € a year. Homeio stays free and open source: Premium pays for the relay.</span>
+                  <span className="text-[15px] font-extrabold">{t("Your free trial ends on {date}", { date: dateOf(account.accessUntil) })}</span>
+                  <span className="text-fg-2">{t("Then 4.99 € a month or 39 € a year. Homeio stays free and open source: Premium pays for the relay.")}</span>
                 </span>
-                <a className={cn(PRIMARY_BUTTON, "inline-flex h-10 items-center self-center")} href={ACCOUNT_PAGE} target="_blank" rel="noreferrer">Choose a plan</a>
+                <a className={cn(PRIMARY_BUTTON, "inline-flex h-10 items-center self-center")} href={ACCOUNT_PAGE} target="_blank" rel="noreferrer">{t("Choose a plan")}</a>
               </div>
             ) : null}
             <div className="flex items-center gap-2.5">
               <span className="flex h-12 min-w-0 grow items-center truncate rounded-[14px] border border-line px-4 font-mono text-[15px]">https://{data.domain}</span>
-              <button type="button" className={SECONDARY_BUTTON} onClick={() => void navigator.clipboard?.writeText(`https://${data.domain}`)}>Copy</button>
-              <a className={cn(PRIMARY_BUTTON, "inline-flex items-center")} href={`https://${data.domain}`} target="_blank" rel="noreferrer">Open</a>
+              <button type="button" className={SECONDARY_BUTTON} onClick={() => void navigator.clipboard?.writeText(`https://${data.domain}`)}>{t("Copy")}</button>
+              <a className={cn(PRIMARY_BUTTON, "inline-flex items-center")} href={`https://${data.domain}`} target="_blank" rel="noreferrer">{t("Open")}</a>
             </div>
             {data.apps.length ? (
               <div className="flex flex-col gap-2">
-                <span className="text-[14px] font-extrabold">Apps you can open from outside</span>
+                <span className="text-[14px] font-extrabold">{t("Apps you can open from outside")}</span>
                 <ul className={LIST}>
                   {data.apps.map((app) => (
                     <li key={app.appId} className={ITEM}>
@@ -396,20 +415,20 @@ export function RemoteAccessDialog({
                       </span>
                       <span className="flex min-w-0 grow flex-col">
                         <span className="text-[15px] font-extrabold">{app.name}</span>
-                        <span className={cn("truncate text-[13px] font-semibold text-fg-2", app.enabled && "font-mono")}>{app.enabled ? app.host : "Only on this network"}</span>
+                        <span className={cn("truncate text-[13px] font-semibold text-fg-2", app.enabled && "font-mono")}>{app.enabled ? app.host : t("Only on this network")}</span>
                       </span>
                       {app.enabled ? (
                         <span className="mr-1 flex shrink-0 items-center gap-2">
                           <button
                             type="button"
-                            aria-label={`Copy the ${app.name} address`}
+                            aria-label={t("Copy the {name} address", { name: app.name })}
                             className="flex size-[34px] items-center justify-center rounded-full bg-surface-2 text-fg hover:bg-surface-3"
                             onClick={() => void navigator.clipboard?.writeText(`https://${app.host}`)}
                           >
                             <Copy className="size-4" strokeWidth={2.4} />
                           </button>
                           <a
-                            aria-label={`Open ${app.name} in a new tab`}
+                            aria-label={t("Open {name} in a new tab", { name: app.name })}
                             className="flex size-[34px] items-center justify-center rounded-full bg-accent-fill text-white hover:brightness-110"
                             href={`https://${app.host}`}
                             target="_blank"
@@ -420,7 +439,7 @@ export function RemoteAccessDialog({
                         </span>
                       ) : null}
                       <Switch
-                        aria-label={`Open ${app.name} from outside`}
+                        aria-label={t("Open {name} from outside", { name: app.name })}
                         checked={app.enabled}
                         disabled={apps.isPending}
                         onCheckedChange={(next) => apps.mutate(next ? [...enabledApps, app.appId] : enabledApps.filter((id) => id !== app.appId))}
@@ -428,14 +447,14 @@ export function RemoteAccessDialog({
                     </li>
                   ))}
                 </ul>
-                <span className="text-[13px] font-semibold text-fg-2">Each app asks for your Homeio sign-in first, then opens as usual.</span>
+                <span className="text-[13px] font-semibold text-fg-2">{t("Each app asks for your Homeio sign-in first, then opens as usual.")}</span>
               </div>
             ) : null}
             {disable.error ? <Notice tone="bad">{errorText(disable.error)}</Notice> : null}
             <div className="flex items-center gap-2.5">
-              <button type="button" className={DANGER_BUTTON} disabled={disable.isPending} onClick={() => disable.mutate()}>Turn off</button>
+              <button type="button" className={DANGER_BUTTON} disabled={disable.isPending} onClick={() => disable.mutate()}>{t("Turn off")}</button>
               <span className="grow" />
-              <button type="button" className={SECONDARY_BUTTON} onClick={close}>Done</button>
+              <button type="button" className={SECONDARY_BUTTON} onClick={close}>{t("Done")}</button>
             </div>
           </>
         ) : null}
@@ -446,30 +465,30 @@ export function RemoteAccessDialog({
               <HomeioIcon name="language" size={56} />
               <span className="flex flex-col gap-1">
                 <span className="flex items-center gap-2.5">
-                  <DialogTitle>Remote access</DialogTitle>
-                  <span className={cn(TAG, "bg-bad-soft text-bad-ink")}><span className="size-2 rounded-full bg-[#E5484D]" />Not connected</span>
+                  <DialogTitle>{t("Remote access")}</DialogTitle>
+                  <span className={cn(TAG, "bg-bad-soft text-bad-ink")}><span className="size-2 rounded-full bg-[#E5484D]" />{t("Not connected")}</span>
                 </span>
-                <DialogDescription>{data.domain} does not open from outside. At home, nothing changes.</DialogDescription>
+                <DialogDescription>{t("{domain} does not open from outside. At home, nothing changes.", { domain: data.domain })}</DialogDescription>
               </span>
             </DialogHeader>
             <div className="flex gap-3 rounded-[18px] bg-bad-soft px-4 py-3.5 text-[13px] leading-[1.45] font-semibold text-bad-ink">
               <span className="text-[18px] font-black">!</span>
               <span className="flex flex-col gap-0.5">
                 <span className="text-[15px] font-extrabold">{data.error}</span>
-                <span>It may be down for maintenance. homeio tries again every minute and reconnects by itself.</span>
+                <span>{t("It may be down for maintenance. homeio tries again every minute and reconnects by itself.")}</span>
               </span>
             </div>
             <ol className={LIST}>
-              <Step state="done" title="This server is online" hint="Internet reached through the router" />
-              <Step state="bad" title="Relay" hint="No answer from outside" />
+              <Step state="done" title={t("This server is online")} hint={t("Internet reached through the router")} />
+              <Step state="bad" title={t("Relay")} hint={t("No answer from outside")} />
             </ol>
             {restart.error || disable.error ? <Notice tone="bad">{errorText(restart.error ?? disable.error)}</Notice> : null}
             <div className="flex items-center gap-2.5">
-              <button type="button" className={DANGER_BUTTON} disabled={disable.isPending} onClick={() => disable.mutate()}>Turn off</button>
+              <button type="button" className={DANGER_BUTTON} disabled={disable.isPending} onClick={() => disable.mutate()}>{t("Turn off")}</button>
               <span className="grow" />
-              <button type="button" className={SECONDARY_BUTTON} onClick={close}>Close</button>
+              <button type="button" className={SECONDARY_BUTTON} onClick={close}>{t("Close")}</button>
               <button type="button" className={PRIMARY_BUTTON} disabled={restart.isPending} onClick={() => restart.mutate()}>
-                {restart.isPending ? "Trying…" : "Try now"}
+                {restart.isPending ? t("Trying…") : t("Try now")}
               </button>
             </div>
           </>
@@ -481,11 +500,11 @@ export function RemoteAccessDialog({
               <HomeioIcon name="language" size={56} />
               <span className="flex flex-col gap-1">
                 <span className="flex items-center gap-2.5">
-                  <DialogTitle>Remote access</DialogTitle>
-                  <span className={cn(TAG, "bg-warn-soft text-warn-ink")}><span className="size-2 rounded-full bg-[#F59E0B]" />Paused</span>
+                  <DialogTitle>{t("Remote access")}</DialogTitle>
+                  <span className={cn(TAG, "bg-warn-soft text-warn-ink")}><span className="size-2 rounded-full bg-[#F59E0B]" />{t("Paused")}</span>
                 </span>
                 <DialogDescription>
-                  Your free trial ended on {dateOf(account.accessUntil)}. {data.domain} no longer opens from outside. At home, nothing changes.
+                  {t("Your free trial ended on {date}. {domain} no longer opens from outside. At home, nothing changes.", { date: dateOf(account.accessUntil), domain: data.domain })}
                 </DialogDescription>
               </span>
             </DialogHeader>
@@ -493,34 +512,36 @@ export function RemoteAccessDialog({
               <li className={ITEM}>
                 <HomeioIcon name="secret-key" size={32} />
                 <span className="flex min-w-0 grow flex-col">
-                  <span className="text-[15px] font-extrabold">{data.domain} is kept for you</span>
-                  <span className="text-[13px] font-semibold text-fg-2">Until {dateOf(account.nameKeptUntil)}, then the name is released</span>
+                  <span className="text-[15px] font-extrabold">{t("{domain} is kept for you", { domain: data.domain })}</span>
+                  <span className="text-[13px] font-semibold text-fg-2">{t("Until {date}, then the name is released", { date: dateOf(account.nameKeptUntil) })}</span>
                 </span>
               </li>
               <li className={ITEM}>
                 <HomeioIcon name="router" size={32} />
                 <span className="flex min-w-0 grow flex-col">
-                  <span className="text-[15px] font-extrabold">Your settings stay here</span>
+                  <span className="text-[15px] font-extrabold">{t("Your settings stay here")}</span>
                   <span className="text-[13px] font-semibold text-fg-2">
                     {enabledApps.length
-                      ? `Choose a plan and ${data.apps.filter((app) => app.enabled).map((app) => app.name).join(" and ")} open from outside again`
-                      : "Choose a plan and Homeio opens from outside again"}
+                      ? t("Choose a plan and {apps} open from outside again", {
+                          apps: data.apps.filter((app) => app.enabled).map((app) => app.name).join(t(" and ")),
+                        })
+                      : t("Choose a plan and Homeio opens from outside again")}
                   </span>
                 </span>
               </li>
             </ul>
             <div className="flex gap-3 rounded-[18px] bg-accent-soft px-4 py-3.5 text-[13px] leading-[1.45] font-semibold">
               <span className="flex flex-col gap-0.5">
-                <span className="text-[15px] font-extrabold">4.99 € a month or 39 € a year</span>
-                <span className="text-fg-2">Homeio is free and open source. Premium pays for the relay and keeps the project going.</span>
+                <span className="text-[15px] font-extrabold">{t("4.99 € a month or 39 € a year")}</span>
+                <span className="text-fg-2">{t("Homeio is free and open source. Premium pays for the relay and keeps the project going.")}</span>
               </span>
             </div>
             {disable.error ? <Notice tone="bad">{errorText(disable.error)}</Notice> : null}
             <div className="flex items-center gap-2.5">
-              <button type="button" className={DANGER_BUTTON} disabled={disable.isPending} onClick={() => disable.mutate()}>Turn off</button>
+              <button type="button" className={DANGER_BUTTON} disabled={disable.isPending} onClick={() => disable.mutate()}>{t("Turn off")}</button>
               <span className="grow" />
-              <button type="button" className={SECONDARY_BUTTON} onClick={close}>Close</button>
-              <a className={cn(PRIMARY_BUTTON, "inline-flex items-center")} href={ACCOUNT_PAGE} target="_blank" rel="noreferrer">Choose a plan</a>
+              <button type="button" className={SECONDARY_BUTTON} onClick={close}>{t("Close")}</button>
+              <a className={cn(PRIMARY_BUTTON, "inline-flex items-center")} href={ACCOUNT_PAGE} target="_blank" rel="noreferrer">{t("Choose a plan")}</a>
             </div>
           </>
         ) : null}
@@ -530,23 +551,23 @@ export function RemoteAccessDialog({
             <DialogHeader className="flex-row items-center gap-3.5 pr-10">
               <HomeioIcon name="language" size={56} />
               <span className="flex flex-col gap-1">
-                <DialogTitle>The beta is full</DialogTitle>
-                <DialogDescription>Every place in the remote access beta is taken. Places open as servers leave it.</DialogDescription>
+                <DialogTitle>{t("The beta is full")}</DialogTitle>
+                <DialogDescription>{t("Every place in the remote access beta is taken. Places open as servers leave it.")}</DialogDescription>
               </span>
             </DialogHeader>
             <ul className={LIST}>
               <li className={ITEM}>
                 <HomeioIcon name="tailscale" size={32} />
                 <span className="flex min-w-0 grow flex-col">
-                  <span className="text-[15px] font-extrabold">Tailscale works today</span>
-                  <span className="text-[13px] font-semibold text-fg-2">Free, for you and your devices. Set up here in Network</span>
+                  <span className="text-[15px] font-extrabold">{t("Tailscale works today")}</span>
+                  <span className="text-[13px] font-semibold text-fg-2">{t("Free, for you and your devices. Set up here in Network")}</span>
                 </span>
-                <button type="button" className="h-8 shrink-0 rounded-full bg-surface-2 px-3.5 text-[13px] font-extrabold" onClick={onSetUpTailscale}>Set up</button>
+                <button type="button" className="h-8 shrink-0 rounded-full bg-surface-2 px-3.5 text-[13px] font-extrabold" onClick={onSetUpTailscale}>{t("Set up")}</button>
               </li>
             </ul>
             <div className="flex items-center gap-2.5">
-              <span className="grow text-[13px] font-semibold text-fg-2">Try again in a few days.</span>
-              <button type="button" className={SECONDARY_BUTTON} onClick={close}>Close</button>
+              <span className="grow text-[13px] font-semibold text-fg-2">{t("Try again in a few days.")}</span>
+              <button type="button" className={SECONDARY_BUTTON} onClick={close}>{t("Close")}</button>
             </div>
           </>
         ) : null}

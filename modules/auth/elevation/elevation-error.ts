@@ -1,3 +1,5 @@
+import { t as translateNow } from "@/lib/i18n";
+
 /**
  * The server's "prove it is you again" answer, as something the client can act
  * on rather than a sentence it can only display.
@@ -9,7 +11,7 @@
  * code for this reason; this is the client half of that contract.
  */
 export class ElevationRequiredError extends Error {
-  constructor(message = "This action needs your password again") {
+  constructor(message = translateNow("This action needs your password again")) {
     super(message);
     this.name = "ElevationRequiredError";
   }
@@ -54,7 +56,7 @@ export function isElevationRequired(error: unknown): error is ElevationRequiredE
  */
 export class ElevationCancelledError extends Error {
   constructor() {
-    super("Cancelled");
+    super(translateNow("Cancelled"));
     this.name = "ElevationCancelledError";
   }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { Check, ChevronLeft, ChevronRight } from "@/components/icons/platform-icons";
@@ -34,8 +35,8 @@ export function StepFooter({
   onBack,
   onSkip,
   leading,
-  backLabel = "Back",
-  skipLabel = "Skip for now",
+  backLabel,
+  skipLabel,
 }: {
   next: string;
   onNext: () => void;
@@ -47,6 +48,7 @@ export function StepFooter({
   backLabel?: string;
   skipLabel?: string;
 }) {
+  const t = useT();
   return (
     <div className={cn("flex flex-wrap items-center gap-2.5 pt-1", RISE_420)}>
       {leading}
@@ -58,13 +60,13 @@ export function StepFooter({
           className="flex h-[52px] items-center gap-2 rounded-full bg-window-control pr-5 pl-4 text-[15px] font-bold hover:bg-hover disabled:opacity-60"
         >
           <ChevronLeft className="size-4" strokeWidth={2.6} />
-          {backLabel}
+          {backLabel ?? t("Back")}
         </button>
       ) : null}
       <span className="flex-1" />
       {onSkip ? (
         <button type="button" onClick={onSkip} disabled={busy} className="h-[52px] rounded-full px-[18px] text-[15px] font-bold text-fg-2 hover:text-fg disabled:opacity-60">
-          {skipLabel}
+          {skipLabel ?? t("Skip for now")}
         </button>
       ) : null}
       <button
@@ -76,7 +78,7 @@ export function StepFooter({
         disabled={nextDisabled || busy}
         className="flex h-[52px] items-center gap-2.5 rounded-full bg-accent-fill pr-[22px] pl-7 text-base font-extrabold text-white shadow-[0_8px_24px_rgba(26,102,224,0.35)] hover:brightness-110 disabled:opacity-50 disabled:hover:brightness-100"
       >
-        {busy ? "One moment…" : next}
+        {busy ? t("One moment…") : next}
         <ChevronRight className="size-4" strokeWidth={2.6} />
       </button>
     </div>
@@ -169,7 +171,7 @@ export function StepError({ children }: { children: ReactNode }) {
 }
 
 export function errorMessage(error: unknown, fallback: string) {
-  return error instanceof Error && error.message ? error.message : fallback;
+  return error instanceof Error && error.message ? error.message : translateNow(fallback);
 }
 
 /** POST or PUT JSON, and turn the server's error into an exception with its words. */
@@ -180,6 +182,6 @@ export async function sendJson<T = unknown>(url: string, method: "POST" | "PUT",
     body: JSON.stringify(body),
   });
   const json = (await response.json().catch(() => ({}))) as { data?: T; error?: string };
-  if (!response.ok) throw new Error(json.error ?? fallback);
+  if (!response.ok) throw new Error(json.error ?? translateNow(fallback));
   return json.data as T;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg } from "@/lib/i18n";
 import { AppTile, HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { Check } from "@/components/icons/platform-icons";
@@ -9,7 +10,7 @@ import type { RemoteAccessApp, RemoteAccessStatus } from "@/lib/shared/contracts
 import { cn } from "@/lib/utils";
 import { useInstalledApps } from "@/modules/apps/hooks/useInstalledApps";
 import { useNetworkShares } from "@/modules/files/hooks/useNetworkShares";
-import type { FirstRunAnswers } from "@/modules/onboarding/components/first-run/first-run-model";
+import { joinNames, type FirstRunAnswers } from "@/modules/onboarding/components/first-run/first-run-model";
 import { RISE_340, StepError, StepFooter, errorMessage } from "@/modules/onboarding/components/first-run/wizard-parts";
 import { useEffect, useState } from "react";
 
@@ -55,6 +56,7 @@ function useSystemFinish() {
 }
 
 function FinishRow({ state }: { state: SystemFinishState | null }) {
+  const t = useT();
   if (state === null || state === "not_needed") return null;
   const running = state === "running";
   const failed = state === "failed";
@@ -66,13 +68,13 @@ function FinishRow({ state }: { state: SystemFinishState | null }) {
         {failed ? <span className="text-sm font-extrabold">!</span> : null}
       </span>
       <span className="flex flex-col gap-px">
-        <span className="text-[14.5px] font-extrabold">{running ? "Finishing the update" : failed ? "The update did not finish" : "Update finished"}</span>
+        <span className="text-[14.5px] font-extrabold">{running ? t("Finishing the update") : failed ? t("The update did not finish") : t("Update finished")}</span>
         <span className="text-[13px] font-semibold text-fg-2">
           {running
-            ? "Web server settings and virtual machine tools. About a minute, your apps keep running."
+            ? t("Web server settings and virtual machine tools. About a minute, your apps keep running.")
             : failed
-              ? "Web server settings and virtual machine tools were not applied. Update again from Settings › Updates; the log is there too."
-              : "Web server settings and virtual machine tools are in place."}
+              ? t("Web server settings and virtual machine tools were not applied. Update again from Settings › Updates; the log is there too.")
+              : t("Web server settings and virtual machine tools are in place.")}
         </span>
       </span>
     </div>
@@ -80,6 +82,7 @@ function FinishRow({ state }: { state: SystemFinishState | null }) {
 }
 
 export function UpgradeWelcomeStep({ next, onNext, onLater }: { next: string; onNext: () => void; onLater: () => Promise<void> }) {
+  const t = useT();
   const { data: user } = useCurrentUser();
   const { data: apps } = useInstalledApps();
   const { data: shares } = useNetworkShares();
@@ -90,12 +93,12 @@ export function UpgradeWelcomeStep({ next, onNext, onLater }: { next: string; on
   return (
     <>
       <div className={cn("flex flex-col gap-2.5", RISE_340)}>
-        <span className="text-sm font-extrabold">Kept from Homeio 1.x</span>
+        <span className="text-sm font-extrabold">{t("Kept from Homeio 1.x")}</span>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Tile icon="app-store" k="Apps" v={apps ? `${apps.length} installed, ${running} running` : "…"} />
-          <Tile icon="folder-data" k="Files and shares" v={shareCount ? `/DATA · ${shareCount} network ${shareCount === 1 ? "share" : "shares"}` : "/DATA"} />
-          <Tile icon="appearance" k="Wallpaper and theme" v="As you set them" />
-          <Tile icon="users" k="Your account" v={user ? `${user.username} · same password` : "Same password"} />
+          <Tile icon="app-store" k={t("Apps")} v={apps ? t("{count} installed, {running} running", { count: apps.length, running }) : "…"} />
+          <Tile icon="folder-data" k={t("Files and shares")} v={shareCount ? (shareCount === 1 ? t("/DATA · 1 network share") : t("/DATA · {count} network shares", { count: shareCount })) : "/DATA"} />
+          <Tile icon="appearance" k={t("Wallpaper and theme")} v={t("As you set them")} />
+          <Tile icon="users" k={t("Your account")} v={user ? t("{name} · same password", { name: user.username }) : t("Same password")} />
         </div>
         <FinishRow state={finish} />
       </div>
@@ -103,7 +106,7 @@ export function UpgradeWelcomeStep({ next, onNext, onLater }: { next: string; on
         next={next}
         onNext={onNext}
         busy={busy}
-        skipLabel="Later, in Settings"
+        skipLabel={t("Later, in Settings")}
         onSkip={() => {
           setBusy(true);
           void onLater().finally(() => setBusy(false));
@@ -115,6 +118,7 @@ export function UpgradeWelcomeStep({ next, onNext, onLater }: { next: string; on
 
 /** Installed apps, each opened at <app>.<name>.homeio.me once switched on (board CUpg_expose). */
 export function ExposeStep({ onBack, onDone }: { onBack: () => void; onDone: (answers: FirstRunAnswers | null) => Promise<void> }) {
+  const t = useT();
   const [apps, setApps] = useState<RemoteAccessApp[] | null>(null);
   const [on, setOn] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -147,11 +151,11 @@ export function ExposeStep({ onBack, onDone }: { onBack: () => void; onDone: (an
       });
       if (!response.ok) {
         const json = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(json.error ?? "The apps couldn’t be saved.");
+        throw new Error(json.error ?? translateNow("The apps couldn’t be saved."));
       }
       await onDone({ exposed: (apps ?? []).filter((app) => on.includes(app.appId)).map((app) => app.name) });
     } catch (reason) {
-      setError(errorMessage(reason, "The apps couldn’t be saved."));
+      setError(errorMessage(reason, msg("The apps couldn’t be saved.")));
     } finally {
       setBusy(false);
     }
@@ -161,13 +165,13 @@ export function ExposeStep({ onBack, onDone }: { onBack: () => void; onDone: (an
     <>
       <div className={cn("flex flex-col gap-2.5", RISE_340)}>
         {apps === null ? (
-          <p className="text-sm font-semibold text-fg-2">Reading your apps…</p>
+          <p className="text-sm font-semibold text-fg-2">{t("Reading your apps…")}</p>
         ) : apps.length === 0 ? (
-          <p className="text-sm font-semibold text-fg-2">No app with a web page is installed. Turn them on later from each app’s Network tab.</p>
+          <p className="text-sm font-semibold text-fg-2">{t("No app with a web page is installed. Turn them on later from each app’s Network tab.")}</p>
         ) : (
           <>
             <span className="text-sm font-bold">
-              Installed on this server <span className="font-semibold text-fg-2">· always behind your Homeio sign-in</span>
+              {t("Installed on this server")} <span className="font-semibold text-fg-2">{t("· always behind your Homeio sign-in")}</span>
             </span>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {apps.map((app) => {
@@ -186,7 +190,7 @@ export function ExposeStep({ onBack, onDone }: { onBack: () => void; onDone: (an
                       type="button"
                       role="switch"
                       aria-checked={checked}
-                      aria-label={`Open ${app.name} from outside`}
+                      aria-label={t("Open {name} from outside", { name: app.name })}
                       onClick={() => setOn((current) => (checked ? current.filter((id) => id !== app.appId) : [...current, app.appId]))}
                       className={cn("flex h-[26px] w-11 shrink-0 rounded-full p-[3px]", checked ? "justify-end bg-accent-fill" : "justify-start bg-line-strong")}
                     >
@@ -196,27 +200,28 @@ export function ExposeStep({ onBack, onDone }: { onBack: () => void; onDone: (an
                 );
               })}
             </div>
-            <span className="text-[13.5px] font-semibold text-fg-2">Change it any time from the app’s Network tab or Settings › Network › Remote access.</span>
+            <span className="text-[13.5px] font-semibold text-fg-2">{t("Change it any time from the app’s Network tab or Settings › Network › Remote access.")}</span>
           </>
         )}
         {error ? <StepError>{error}</StepError> : null}
       </div>
-      <StepFooter next="Continue" onNext={() => void save()} busy={busy} onBack={onBack} onSkip={() => void onDone(null)} />
+      <StepFooter next={t("Continue")} onNext={() => void save()} busy={busy} onBack={onBack} onSkip={() => void onDone(null)} />
     </>
   );
 }
 
 export function UpgradeDoneStep({ answers, onOpen }: { answers: FirstRunAnswers; onOpen: () => void }) {
+  const t = useT();
   const { data: user } = useCurrentUser();
   const { data: apps } = useInstalledApps();
   const twoFactor = answers.twoFactor ?? user?.twoFactor?.enabled ?? false;
   const rows = [
-    { k: "Remote access", v: answers.remote ?? "Home only" },
-    { k: "Open from outside", v: answers.exposed?.length ? answers.exposed.join(" and ") : "None" },
-    { k: "Two-factor sign-in", v: twoFactor ? "On" : "Off" },
-    { k: "Backups", v: answers.backup ?? "As before" },
-    { k: "Apps", v: apps ? `${apps.length} installed, as before` : "As before" },
-    { k: "Version", v: `Homeio ${process.env.NEXT_PUBLIC_APP_VERSION ?? "2.0"}` },
+    { k: t("Remote access"), v: t(answers.remote ?? msg("Home only")) },
+    { k: t("Open from outside"), v: answers.exposed?.length ? joinNames(answers.exposed) : t("None") },
+    { k: t("Two-factor sign-in"), v: twoFactor ? t("On") : t("Off") },
+    { k: t("Backups"), v: answers.backup ? t(answers.backup) : t("As before") },
+    { k: t("Apps"), v: apps ? t("{count} installed, as before", { count: apps.length }) : t("As before") },
+    { k: t("Version"), v: `Homeio ${process.env.NEXT_PUBLIC_APP_VERSION ?? "2.0"}` },
   ];
   return (
     <>
@@ -228,7 +233,7 @@ export function UpgradeDoneStep({ answers, onOpen }: { answers: FirstRunAnswers;
           </span>
         ))}
       </div>
-      <StepFooter next="Open my desktop" onNext={onOpen} />
+      <StepFooter next={t("Open my desktop")} onNext={onOpen} />
     </>
   );
 }

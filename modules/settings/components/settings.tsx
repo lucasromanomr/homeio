@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { Search, X } from "@/components/icons/platform-icons";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -56,11 +57,12 @@ function SettingsSidebar({
   onSelect: (id: SettingsSectionId) => void;
   className?: string;
 }) {
+  const t = useT();
   const shown = SETTINGS_SECTIONS.filter((section) => matchesSettingsSearch(section, search));
   const searching = search.trim().length > 0;
 
   return (
-    <nav aria-label="Settings" className={cn("flex min-h-0 w-[240px] shrink-0 flex-col gap-0.5 pt-0.5", className)}>
+    <nav aria-label={t("Settings")} className={cn("flex min-h-0 w-[240px] shrink-0 flex-col gap-0.5 pt-0.5", className)}>
       <label className="mb-2 flex h-[42px] shrink-0 items-center gap-2 rounded-full bg-surface-2 px-3.5 text-fg-2 focus-within:ring-[3px] focus-within:ring-ring/40">
         <Search className="size-[15px] shrink-0" strokeWidth={2.4} />
         <input
@@ -74,12 +76,12 @@ function SettingsSidebar({
               onSearch("");
             }
           }}
-          placeholder="Search settings"
-          aria-label="Search settings"
+          placeholder={t("Search settings")}
+          aria-label={t("Search settings")}
           className="min-w-0 flex-1 bg-transparent text-sm font-medium text-fg outline-none placeholder:text-fg-3 [&::-webkit-search-cancel-button]:hidden"
         />
         {search ? (
-          <button type="button" aria-label="Clear the search" onClick={() => onSearch("")} className="text-fg-3 hover:text-fg">
+          <button type="button" aria-label={t("Clear the search")} onClick={() => onSearch("")} className="text-fg-3 hover:text-fg">
             <X className="size-4" />
           </button>
         ) : null}
@@ -101,11 +103,11 @@ function SettingsSidebar({
               )}
             >
               <HomeioIcon name={section.icon} size={30} lift />
-              {section.label}
+              {t(section.label)}
             </button>
           );
         })}
-        {shown.length === 0 ? <p className="px-3 py-2 text-sm font-semibold text-fg-2">Nothing matches.</p> : null}
+        {shown.length === 0 ? <p className="px-3 py-2 text-sm font-semibold text-fg-2">{t("Nothing matches.")}</p> : null}
       </div>
     </nav>
   );
@@ -122,6 +124,7 @@ export function SettingsPanel({
   onOpenTerminal,
   onOpenFiles,
 }: SettingsPanelProps) {
+  const t = useT();
   const backend = useSettingsBackend();
   const preferences = useDesktopPreferences();
   const { data: user } = useCurrentUser();
@@ -156,7 +159,7 @@ export function SettingsPanel({
   if (active === "scheduled-tasks") {
     action = (
       <button type="button" className={PRIMARY_BUTTON} disabled={isDemoMode} onClick={() => setCreatingTask(true)}>
-        New task
+        {t("New task")}
       </button>
     );
   }
@@ -216,13 +219,13 @@ export function SettingsPanel({
         className={showNav ? "flex w-full @3xl/settings:w-[240px]" : "hidden @3xl/settings:flex"}
       />
       <main
-        aria-label={section.label}
+        aria-label={t(section.label)}
         className={cn(
           "min-h-0 min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto rounded-3xl bg-bg px-6 py-[22px]",
           showNav ? "hidden @3xl/settings:flex" : "flex",
         )}
       >
-        <SectionHeader group={SETTINGS_SECTIONS.filter((s) => s.group === section.group).length > 1 ? section.group : ""} title={section.label} onOpenNav={() => setShowNav(true)}>
+        <SectionHeader group={SETTINGS_SECTIONS.filter((s) => s.group === section.group).length > 1 ? t(section.group) : ""} title={t(section.label)} onOpenNav={() => setShowNav(true)}>
           {action}
         </SectionHeader>
         {/* Keyed, so a section's dialogs and drafts start fresh each visit. */}

@@ -1,8 +1,10 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { WeatherLocation } from "@/lib/desktop/appearance";
 import { formatShortTime } from "@/lib/desktop/clock-format";
+import { DESKTOP_LANGUAGE_OPTIONS, isDesktopLanguageCode } from "@/lib/desktop/preferences";
 import { describeWeatherLocation, WeatherLocationDialog } from "@/modules/settings/components/sections/weather-location-dialog";
 import { useDiskMonitor } from "@/modules/system/hooks/useDiskMonitor";
 import { useServerInfo } from "@/modules/system/hooks/useServerInfo";
@@ -53,6 +55,7 @@ function HostnameDialog({
   onOpenChange: (open: boolean) => void;
   backend: SettingsBackend;
 }) {
+  const t = useT();
   const [draft, setDraft] = useState(current);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -67,7 +70,7 @@ function HostnameDialog({
       await backend.actions.saveGeneralPreferences({ hostname: name, timezone: backend.generalPreferences.timezone });
       onOpenChange(false);
     } catch (reason) {
-      setError(errorText(reason, "The name couldn’t be changed."));
+      setError(errorText(reason, t("The name couldn’t be changed.")));
     } finally {
       setSaving(false);
     }
@@ -77,8 +80,8 @@ function HostnameDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Rename this server</DialogTitle>
-          <DialogDescription>Other devices find it by this name, and as {name || "name"}.local on the home network.</DialogDescription>
+          <DialogTitle>{t("Rename this server")}</DialogTitle>
+          <DialogDescription>{t("Other devices find it by this name, and as {name}.local on the home network.", { name: name || t("name") })}</DialogDescription>
         </DialogHeader>
         <form
           className="flex flex-col gap-3.5"
@@ -87,16 +90,16 @@ function HostnameDialog({
             void save();
           }}
         >
-          <Field label="Name" hint={valid ? "Letters, digits, dots and dashes." : "Use lowercase letters, digits, dots and dashes, starting with a letter or digit."}>
+          <Field label={t("Name")} hint={valid ? t("Letters, digits, dots and dashes.") : t("Use lowercase letters, digits, dots and dashes, starting with a letter or digit.")}>
             <input autoFocus className={FIELD} value={draft} onChange={(event) => setDraft(event.target.value)} aria-invalid={!valid} />
           </Field>
           {error ? <Notice tone="bad">{error}</Notice> : null}
           <DialogFooter>
             <button type="button" className={SECONDARY_BUTTON} onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("Cancel")}
             </button>
             <button type="submit" className={PRIMARY_BUTTON} disabled={!valid || saving || name === current}>
-              {saving ? "Renaming…" : "Rename"}
+              {saving ? t("Renaming…") : t("Rename")}
             </button>
           </DialogFooter>
         </form>
@@ -114,6 +117,7 @@ function TimezoneDialog({
   onOpenChange: (open: boolean) => void;
   backend: SettingsBackend;
 }) {
+  const t = useT();
   const prefs = backend.generalPreferences;
   const [draft, setDraft] = useState(prefs.timezone);
   const [error, setError] = useState<string | null>(null);
@@ -130,7 +134,7 @@ function TimezoneDialog({
       await backend.actions.saveGeneralPreferences({ hostname: prefs.hostname, timezone: draft });
       onOpenChange(false);
     } catch (reason) {
-      setError(errorText(reason, "The time zone couldn’t be changed."));
+      setError(errorText(reason, t("The time zone couldn’t be changed.")));
     } finally {
       setSaving(false);
     }
@@ -140,10 +144,10 @@ function TimezoneDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Time zone</DialogTitle>
-          <DialogDescription>Backups, tasks and scheduled reboots run on this clock.</DialogDescription>
+          <DialogTitle>{t("Time zone")}</DialogTitle>
+          <DialogDescription>{t("Backups, tasks and scheduled reboots run on this clock.")}</DialogDescription>
         </DialogHeader>
-        <Field label="Time zone">
+        <Field label={t("Time zone")}>
           <select className={FIELD} value={draft} onChange={(event) => setDraft(event.target.value)}>
             {options.map((zone) => (
               <option key={zone} value={zone}>
@@ -154,16 +158,16 @@ function TimezoneDialog({
         </Field>
         {browserZone && browserZone !== draft ? (
           <button type="button" className="self-start text-sm font-bold text-link hover:underline" onClick={() => setDraft(browserZone)}>
-            Use this browser’s zone, {browserZone}
+            {t("Use this browser’s zone, {zone}", { zone: browserZone })}
           </button>
         ) : null}
         {error ? <Notice tone="bad">{error}</Notice> : null}
         <DialogFooter>
           <button type="button" className={SECONDARY_BUTTON} onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button type="button" className={PRIMARY_BUTTON} disabled={saving || draft === prefs.timezone} onClick={() => void save()}>
-            {saving ? "Saving…" : "Save"}
+            {saving ? t("Saving…") : t("Save")}
           </button>
         </DialogFooter>
       </DialogContent>
@@ -182,6 +186,7 @@ export function GeneralSection({
   weatherLocation: WeatherLocation | null;
   onWeatherLocationChange: (value: WeatherLocation | null) => void;
 }) {
+  const t = useT();
   const { data: metrics } = useSystemMetrics();
   const { data: info } = useServerInfo();
   const disks = useDiskMonitor(true);
@@ -204,8 +209,8 @@ export function GeneralSection({
 
   const sub = [
     cpu,
-    memoryTotal ? `${formatSize(memoryTotal)} memory` : null,
-    diskCount ? `${diskCount} ${diskCount === 1 ? "disk" : "disks"}` : null,
+    memoryTotal ? t("{size} memory", { size: formatSize(memoryTotal) }) : null,
+    diskCount ? (diskCount === 1 ? t("1 disk") : t("{count} disks", { count: diskCount })) : null,
     mdnsName,
   ]
     .filter(Boolean)
@@ -215,7 +220,7 @@ export function GeneralSection({
     <>
       {backend.general.warning ? <Notice>{backend.general.warning}</Notice> : null}
       <Hero
-        label="General"
+        label={t("General")}
         icon="homeio-box"
         iconSize={104}
         title={hostname}
@@ -223,62 +228,76 @@ export function GeneralSection({
         sub={sub}
         chips={[
           upToDate
-            ? { text: `Homeio ${version} · up to date`, tone: "ok" }
-            : { text: `Homeio ${updates.latestVersion} is ready`, tone: "warn" },
-          ...(uptime ? [{ text: `Online for ${uptime}`, tone: "info" as const }] : []),
+            ? { text: t("Homeio {version} · up to date", { version }), tone: "ok" }
+            : { text: t("Homeio {latestVersion} is ready", { latestVersion: updates.latestVersion }), tone: "warn" },
+          ...(uptime ? [{ text: t("Online for {uptime}", { uptime }), tone: "info" as const }] : []),
         ]}
         stats={[
-          { label: "CPU", value: percent(metrics?.cpu.normalizedPercent) },
-          { label: "Memory", value: percent(metrics?.memory.usedPercent) },
-          { label: "Storage", value: storage ? `${formatSize(storage.availableBytes)} free` : "—" },
-          { label: "Temperature", value: temperature !== null && temperature !== undefined ? `${Math.round(temperature)} °C` : "—" },
+          { label: t("CPU"), value: percent(metrics?.cpu.normalizedPercent) },
+          { label: t("Memory"), value: percent(metrics?.memory.usedPercent) },
+          { label: t("Storage"), value: storage ? t("{size} free", { size: formatSize(storage.availableBytes) }) : "—" },
+          { label: t("Temperature"), value: temperature !== null && temperature !== undefined ? `${Math.round(temperature)} °C` : "—" },
         ]}
       />
       <CardGrid>
-        <Card title="This server">
-          <Row icon="network" label="Name on the network" hint={mdnsName === hostname ? hostname : `${hostname} · also ${mdnsName}`}>
-            <RowButton onClick={() => setDialog("name")}>Rename</RowButton>
+        <Card title={t("This server")}>
+          <Row icon="network" label={t("Name on the network")} hint={mdnsName === hostname ? hostname : t("{hostname} · also {mdnsName}", { hostname, mdnsName })}>
+            <RowButton onClick={() => setDialog("name")}>{t("Rename")}</RowButton>
           </Row>
-          <Row icon="clock" label="Time zone" hint="Backups and tasks follow this clock">
+          <Row icon="clock" label={t("Time zone")} hint={t("Backups and tasks follow this clock")}>
             <button type="button" onClick={() => setDialog("timezone")} className="max-w-[55%] truncate text-right text-sm font-bold hover:text-link">
               {backend.generalPreferences.timezone}
             </button>
           </Row>
-          <Row icon="language" label="Language">
-            <RowValue>English</RowValue>
+          <Row icon="language" label={t("Language")} hint={t("For texts and dates in this browser")}>
+            <select
+              aria-label={t("Language")}
+              value={preferences.preferences.language}
+              onChange={(event) => {
+                const code = event.target.value;
+                if (isDesktopLanguageCode(code)) preferences.setLanguage(code);
+              }}
+              className="max-w-[55%] cursor-pointer truncate rounded-[10px] bg-transparent py-1 pr-1 text-right text-sm font-bold outline-none hover:text-link focus-visible:ring-[3px] focus-visible:ring-ring/30"
+            >
+              {DESKTOP_LANGUAGE_OPTIONS.map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </Row>
         </Card>
-        <Card title="Hardware">
+        <Card title={t("Hardware")}>
           <Row
             icon="metric-cpu"
-            label="Processor"
+            label={t("Processor")}
             hint={[info?.cpu.physicalCores ?? info?.cpu.cores ? `${info?.cpu.physicalCores ?? info?.cpu.cores} cores` : null, temperature != null ? `${Math.round(temperature)} °C` : null]
               .filter(Boolean)
               .join(" · ") || undefined}
           >
             <RowValue>{cpu ?? "—"}</RowValue>
           </Row>
-          <Row icon="metric-memory" label="Memory" hint={metrics ? `${formatSize(metrics.memory.usedBytes)} in use` : undefined}>
+          <Row icon="metric-memory" label={t("Memory")} hint={metrics ? t("{size} in use", { size: formatSize(metrics.memory.usedBytes) }) : undefined}>
             <RowValue>{formatSize(memoryTotal)}</RowValue>
           </Row>
-          <Row icon="advanced" label="System" hint={[info?.os.platform === "linux" ? distro || null : kernel, info?.os.arch ?? metrics?.architecture].filter(Boolean).join(" · ") || undefined}>
-            <RowValue>{info?.os.platform === "linux" && kernel ? `Linux ${kernel}` : (distro || metrics?.platform || "—")}</RowValue>
+          <Row icon="advanced" label={t("System")} hint={[info?.os.platform === "linux" ? distro || null : kernel, info?.os.arch ?? metrics?.architecture].filter(Boolean).join(" · ") || undefined}>
+            <RowValue>{info?.os.platform === "linux" && kernel ? t("Linux {kernel}", { kernel }) : (distro || metrics?.platform || "—")}</RowValue>
           </Row>
         </Card>
-        <Card title="Clock and weather">
-          <Row icon="clock" label="24-hour clock" hint={`${formatShortTime(new Date(), preferences.preferences.timeFormat)} on the taskbar, lock screen and widgets`}>
+        <Card title={t("Clock and weather")}>
+          <Row icon="clock" label={t("24-hour clock")} hint={t("{shortTime} on the taskbar, lock screen and widgets", { shortTime: formatShortTime(new Date(), preferences.preferences.timeFormat) })}>
             <RowSwitch
-              label="24-hour clock"
+              label={t("24-hour clock")}
               checked={preferences.preferences.timeFormat === "24h"}
               onChange={(on) => preferences.setTimeFormat(on ? "24h" : "12h")}
             />
           </Row>
           <Row
             icon="cloud-on-demand"
-            label="Weather location"
-            hint={weatherLocation ? `${describeWeatherLocation(weatherLocation)} · the same for every browser` : "Not set · each browser asks for its own"}
+            label={t("Weather location")}
+            hint={weatherLocation ? t("{weatherLocation} · the same for every browser", { weatherLocation: describeWeatherLocation(weatherLocation) }) : t("Not set · each browser asks for its own")}
           >
-            <RowButton onClick={() => setDialog("weather")}>{weatherLocation ? "Change" : "Set"}</RowButton>
+            <RowButton onClick={() => setDialog("weather")}>{weatherLocation ? t("Change") : t("Set")}</RowButton>
           </Row>
         </Card>
       </CardGrid>

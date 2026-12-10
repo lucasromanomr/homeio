@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { queryKeys } from "@/lib/shared/query-keys";
 import { Card, CardGrid, Gallery, GalleryItem, Hero, type HeroChip } from "@/modules/settings/components/settings-parts";
@@ -14,13 +15,14 @@ export type Service = "drive";
 
 const DIALOGS: Record<Service, { title: string; description: string; body: () => ReactNode }> = {
   drive: {
-    title: "Google Drive",
-    description: "Browse and copy your Drive files from inside Files.",
+    title: msg("Google Drive"),
+    description: msg("Browse and copy your Drive files from inside Files."),
     body: () => <GoogleDriveConfig />,
   },
 };
 
 export function IntegrationsSection() {
+  const t = useT();
   const drive = useQuery({ queryKey: queryKeys.googleOAuthConfig, queryFn: fetchGoogleOAuthConfig });
   const [open, setOpen] = useState<Service | null>(null);
   const mcp = useMcpOverview();
@@ -34,51 +36,51 @@ export function IntegrationsSection() {
   const aiOn = aiCount > 0 && mcp.data?.enabled !== false;
 
   const driveOn = Boolean(drive.data?.clientId && drive.data?.hasSecret);
-  const connected = [aiOn && "AI assistants", driveOn && "Google Drive", webhookCount > 0 && "Webhooks", emailOn && "Email"].filter(Boolean) as string[];
+  const connected = [aiOn && t("AI assistants"), driveOn && t("Google Drive"), webhookCount > 0 && t("Webhooks"), emailOn && t("Email")].filter(Boolean) as string[];
 
   return (
     <>
       <Hero
-        label="Integrations"
+        label={t("Integrations")}
         icon="integrations"
-        title={`${connected.length} connected`}
-        sub="Services Homeio works with. Tailscale and Cloudflare Tunnel are in Network."
+        title={t("{count} connected", { count: connected.length })}
+        sub={t("Services Homeio works with. Tailscale and Cloudflare Tunnel are in Network.")}
         chips={connected.map((name): HeroChip => ({ text: name, tone: "ok" }))}
       />
       <CardGrid>
-        <Card title="Services" wide>
+        <Card title={t("Services")} wide>
           <Gallery cols={3}>
             <GalleryItem
               icon="category-ai"
-              title="AI assistants"
-              sub={aiCount > 0 ? `${aiCount} ${aiCount === 1 ? "assistant can" : "assistants can"} read this server` : "Let Claude or another assistant read this server"}
-              chip={aiOn ? "Connected" : aiCount > 0 ? "Turned off" : "Not set up"}
+              title={t("AI assistants")}
+              sub={aiCount > 0 ? (aiCount === 1 ? t("1 assistant can read this server") : t("{count} assistants can read this server", { count: aiCount })) : t("Let Claude or another assistant read this server")}
+              chip={aiOn ? t("Connected") : aiCount > 0 ? t("Turned off") : t("Not set up")}
               tone={aiOn ? "ok" : aiCount > 0 ? "warn" : "off"}
-              action={{ label: aiCount > 0 ? "Manage" : "Connect", onClick: () => setAiOpen(true) }}
+              action={{ label: aiCount > 0 ? t("Manage") : t("Connect"), onClick: () => setAiOpen(true) }}
             />
             <GalleryItem
               icon="google-drive"
-              title="Google Drive"
-              sub="Browse Drive inside Files"
-              chip={driveOn ? "Connected" : "Not set up"}
+              title={t("Google Drive")}
+              sub={t("Browse Drive inside Files")}
+              chip={driveOn ? t("Connected") : t("Not set up")}
               tone={driveOn ? "ok" : "off"}
-              action={{ label: driveOn ? "Manage" : "Connect", onClick: () => setOpen("drive") }}
+              action={{ label: driveOn ? t("Manage") : t("Connect"), onClick: () => setOpen("drive") }}
             />
             <GalleryItem
               icon="mail"
-              title="Email"
-              sub={emailOn ? `${email?.host} · alerts to ${email?.from.replace(/^.*<|>$/g, "")}` : "Alerts and invitations by SMTP"}
-              chip={emailOn ? "Set up" : "Not set up"}
+              title={t("Email")}
+              sub={emailOn ? t("{host} · alerts to {address}", { host: email?.host, address: email?.from.replace(/^.*<|>$/g, "") }) : t("Alerts and invitations by SMTP")}
+              chip={emailOn ? t("Set up") : t("Not set up")}
               tone={emailOn ? "ok" : "off"}
-              action={{ label: emailOn ? "Settings" : "Set up", onClick: () => setEmailOpen(true), disabled: !email }}
+              action={{ label: emailOn ? t("Settings") : t("Set up"), onClick: () => setEmailOpen(true), disabled: !email }}
             />
             <GalleryItem
               icon="webhook"
-              title="Webhooks"
-              sub={webhookCount ? `${webhookCount} ${webhookCount === 1 ? "address is" : "addresses are"} called` : "Call a URL when something happens"}
-              chip={webhookCount ? "On" : "Not set up"}
+              title={t("Webhooks")}
+              sub={webhookCount ? (webhookCount === 1 ? t("1 address is called") : t("{count} addresses are called", { count: webhookCount })) : t("Call a URL when something happens")}
+              chip={webhookCount ? t("On") : t("Not set up")}
               tone={webhookCount ? "ok" : "off"}
-              action={{ label: webhookCount ? "Manage" : "Add", onClick: () => setWebhooksOpen(true) }}
+              action={{ label: webhookCount ? t("Manage") : t("Add"), onClick: () => setWebhooksOpen(true) }}
             />
           </Gallery>
         </Card>

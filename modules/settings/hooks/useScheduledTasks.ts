@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import type {
   CreateScheduledTaskInput,
   ScheduledTaskRecord,
@@ -10,7 +11,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 async function fetchTasks(): Promise<ScheduledTaskRecord[]> {
   const res = await fetch("/api/v1/scheduled-tasks");
-  if (!res.ok) throw new Error("Failed to fetch scheduled tasks");
+  if (!res.ok) throw new Error(translateNow("Failed to fetch scheduled tasks"));
   const data = await res.json() as { tasks: ScheduledTaskRecord[] };
   return data.tasks;
 }
@@ -31,7 +32,7 @@ export function useScheduledTasks() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),
       });
-      if (!res.ok) throw new Error("Failed to create task");
+      if (!res.ok) throw new Error(translateNow("Failed to create task"));
       const data = await res.json() as { task: ScheduledTaskRecord };
       return data.task;
     },
@@ -47,7 +48,7 @@ export function useScheduledTasks() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),
       });
-      if (!res.ok) throw new Error("Failed to update task");
+      if (!res.ok) throw new Error(translateNow("Failed to update task"));
       const data = await res.json() as { task: ScheduledTaskRecord };
       return data.task;
     },
@@ -59,7 +60,7 @@ export function useScheduledTasks() {
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await fetch(`/api/v1/scheduled-tasks/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to delete task");
+      if (!res.ok) throw new Error(translateNow("Failed to delete task"));
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.scheduledTasks });
@@ -69,7 +70,7 @@ export function useScheduledTasks() {
   const runNowMutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await fetch(`/api/v1/scheduled-tasks/${id}/run`, { method: "POST" });
-      if (!res.ok) throw new Error("Failed to run task");
+      if (!res.ok) throw new Error(translateNow("Failed to run task"));
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.scheduledTasks });

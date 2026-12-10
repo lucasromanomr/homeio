@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg, uiLocale } from "@/lib/i18n";
 import type { LogSource, RawLogEntry } from "@/lib/server/modules/logs/service";
 import { queryKeys } from "@/lib/shared/query-keys";
 import { cn } from "@/lib/utils";
@@ -12,14 +13,14 @@ type LogsData = { entries: RawLogEntry[]; source: LogSource; truncated: boolean;
 const REFETCH_MS = 8_000;
 
 const SOURCES: { id: LogSource; label: string }[] = [
-  { id: "homeio", label: "Homeio" },
-  { id: "system", label: "System" },
-  { id: "docker", label: "Docker" },
+  { id: "homeio", label: msg("Homeio") },
+  { id: "system", label: msg("System") },
+  { id: "docker", label: msg("Docker") },
 ];
 
 async function fetchLogs(source: LogSource): Promise<LogsData> {
   const response = await fetch(`/api/v1/logs?source=${source}`);
-  if (!response.ok) throw new Error(`The ${source} log couldn’t be read.`);
+  if (!response.ok) throw new Error(translateNow("The {source} log couldn’t be read.", { source: translateNow(SOURCES.find((entry) => entry.id === source)?.label ?? source) }));
   const json = (await response.json()) as { data: LogsData };
   return json.data;
 }
@@ -39,7 +40,7 @@ export function formatLogLine(entry: RawLogEntry, source: LogSource) {
   const date = new Date(entry.timestamp);
   const time = Number.isNaN(date.getTime())
     ? entry.timestamp.slice(11, 19)
-    : date.toLocaleTimeString(undefined, { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    : date.toLocaleTimeString(uiLocale(), { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
   const what = [entry.action, entry.message].filter(Boolean).join(": ") || entry.raw;
   const error = entry.error?.message ? ` (${entry.error.message})` : "";
   return `${time} ${(entry.layer ?? "homeio").padEnd(8)} ${what}${error}`;
@@ -53,6 +54,7 @@ function tone(entry: RawLogEntry) {
 
 /** Homeio's, the system's and Docker's logs, following the end while it is in view. */
 export function LogsViewer() {
+  const t = useT();
   const [source, setSource] = useState<LogSource>("homeio");
   const [follow, setFollow] = useState(true);
   const scroller = useRef<HTMLDivElement>(null);
@@ -75,7 +77,7 @@ export function LogsViewer() {
   return (
     <div className="flex min-h-0 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Log" className="flex gap-0.5 rounded-[20px] bg-window-control p-1">
+        <div role="tablist" aria-label={t("Log")} className="flex gap-0.5 rounded-[20px] bg-window-control p-1">
           {SOURCES.map((entry) => (
             <button
               key={entry.id}
@@ -93,10 +95,10 @@ export function LogsViewer() {
           ))}
         </div>
         <span className="flex-1 text-[13px] font-semibold text-fg-2">
-          {isFetching ? "Reading…" : data?.truncated ? "Last 500 lines" : data ? `${data.entries.length} lines` : null}
+          {isFetching ? t("Reading…") : data?.truncated ? t("Last 500 lines") : data ? t("{length} lines", { length: data.entries.length }) : null}
         </span>
         <button type="button" className={cn(SECONDARY_BUTTON, "h-[34px] px-3.5 text-[13px]")} disabled={!data?.entries.length} onClick={download}>
-          Download
+          {t("Download")}
         </button>
       </div>
       <div
@@ -108,11 +110,11 @@ export function LogsViewer() {
         className="h-[52vh] overflow-y-auto rounded-[14px] bg-[#1B1C22] px-3.5 py-3 font-mono text-xs leading-[1.7]"
       >
         {error ? (
-          <p className="text-[#F5C979]">{error instanceof Error ? error.message : "The log couldn’t be read."}</p>
+          <p className="text-[#F5C979]">{error instanceof Error ? error.message : t("The log couldn’t be read.")}</p>
         ) : data?.error ? (
           <p className="text-[#F5C979]">{data.error}</p>
         ) : !data || data.entries.length === 0 ? (
-          <p className="text-[#A9AEB8]">{isFetching ? "Reading the log…" : "Nothing in this log yet."}</p>
+          <p className="text-[#A9AEB8]">{isFetching ? t("Reading the log…") : t("Nothing in this log yet.")}</p>
         ) : (
           data.entries.map((entry, index) => (
             <div key={index} className={cn("break-all whitespace-pre-wrap", tone(entry))}>

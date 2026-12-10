@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import { TailscaleDialog, TunnelDialog } from "@/modules/settings/components/sections/network-dialogs";
 import { FixedAddressDialog, useAddress } from "@/modules/settings/components/sections/fixed-address-dialog";
@@ -38,6 +39,7 @@ export function NetworkSection({
   twoFactorOn: boolean;
   onOpenUsers: () => void;
 }) {
+  const t = useT();
   const overview = useNetworkOverview(true);
   const tailscale = useTailscaleStatus();
   const tunnel = useTunnelState();
@@ -54,7 +56,7 @@ export function NetworkSection({
   const main = data?.interfaces.find((iface) => iface.isDefault) ?? data?.interfaces.find((iface) => iface.up && iface.ip4) ?? null;
   const connected = Boolean(main?.ip4) || backend.network.connected;
   const wired = main?.kind === "wired";
-  const kind = main?.kind === "wireless" ? "Wi-Fi" : main?.kind === "vpn" ? "VPN" : "Wired";
+  const kind = main?.kind === "wireless" ? t("Wi-Fi") : main?.kind === "vpn" ? t("VPN") : t("Wired");
   const speed = main?.speedMbps ? linkSpeed(main.speedMbps) : null;
   const tailnet = tailscale.data?.connected ? (tailscale.data.dnsName?.replace(/\.$/, "") ?? null) : null;
   const publicCount = (exposures.data ?? []).filter((entry) => entry.exposed).length;
@@ -63,89 +65,103 @@ export function NetworkSection({
   const download = metrics?.wifi.downloadMbps ?? main?.downloadMbps ?? null;
 
   const how = !connected
-    ? "No network address yet"
+    ? t("No network address yet")
     : [
-        wired ? `Wired${speed ? ` at ${speed}` : ""}` : main?.kind === "wireless" ? `On Wi-Fi${backend.network.ssid !== "--" ? ` ${backend.network.ssid}` : ""}` : "Connected",
-        tailnet ? "reachable from anywhere through Tailscale" : tunnelReady ? "reachable from the internet through Cloudflare Tunnel" : "reachable on the home network",
+        wired
+          ? speed
+            ? t("Wired at {speed}", { speed })
+            : t("Wired")
+          : main?.kind === "wireless"
+            ? backend.network.ssid !== "--"
+              ? t("On Wi-Fi {ssid}", { ssid: backend.network.ssid })
+              : t("On Wi-Fi")
+            : t("Connected"),
+        tailnet
+          ? t("reachable from anywhere through Tailscale")
+          : tunnelReady
+            ? t("reachable from the internet through Cloudflare Tunnel")
+            : t("reachable on the home network"),
       ].join(", ");
 
   return (
     <>
       {data?.inContainer ? (
-        <Notice>Homeio runs in Docker, so these are the container’s interfaces, gateway and DNS, not the server’s.</Notice>
+        <Notice>{t("Homeio runs in Docker, so these are the container’s interfaces, gateway and DNS, not the server’s.")}</Notice>
       ) : null}
       <Hero
-        label="Network"
-        title={connected ? "Connected" : "Offline"}
+        label={t("Network")}
+        title={connected ? t("Connected") : t("Offline")}
         sub={how}
         chips={[
-          ...(main?.ip4 ? [{ text: `${main.iface} · ${main.ip4}`, tone: "ok" as const }] : [{ text: "No address", tone: "bad" as const }]),
-          ...(tailnet ? [{ text: "Tailscale connected", tone: "info" as const }] : []),
+          ...(main?.ip4 ? [{ text: `${main.iface} · ${main.ip4}`, tone: "ok" as const }] : [{ text: t("No address"), tone: "bad" as const }]),
+          ...(tailnet ? [{ text: t("Tailscale connected"), tone: "info" as const }] : []),
         ]}
         aside={
           <NetworkPath
             steps={[
-              { icon: "language", label: "Internet", sub: `↓ ${mbps(download)}` },
-              { icon: "router", label: "Router", sub: data?.gateway ?? "—" },
+              { icon: "language", label: t("Internet"), sub: `↓ ${mbps(download)}` },
+              { icon: "router", label: t("Router"), sub: data?.gateway ?? "—" },
               { icon: "homeio-box", label: hostname, sub: main?.ip4 ?? "—" },
             ]}
           />
         }
       />
       <CardGrid>
-        <Card title="This connection">
-          <Row icon="network" label={main?.iface ?? "No interface"}>
+        <Card title={t("This connection")}>
+          <Row icon="network" label={main?.iface ?? t("No interface")}>
             {main ? (
               <Chip tone={main.up === false ? "off" : "ok"}>
-                {main.up === false ? "Down" : `${kind}${speed ? ` · ${speed}` : ""}`}
+                {main.up === false ? t("Down") : `${kind}${speed ? ` · ${speed}` : ""}`}
               </Chip>
             ) : null}
           </Row>
-          <Row icon="router" label="Address" hint={main?.ip4 ? (main.dhcp ? `${main.ip4} · given by the router` : `${main.ip4} · fixed on this server`) : "None yet"}>
+          <Row icon="router" label={t("Address")} hint={main?.ip4 ? (main.dhcp ? t("{ip4} · given by the router", { ip4: main.ip4 }) : t("{ip4} · fixed on this server", { ip4: main.ip4 })) : t("None yet")}>
             {address.data ? (
               <RowButton onClick={() => setAddressDialog(address.data!.method === "manual" ? "auto" : "fixed")}>
-                {address.data.method === "manual" ? "Let the router choose" : "Make it fixed"}
+                {address.data.method === "manual" ? t("Let the router choose") : t("Make it fixed")}
               </RowButton>
             ) : (
-              <RowValue>{main?.dhcp ? "Automatic" : main?.ip4 ? "Fixed" : "—"}</RowValue>
+              <RowValue>{main?.dhcp ? t("Automatic") : main?.ip4 ? t("Fixed") : "—"}</RowValue>
             )}
           </Row>
-          <Row icon="secret-key" label="DNS" hint={dns.length > 1 ? `Then ${dns.slice(1).join(", ")}` : dns.length === 1 ? "One server" : "None found"}>
+          <Row icon="secret-key" label={t("DNS")} hint={dns.length > 1 ? t("Then {servers}", { servers: dns.slice(1).join(", ") }) : dns.length === 1 ? t("One server") : t("None found")}>
             <RowValue>{dns[0] ?? "—"}</RowValue>
           </Row>
         </Card>
         {/* Wide: the gallery counts its columns on the whole settings width, so a half card squeezed three tiles. */}
-        <Card title="Reach it from anywhere" wide>
+        <Card title={t("Reach it from anywhere")} wide>
           <Gallery cols={3}>
             <GalleryItem
               icon="language"
-              title="Remote access"
-              sub={remote?.domain ?? "Your own address at homeio.me"}
-              chip={!remote?.enabled ? "Beta" : remote.connected ? "Connected" : "Not connected"}
+              title={t("Remote access")}
+              sub={remote?.domain ?? t("Your own address at homeio.me")}
+              chip={!remote?.enabled ? t("Beta") : remote.connected ? t("Connected") : t("Not connected")}
               tone={!remote?.enabled ? "info" : remote.connected ? "ok" : "bad"}
-              action={{ label: remote?.enabled ? "Manage" : "Turn on", onClick: () => setRemoteOpen(true) }}
+              action={{ label: remote?.enabled ? t("Manage") : t("Turn on"), onClick: () => setRemoteOpen(true) }}
             />
             <GalleryItem
               icon="tailscale"
-              title="Tailscale"
-              sub={tailnet ?? (tailscale.data?.installed ? "Installed, not signed in" : "Private access from your devices")}
-              chip={tailnet ? "Connected" : "Not set up"}
+              title={t("Tailscale")}
+              sub={tailnet ?? (tailscale.data?.installed ? t("Installed, not signed in") : t("Private access from your devices"))}
+              chip={tailnet ? t("Connected") : t("Not set up")}
               tone={tailnet ? "ok" : "off"}
-              action={{ label: tailnet ? "Manage" : "Set up", onClick: () => setService("tailscale") }}
+              action={{ label: tailnet ? t("Manage") : t("Set up"), onClick: () => setService("tailscale") }}
             />
             <GalleryItem
               icon="public-access"
-              title="Cloudflare Tunnel"
+              title={t("Cloudflare Tunnel")}
               sub={
                 tunnelReady
-                  ? `${publicCount} public ${publicCount === 1 ? "address" : "addresses"}`
+                  ? publicCount === 1
+                    ? t("1 public address")
+                    : t("{count} public addresses", { count: publicCount })
                   : tunnel.enabled
-                    ? "Not running"
-                    : "Needs your own domain on Cloudflare"
+                    ? t("Not running")
+                    : t("Needs your own domain on Cloudflare")
               }
-              chip={tunnelReady ? "Running" : tunnel.enabled ? "Stopped" : "Not set up"}
+              chip={tunnelReady ? t("Running") : tunnel.enabled ? t("Stopped") : t("Not set up")}
               tone={tunnelReady ? "ok" : tunnel.enabled ? "warn" : "off"}
-              action={{ label: tunnel.enabled ? "Manage" : "Set up", onClick: () => setService("tunnel") }}
+              action={{ label: tunnel.enabled ? t("Manage") : t("Set up"), onClick: () => setService("tunnel") }}
             />
           </Gallery>
         </Card>

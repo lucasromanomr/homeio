@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { cn } from "@/lib/utils";
@@ -141,6 +142,7 @@ export function Window({
   defaultHeight = 600,
   bare = false,
 }: WindowProps) {
+  const t = useT();
   const [rect, setRect] = useState<Rect | null>(null);
   const [isMaximized, setIsMaximized] = useState(false);
   const [isCompact, setIsCompact] = useState(false);
@@ -293,7 +295,7 @@ export function Window({
           <span className="truncate text-sm font-semibold text-fg-2">{subtitle}</span>
         ) : null}
         <span ref={setCenterSlot} className="flex min-w-0 flex-1 justify-center" />
-        <button type="button" aria-label="Minimize" className={CONTROL} onClick={onMinimize}>
+        <button type="button" aria-label={t("Minimize")} className={CONTROL} onClick={onMinimize}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
             <path d="M6 12h12" />
           </svg>
@@ -301,7 +303,7 @@ export function Window({
         {!isCompact ? (
           <button
             type="button"
-            aria-label={isMaximized ? "Restore" : "Maximize"}
+            aria-label={isMaximized ? t("Restore") : t("Maximize")}
             className={CONTROL}
             onClick={() => setIsMaximized((value) => !value)}
           >
@@ -317,7 +319,7 @@ export function Window({
             )}
           </button>
         ) : null}
-        <button type="button" aria-label="Close" className={CONTROL} onClick={onClose}>
+        <button type="button" aria-label={t("Close")} className={CONTROL} onClick={onClose}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
             <path d="M7 7l10 10M17 7L7 17" />
           </svg>

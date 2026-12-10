@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/shared/query-keys";
 import type {
@@ -9,7 +10,7 @@ import type {
 
 async function fetchTelemetrySettings(): Promise<TelemetrySettings> {
   const res = await fetch("/api/v1/settings/telemetry");
-  if (!res.ok) throw new Error("Failed to fetch telemetry settings");
+  if (!res.ok) throw new Error(translateNow("Failed to fetch telemetry settings"));
   const json = (await res.json()) as { data: TelemetrySettings };
   return json.data;
 }
@@ -23,7 +24,7 @@ async function updateTelemetrySettings(
     body: JSON.stringify(payload),
   });
   const json = (await res.json()) as { data?: TelemetrySettings; error?: string };
-  if (!res.ok || !json.data) throw new Error(json.error ?? "Failed to save");
+  if (!res.ok || !json.data) throw new Error(json.error ?? translateNow("Failed to save"));
   return json.data;
 }
 

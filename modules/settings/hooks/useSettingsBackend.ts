@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg } from "@/lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
 import { toast } from "sonner";
@@ -83,6 +84,7 @@ function messageUnlessCancelled(error: unknown): string | null {
 }
 
 export function useSettingsBackend() {
+  const t = useT();
   const { runElevated } = useElevation();
   const queryClient = useQueryClient();
   const { isUpdateRecoveryActive, setIsUpdateRecoveryActive } = useUpdateRecoveryState();
@@ -236,8 +238,8 @@ export function useSettingsBackend() {
     onSuccess: async (data) => {
       dispatchDesktopNotificationEvent({
         id: `backup-run-${data.backup.id}`,
-        title: "Backup Completed",
-        message: `Backup ${data.backup.id} finished successfully.`,
+        title: t("Backup Completed"),
+        message: t("Backup {id} finished successfully.", { id: data.backup.id }),
         kind: "backup-report",
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.systemBackups });
@@ -245,8 +247,8 @@ export function useSettingsBackend() {
     onError: (error) => {
       dispatchDesktopNotificationEvent({
         id: `backup-run-error-${Date.now()}`,
-        title: "Backup Failed",
-        message: error instanceof Error ? error.message : "Backup run failed.",
+        title: t("Backup Failed"),
+        message: error instanceof Error ? error.message : t("Backup run failed."),
         kind: "backup-report",
       });
     },
@@ -257,8 +259,8 @@ export function useSettingsBackend() {
     onSuccess: (data, request) => {
       dispatchDesktopNotificationEvent({
         id: `backup-restore-${request.backupId}`,
-        title: "Restoring",
-        message: "Homeio restarts to finish the restore.",
+        title: t("Restoring"),
+        message: t("Homeio restarts to finish the restore."),
         kind: "backup-report",
       });
       persistPowerActionState("restore", { restoreId: data.restoreId });
@@ -266,8 +268,8 @@ export function useSettingsBackend() {
     onError: (error, request) => {
       dispatchDesktopNotificationEvent({
         id: `backup-restore-error-${request.backupId}-${Date.now()}`,
-        title: "The restore didn’t start",
-        message: error instanceof Error ? error.message : "Try again in a moment.",
+        title: t("The restore didn’t start"),
+        message: error instanceof Error ? error.message : t("Try again in a moment."),
         kind: "backup-report",
       });
     },
@@ -282,11 +284,11 @@ export function useSettingsBackend() {
       if (quiet) return;
       const currentStatus = queryClient.getQueryData<SystemUpdateStatus>(queryKeys.systemUpdates);
       if (currentStatus?.updateAvailable && currentStatus.latestVersion) {
-        toast.success(`Homeio ${currentStatus.latestVersion} is available.`);
+        toast.success(t("Homeio {latestVersion} is available.", { latestVersion: currentStatus.latestVersion }));
       } else if (currentStatus?.latestVersion) {
-        toast.success("Homeio is already up to date.");
+        toast.success(t("Homeio is already up to date."));
       } else {
-        toast.info("Update check ran recently. Please wait a moment before trying again.");
+        toast.info(t("Update check ran recently. Please wait a moment before trying again."));
       }
       return;
     }
@@ -294,14 +296,14 @@ export function useSettingsBackend() {
     try {
       const data = await checkUpdatesMutation.mutateAsync(undefined);
       if (data.updateAvailable && data.latestVersion) {
-        toast.success(`Homeio ${data.latestVersion} is available.`);
+        toast.success(t("Homeio {latestVersion} is available.", { latestVersion: data.latestVersion }));
       } else if (!quiet) {
-        toast.success("Homeio is already up to date.");
+        toast.success(t("Homeio is already up to date."));
       }
       return data;
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to check for Homeio updates.",
+        error instanceof Error ? error.message : t("Failed to check for Homeio updates."),
       );
       throw error;
     }
@@ -342,11 +344,11 @@ export function useSettingsBackend() {
       unavailable: Boolean(systemMetricsQuery.error) || Boolean(systemPreferencesQuery.error),
       warning:
         systemMetricsQuery.error instanceof Error
-          ? "System metrics unavailable. Showing placeholders where needed."
+          ? translateNow("System metrics unavailable. Showing placeholders where needed.")
           : systemPreferencesQuery.error instanceof Error
-            ? "System preferences unavailable."
+            ? translateNow("System preferences unavailable.")
             : currentUserQuery.error instanceof Error
-              ? "User identity unavailable."
+              ? translateNow("User identity unavailable.")
               : null,
     };
   }, [
@@ -385,9 +387,9 @@ export function useSettingsBackend() {
       unavailable: Boolean(networkStatusQuery.error),
       warning:
         networkStatusQuery.error instanceof Error
-          ? "Network status unavailable."
+          ? translateNow("Network status unavailable.")
           : wifiNetworksQuery.error instanceof Error
-            ? "Wi-Fi scan unavailable."
+            ? translateNow("Wi-Fi scan unavailable.")
             : null,
     };
   }, [
@@ -415,9 +417,9 @@ export function useSettingsBackend() {
       isLoading: dockerStatsSnapshot.isLoading || dockerInfoQuery.isLoading,
       unavailable: Boolean(dockerStatsSnapshot.error),
       warning: dockerStatsSnapshot.error
-        ? "Docker stats unavailable."
+        ? translateNow("Docker stats unavailable.")
         : dockerInfoQuery.error
-          ? "Docker engine info unavailable."
+          ? translateNow("Docker engine info unavailable.")
           : null,
       pruneImages: {
         isPending: pruneImagesMutation.isPending,
@@ -470,10 +472,10 @@ export function useSettingsBackend() {
         protocol: "SMB usershare",
         status:
           share.isMounted && share.isExported
-            ? "Mounted"
+            ? msg("Mounted")
             : share.isMounted
-              ? "Partially configured"
-              : "Unmounted",
+              ? msg("Partially configured")
+              : msg("Unmounted"),
       })),
       ...networkShares.map((share) => ({
         id: share.id,
@@ -481,17 +483,17 @@ export function useSettingsBackend() {
         path: `/${share.mountPath}`,
         source: `//${share.host}/${share.share}`,
         protocol: "SMB/CIFS",
-        status: share.isMounted ? "Mounted" : "Unmounted",
+        status: share.isMounted ? msg("Mounted") : msg("Unmounted"),
       })),
     ].sort((left, right) => left.name.localeCompare(right.name));
 
     const warnings: string[] = [];
-    if (systemMetricsQuery.error) warnings.push("Storage metrics unavailable.");
+    if (systemMetricsQuery.error) warnings.push(translateNow("Storage metrics unavailable."));
     if (localFolderSharesQuery.error) {
-      warnings.push("Local shared folders list unavailable.");
+      warnings.push(translateNow("Local shared folders list unavailable."));
     }
     if (networkSharesQuery.error) {
-      warnings.push("Network shares list unavailable.");
+      warnings.push(translateNow("Network shares list unavailable."));
     }
 
     return {
@@ -553,7 +555,7 @@ export function useSettingsBackend() {
         isUpdateRecoveryActive
           ? null
           : systemUpdatesQuery.error
-            ? "Homeio update status unavailable."
+            ? translateNow("Homeio update status unavailable.")
             : null,
       isChecking: checkUpdatesMutation.isPending,
       isApplying: applySystemUpdateMutation.isPending,
