@@ -536,8 +536,8 @@ export function MachinesApp({ onOpenConsole, onOpenFiles }: { onOpenConsole: (m:
   return (
     <div className="flex h-full min-h-0 flex-col px-3.5 pb-3.5 font-sans text-fg">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-[24px] bg-bg px-[22px] py-5">
-        <div className="flex items-end gap-2.5">
-          <div className="flex flex-1 flex-col gap-0.5">
+        <div className="flex flex-wrap items-end gap-x-2.5 gap-y-3">
+          <div className="flex min-w-[11rem] flex-1 flex-col gap-0.5">
             <span className="text-[13px] font-semibold text-fg-2">Full computers that run on this server</span>
             <h1 className="m-0 text-[32px] font-extrabold tracking-[-0.02em]">Machines</h1>
           </div>

@@ -214,8 +214,8 @@ export function ConnectionLostScreen({
       className="animate-homeio-connection-fade-in fixed inset-0 z-[100000] overflow-y-auto bg-scrim font-sans text-fg backdrop-blur-[24px] backdrop-saturate-[1.4]"
       data-testid="connection-lost-screen"
     >
-      <div className="flex min-h-full items-center justify-center px-4 py-12">
-        <section className="animate-homeio-in flex w-full max-w-[480px] flex-col items-center gap-4 rounded-[32px] border border-window-edge bg-window-glass px-9 pt-9 pb-7 text-center shadow-[var(--shadow-panel)] backdrop-blur-[40px] backdrop-saturate-[1.8]">
+      <div className="flex min-h-full items-center justify-center px-4 py-12 [@media(max-height:480px)]:py-3">
+        <section className="animate-homeio-in flex w-full max-w-[480px] flex-col items-center gap-4 rounded-[32px] border border-window-edge bg-window-glass px-9 pt-9 pb-7 text-center [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:pt-5 [@media(max-height:480px)]:pb-4 shadow-[var(--shadow-panel)] backdrop-blur-[40px] backdrop-saturate-[1.8]">
           <span className="relative flex size-24 items-center justify-center">
             <span
               aria-hidden

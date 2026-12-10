@@ -23,6 +23,9 @@ const jetbrainsMono = localFont({
 // desktop does not flash dark (or the reverse) on load.
 const themeBootScript = `try{var t=localStorage.getItem("homeio.theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}var r=document.documentElement;r.classList.toggle("dark",t==="dark");r.dataset.desktopTheme=t;r.style.colorScheme=t}catch(e){}`;
 
+// iOS Safari ignores user-scalable=no for pinch; a handheld screen cancels the gesture.
+const zoomGuardScript = `document.addEventListener("gesturestart",function(e){if(matchMedia("(width < 48rem), (pointer: coarse) and (hover: none)").matches)e.preventDefault()},{passive:false})`;
+
 export const metadata: Metadata = {
   title: "Homeio",
   description:
@@ -37,6 +40,13 @@ export const metadata: Metadata = {
     ],
     apple: "/icon.png",
   },
+  // iOS still reads the Apple name to draw a Home Screen web app under a
+  // translucent status bar, so the wallpaper shows there instead of a strip.
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Homeio",
+  },
 };
 
 export const viewport: Viewport = {
@@ -44,7 +54,11 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: light)", color: "#f4f5f8" },
     { media: "(prefers-color-scheme: dark)", color: "#16171c" },
   ],
+  // On phones and tablets Homeio is an app, not a page: no pinch or
+  // double-tap zoom, and no zoom into a focused field on iOS. Desktop browsers
+  // ignore these, so page zoom keeps working there.
   userScalable: false,
+  maximumScale: 1,
   // Draw into the notch and gesture areas rather than letterboxing the page,
   // then keep the shell's own chrome clear of them with env(safe-area-inset-*).
   // Without cover, those insets are always 0 and the phone's status bar sits on
@@ -61,6 +75,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning={true}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: zoomGuardScript }} />
       </head>
       <body
         className={`${figtree.variable} ${jetbrainsMono.variable} font-sans antialiased`}

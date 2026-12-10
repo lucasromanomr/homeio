@@ -512,7 +512,7 @@ export function AppStore({
   // Monitor, with search and Custom app on their right. No side column.
   const toolbar = (
     <div className={cn("@container/storebar w-full min-w-0", selectedAppId && "invisible")}>
-    <div className="flex w-full min-w-0 items-center gap-2">
+    <div className="flex w-full min-w-0 flex-wrap items-center gap-2 @lg/storebar:flex-nowrap">
       <span className="hidden flex-1 @4xl/storebar:block" />
       <nav aria-label="App Store sections" className="flex shrink-0 gap-0.5 rounded-[22px] bg-window-control p-1">
         {tabs.map((tab) => {
@@ -524,7 +524,7 @@ export function AppStore({
               aria-current={active ? "page" : undefined}
               onClick={() => navigate(tab.view)}
               className={cn(
-                "flex h-[34px] items-center gap-1.5 rounded-[17px] px-4 text-sm",
+                "flex h-[34px] items-center gap-1.5 rounded-[17px] px-4 text-sm @max-lg/storebar:px-2.5",
                 active ? "bg-surface font-extrabold shadow-[0_1px_3px_rgba(17,19,24,0.12)]" : "font-semibold hover:bg-hover",
               )}
             >
@@ -543,8 +543,9 @@ export function AppStore({
           );
         })}
       </nav>
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-        <label className="flex h-[38px] w-[230px] min-w-[38px] shrink items-center gap-2 overflow-hidden rounded-full bg-window-control px-3 text-fg-2 focus-within:ring-[3px] focus-within:ring-ring/40">
+      {/* Too narrow for both (a phone): search and Custom app go on a row of their own. */}
+      <div className="flex min-w-0 flex-1 basis-full items-center justify-end gap-2 @lg/storebar:basis-0">
+        <label className="flex h-[38px] w-[230px] min-w-[38px] shrink @max-lg/storebar:flex-1 items-center gap-2 overflow-hidden rounded-full bg-window-control px-3 text-fg-2 focus-within:ring-[3px] focus-within:ring-ring/40">
           <Search className="size-[15px] shrink-0" strokeWidth={2.4} />
           <input
             type="search"

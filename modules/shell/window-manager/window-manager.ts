@@ -19,6 +19,8 @@ export type WindowManagerAction<Id extends string = string> =
   | { type: "close"; id: Id }
   | { type: "closed"; id: Id }
   | { type: "toggle-show-desktop" }
+  /** Handheld Home: every window out of the way, each kept as it is. */
+  | { type: "minimize-all" }
   /** A taskbar click: open, raise, or minimize when it is already on top. */
   | { type: "taskbar"; id: Id };
 
@@ -78,6 +80,14 @@ export function windowManagerReducer<Id extends string>(
       );
       // Everything already out of the way: bring it all back.
       if (visible.length === 0) return { ...state, minimized: [] };
+      return { ...state, minimized: [...state.minimized, ...visible] };
+    }
+
+    case "minimize-all": {
+      const visible = state.order.filter(
+        (id) => !state.minimized.includes(id) && !state.closing.includes(id),
+      );
+      if (visible.length === 0) return state;
       return { ...state, minimized: [...state.minimized, ...visible] };
     }
 

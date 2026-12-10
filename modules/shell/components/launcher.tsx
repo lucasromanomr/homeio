@@ -162,11 +162,11 @@ export function Launcher({
             className="min-w-0 flex-1 bg-transparent text-[17px] font-medium text-fg outline-none placeholder:text-fg-3"
           />
           {query ? (
-            <span className="shrink-0 text-xs font-bold text-fg-3">Esc to close</span>
+            <span className="launcher-key-hint shrink-0 text-xs font-bold text-fg-3">Esc to close</span>
           ) : (
             <span
               title="Press the Super key (⊞ or ⌘) anywhere to open this"
-              className="flex items-center gap-1.5 rounded-lg bg-surface-2 px-2 py-1 text-xs font-bold text-fg-2"
+              className="launcher-key-hint flex items-center gap-1.5 rounded-lg bg-surface-2 px-2 py-1 text-xs font-bold text-fg-2"
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                 <rect x="3" y="3" width="8" height="8" rx="1.5" />
@@ -598,7 +598,7 @@ function SearchResults({
         </Command.Group>
       ) : null}
 
-      <div className="mt-1 flex flex-wrap items-center gap-4 border-t border-hairline px-3 pt-2.5 pb-1 text-xs font-bold text-fg-3">
+      <div className="launcher-key-hint mt-1 flex flex-wrap items-center gap-4 border-t border-hairline px-3 pt-2.5 pb-1 text-xs font-bold text-fg-3">
         <span>↑↓ move</span>
         <span>Enter open</span>
         {best ? <span>Tab actions for {best.app.name}</span> : null}

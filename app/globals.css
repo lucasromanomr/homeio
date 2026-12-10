@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* Phones and tablets: the springboard Home and full-screen tools. */
+@import "./handheld.css";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -5,6 +5,7 @@ import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { cn } from "@/lib/utils";
 import { WindowHeaderSlotsContext } from "@/components/ui/window-leading-slot";
 import { WindowCrashBoundary } from "@/modules/shell/components/window-crash-boundary";
+import { HomeIndicator } from "@/modules/shell/components/springboard";
 import {
   TASKBAR_CLEARANCE,
   edgeZone,
@@ -42,6 +43,15 @@ type WindowProps = {
    * content panel), so the frame adds no inset panel of its own.
    */
   bare?: boolean;
+  /**
+   * Phones and tablets: the window fills the screen, under a header with the
+   * app's Back (in the leading slot), its title and a close button, and a
+   * home indicator at the bottom that goes back to Home with the window kept.
+   * No moving, resizing, snapping or minimize and maximize buttons.
+   */
+  handheld?: boolean;
+  /** Handheld only: back to Home, the window kept as it is (minimized). */
+  onHome?: () => void;
 };
 
 export { TASKBAR_CLEARANCE } from "@/modules/shell/window-manager/snap";
@@ -140,6 +150,8 @@ export function Window({
   defaultWidth = 900,
   defaultHeight = 600,
   bare = false,
+  handheld = false,
+  onHome,
 }: WindowProps) {
   const [rect, setRect] = useState<Rect | null>(null);
   const [isMaximized, setIsMaximized] = useState(false);
@@ -243,6 +255,49 @@ export function Window({
       : rect
       ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h }
       : { visibility: "hidden" };
+
+  if (handheld) {
+    return (
+      <section
+        role="dialog"
+        aria-label={title}
+        aria-hidden={state === "minimized" || undefined}
+        data-state={state}
+        data-window-id={id}
+        data-restored={restored || undefined}
+        data-focused={isFocused || undefined}
+        data-handheld=""
+        className="homeio-window handheld-window fixed inset-0 flex flex-col overflow-hidden bg-bg text-fg"
+        style={{ zIndex }}
+        onPointerDownCapture={onFocus}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget && state === "closing") onClosed();
+        }}
+      >
+        <header className="handheld-window-header">
+          <span ref={setLeadingSlot} className="handheld-window-leading" />
+          <h2 className="handheld-window-title">
+            {title}
+            {subtitle ? <span className="sr-only">, {subtitle}</span> : null}
+          </h2>
+          <span ref={setCenterSlot} className="handheld-window-center" />
+          <button type="button" aria-label="Close" className="handheld-window-close" onClick={onClose}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden>
+              <path d="M7 7l10 10M17 7L7 17" />
+            </svg>
+          </button>
+        </header>
+        <div data-window-body className="handheld-window-body relative min-h-0 flex-1 overflow-hidden">
+          <WindowHeaderSlotsContext.Provider value={headerSlots}>
+            <WindowCrashBoundary title={title} subtitle={subtitle} icon={icon} bare={bare}>
+              {children}
+            </WindowCrashBoundary>
+          </WindowHeaderSlotsContext.Provider>
+        </div>
+        {onHome ? <HomeIndicator onHome={onHome} /> : null}
+      </section>
+    );
+  }
 
   return (
     <section

@@ -1,8 +1,9 @@
 # Phone app
 
 The Homeio phone app is closed source and developed apart from this repository.
-It draws its own screens. The web UI has no phone layout: `/m` was removed in
-v2.0.
+It draws its own screens. The web UI has its own phone and tablet layout (a
+Home screen with full-screen windows, see `doc/modules/shell.md`); `/m` was
+removed in v2.0.
 
 ## What it expects from the server
 

@@ -68,4 +68,13 @@ describe("windowManagerReducer", () => {
     state = reduce(reduce(state, { type: "open", id: "settings" }), { type: "taskbar", id: "files" });
     expect(topWindow(state)).toBe("files");
   });
+
+  it("going Home minimizes everything and never brings it back", () => {
+    let state = reduce(open("files", "settings"), { type: "minimize-all" });
+    expect(topWindow(state)).toBeNull();
+    expect(reduce(state, { type: "minimize-all" })).toBe(state);
+    state = reduce(state, { type: "open", id: "files" });
+    expect(topWindow(state)).toBe("files");
+    expect(state.minimized).toEqual(["settings"]);
+  });
 });

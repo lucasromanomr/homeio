@@ -1,0 +1,901 @@
+/* Phones and tablets (the "handheld" shell, see useShellLayout in
+   modules/shell/components/mobile-navigation.tsx): a springboard Home with a
+   glass Dock, and every tool full screen under a header. Everything here is
+   scoped to html[data-handheld], .springboard or .handheld-window, so the
+   desktop is untouched. Motion is CSS only: springs, @starting-style and
+   View Transitions (lib/client/motion.ts tags them on html[data-vt]). */
+
+:root {
+  /* An iOS-like spring (slight overshoot), for things that appear. */
+  --ease-spring: linear(0, 0.0279, 0.0987, 0.1954, 0.3052, 0.4183, 0.5277, 0.6288, 0.7188, 0.7962, 0.8609, 0.9133, 0.9543, 0.9853, 1.0077, 1.0228, 1.0322, 1.037, 1.0384, 1.0374, 1.0347, 1.031, 1.0267, 1.0224, 1.0182, 1.0143, 1.0108, 1.0079, 1.0054, 1.0034, 1.0018, 1.0006, 0.9997, 0.9991, 0.9988, 0.9986, 0.9985, 0.9986, 0.9987, 0.9988, 1);
+  /* Safe areas: a native wrapper may inject --safe-area-inset-* (older
+     Android WebViews report env() as 0); env() otherwise. */
+  --mobile-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --mobile-safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --mobile-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --mobile-safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --mobile-touch-target: 44px;
+  --mobile-gutter: clamp(0.75rem, 4vw, 1.25rem);
+  /* The strip at the bottom of a tool that holds the home indicator. */
+  --handheld-indicator: max(var(--mobile-safe-bottom), 1.25rem);
+}
+
+/* The document is pinned: no page scroll or rubber-band (which dragged the
+   Dock along on iOS). Home moves only by pages; tools scroll inside. */
+html[data-handheld],
+html[data-handheld] body {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The system font (SF Pro on iPhone and iPad) reads as native there. Fields
+   stay at 16px or more, or iOS zooms into them. */
+html[data-handheld] body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-figtree), system-ui, sans-serif;
+}
+
+html[data-handheld] :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select) {
+  font-size: max(16px, 1em);
+}
+
+/* ── Home ─────────────────────────────────────────────────────────────── */
+
+.springboard {
+  --springboard-gutter: max(var(--mobile-gutter), 1.25rem);
+  --springboard-tile: clamp(3.25rem, 15.4vw, 4rem);
+  --springboard-min-col: 86px;
+  --springboard-min-row: 96px;
+  --springboard-fill: rgba(22, 23, 28, 0.38);
+  --springboard-rim: rgba(255, 255, 255, 0.16);
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  grid-template:
+    "status" auto
+    "widgets" auto
+    "apps" minmax(0, 1fr)
+    "dock" auto / minmax(0, 1fr);
+  padding:
+    var(--mobile-safe-top)
+    max(var(--mobile-safe-right), var(--springboard-gutter))
+    max(var(--mobile-safe-bottom), 0.5rem)
+    max(var(--mobile-safe-left), var(--springboard-gutter));
+  background-position: center;
+  background-size: cover;
+  color: #fff;
+  overscroll-behavior: none;
+}
+
+/* A light veil top and bottom so white labels and the Dock stay readable. */
+.springboard::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28), transparent 28%, transparent 62%, rgba(0, 0, 0, 0.32));
+  content: "";
+  pointer-events: none;
+}
+
+:root:not(.dark) .springboard {
+  --springboard-fill: rgba(255, 255, 255, 0.46);
+  --springboard-rim: rgba(255, 255, 255, 0.62);
+}
+
+.springboard-label {
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+.springboard-glass {
+  border: 1px solid var(--springboard-rim);
+  background: var(--springboard-fill);
+  color: var(--fg);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(28px) saturate(170%);
+}
+
+.dark .springboard-glass {
+  color: #fff;
+}
+
+.springboard-status,
+.springboard-widgets,
+.springboard-dock-row,
+.springboard-pager {
+  /* Home's parts take no pan gestures: the grid turns pages with its own swipe. */
+  touch-action: none;
+}
+
+.springboard-status {
+  grid-area: status;
+  display: flex;
+  min-height: calc(var(--mobile-touch-target) + 0.75rem);
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.springboard-round {
+  display: grid;
+  width: var(--mobile-touch-target);
+  height: var(--mobile-touch-target);
+  place-items: center;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.springboard-widgets {
+  grid-area: widgets;
+  min-width: 0;
+  padding-block: 0.25rem 0.75rem;
+}
+
+.springboard-apps {
+  grid-area: apps;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.springboard-pager {
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.springboard-page {
+  display: grid;
+  height: 100%;
+  align-content: start;
+}
+
+.springboard-app {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  justify-content: center;
+}
+
+.springboard-app-button {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.125rem 0;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.springboard-app-button:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+  border-radius: 18px;
+}
+
+.springboard-app-name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.springboard-icon {
+  position: relative;
+  display: block;
+  width: var(--springboard-tile);
+  height: var(--springboard-tile);
+  flex: none;
+}
+
+/* AppTile sizes itself inline in px; on Home the tile follows the screen. */
+.springboard-tile {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 30% !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28) !important;
+}
+
+.springboard-tile > img,
+.springboard-tile > svg {
+  width: 65% !important;
+  height: 65% !important;
+}
+
+/* Stopped apps are grey, as on the desktop. */
+.springboard-icon[data-grey] .springboard-tile > :is(img, svg) {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.springboard-status-mark {
+  --mark-size: max(1.125rem, calc(var(--springboard-tile) * 0.32));
+  position: absolute;
+  top: calc(var(--mark-size) * -0.5 + var(--springboard-tile) * 0.07);
+  right: calc(var(--mark-size) * -0.5 + var(--springboard-tile) * 0.07);
+  display: grid;
+  width: var(--mark-size);
+  height: var(--mark-size);
+  place-items: center;
+  border-radius: 999px;
+  background: #55525c;
+  color: #fff;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.springboard-status-mark[data-tone="amber"] {
+  background: var(--warn);
+  color: #2a1700;
+}
+
+.springboard-status-mark[data-tone="red"] {
+  background: var(--danger);
+}
+
+.springboard-status-mark > svg {
+  width: 64%;
+  height: 64%;
+}
+
+/* Never started, or run outside Homeio: a dashed outline around the tile. */
+.springboard-dashed {
+  position: absolute;
+  inset: -5px;
+  border: 2px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 34%;
+  pointer-events: none;
+}
+
+.springboard-dots {
+  display: flex;
+  justify-content: center;
+  padding-block: 0.25rem 0.5rem;
+}
+
+.springboard-dots > button {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+}
+
+.springboard-dots > button > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.35);
+}
+
+.springboard-dots > button[aria-current="page"] > span {
+  background: #fff;
+}
+
+.springboard-dock-row {
+  grid-area: dock;
+  display: flex;
+  min-width: 0;
+  justify-content: center;
+}
+
+/* Clear glass over the wallpaper in both themes, like the iPadOS Dock. */
+.springboard-dock {
+  --dock-tile: var(--springboard-tile);
+  --dock-pad: 0.75rem;
+  display: flex;
+  max-width: 100%;
+  align-items: flex-start;
+  gap: clamp(0.5rem, 3vw, 1rem);
+  padding: var(--dock-pad) var(--dock-pad) 0.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: calc(var(--dock-tile) * 0.3 + var(--dock-pad));
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.3), 0 12px 32px rgba(0, 0, 0, 0.2);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+.springboard-dock-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+}
+
+.springboard-dock-tile {
+  width: var(--dock-tile) !important;
+  height: var(--dock-tile) !important;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.25));
+}
+
+.springboard-dock-item .springboard-icon {
+  --springboard-tile: var(--dock-tile);
+}
+
+.springboard-dock-divider {
+  width: 1px;
+  align-self: stretch;
+  margin-block: 0.375rem 0.75rem;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.springboard-open-mark {
+  width: 0.625rem;
+  height: 3px;
+  margin-block: 0.3rem;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+/* Tablet: larger tiles, more columns, a wider gutter. */
+.springboard[data-layout="tablet"] {
+  --springboard-gutter: 2.5rem;
+  --springboard-tile: 4.75rem;
+  --springboard-min-col: 124px;
+  --springboard-min-row: 118px;
+}
+
+.springboard[data-layout="tablet"] .springboard-app-name {
+  font-size: 0.8125rem;
+}
+
+/* iPad held sideways: widgets in a column on the right, like the desktop. */
+.springboard[data-widget-column] {
+  grid-template:
+    "status status" auto
+    "apps widgets" minmax(0, 1fr)
+    "dock widgets" auto / minmax(0, 1fr) 344px;
+  column-gap: 2rem;
+}
+
+.springboard[data-widget-column] .springboard-widgets {
+  overflow: hidden;
+}
+
+/* Phone upright: the Dock nearly spans the screen; its five tiles shrink to fit. */
+@media (orientation: portrait) {
+  .springboard[data-layout="phone"] .springboard-dock-row {
+    margin-inline: calc(0.5rem - var(--springboard-gutter));
+  }
+
+  .springboard[data-layout="phone"] .springboard-dock {
+    --dock-tile: min(3.5rem, calc((100vw - 5.5rem) / 5));
+    gap: 0.75rem;
+  }
+}
+
+/* Short phones: no room for the widget above the grid. */
+@media (height <= 42rem) and (orientation: portrait) {
+  .springboard[data-layout="phone"] .springboard-widgets {
+    display: none;
+  }
+}
+
+/* Phone held sideways: the widget on the left, the Dock as a column on the
+   right, the apps in between. */
+@media (orientation: landscape) and (height <= 32rem) {
+  .springboard[data-layout="phone"] {
+    --springboard-tile: 3rem;
+    --springboard-min-row: 84px;
+    grid-template:
+      "status apps dock" auto
+      "widgets apps dock" minmax(0, 1fr) / minmax(0, 15rem) minmax(0, 1fr) auto;
+    column-gap: 1.25rem;
+    padding-block-start: max(var(--mobile-safe-top), 0.5rem);
+  }
+
+  .springboard[data-layout="phone"] .springboard-apps {
+    grid-row: 1 / span 2;
+  }
+
+  .springboard[data-layout="phone"] .springboard-dock-row {
+    grid-row: 1 / span 2;
+    align-items: center;
+  }
+
+  .springboard[data-layout="phone"] .springboard-dock {
+    --dock-pad: 0.625rem;
+    --dock-tile: min(3rem, calc((100dvh - var(--mobile-safe-top) - var(--mobile-safe-bottom) - 5rem) / 5));
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: var(--dock-pad) 0.25rem var(--dock-pad) var(--dock-pad);
+  }
+
+  .springboard[data-layout="phone"] .springboard-dock-item {
+    flex-direction: row;
+  }
+
+  .springboard[data-layout="phone"] .springboard-open-mark {
+    width: 3px;
+    height: 0.625rem;
+    margin-block: 0;
+    margin-inline: 0.3rem;
+  }
+}
+
+/* Server rings on the phone's Home. */
+@property --ring-progress {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.springboard-ring {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 999px;
+  background: conic-gradient(var(--ring-colour) calc(var(--ring-progress) * 1turn), var(--surface-3) 0);
+  transition: --ring-progress 900ms var(--ease-spring);
+}
+
+.springboard-ring > span {
+  display: grid;
+  width: calc(100% - 0.5rem);
+  height: calc(100% - 0.5rem);
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width <= 22.5rem) {
+  .springboard-ring {
+    width: 2.375rem;
+    height: 2.375rem;
+  }
+
+  .springboard-ring > span {
+    font-size: 0.625rem;
+  }
+}
+
+@starting-style {
+  .springboard-ring {
+    --ring-progress: 0 !important;
+  }
+}
+
+/* ── A tool, full screen ──────────────────────────────────────────────── */
+
+.handheld-window {
+  padding-inline: var(--mobile-safe-left) var(--mobile-safe-right);
+}
+
+.handheld-window-header {
+  display: grid;
+  flex: none;
+  grid-template:
+    "lead title close" 52px
+    "center center center" auto / minmax(44px, 1fr) minmax(0, auto) minmax(44px, 1fr);
+  align-items: center;
+  column-gap: 0.5rem;
+  padding: var(--mobile-safe-top) 0.5rem 0;
+  border-bottom: 0.5px solid var(--line);
+  background: var(--bg);
+  user-select: none;
+}
+
+.handheld-window-leading {
+  display: flex;
+  grid-area: lead;
+  min-width: 0;
+  align-items: center;
+}
+
+.handheld-window-title {
+  grid-area: title;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tabs an app puts beside the title go on a row of their own, scrolling sideways. */
+.handheld-window-center {
+  display: flex;
+  grid-area: center;
+  min-width: 0;
+  justify-content: safe center;
+  overflow-x: auto;
+  padding-block-end: 0.5rem;
+}
+
+.handheld-window-center:empty {
+  display: none;
+}
+
+.handheld-window-close {
+  display: grid;
+  grid-area: close;
+  width: 36px;
+  height: 36px;
+  justify-self: end;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--window-control);
+  color: var(--fg);
+}
+
+/* Room for the 44pt target around the visible 36px circle. */
+.handheld-window-close::after {
+  position: absolute;
+  inset: -4px;
+  content: "";
+}
+
+.handheld-window-close {
+  position: relative;
+}
+
+.handheld-window-body {
+  padding-block-end: var(--handheld-indicator);
+}
+
+.springboard-home-indicator {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 5;
+  display: flex;
+  height: var(--handheld-indicator);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.springboard-home-indicator > span {
+  width: min(8.5rem, 36vw);
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--fg) 75%, transparent);
+}
+
+/* Content stays above the on-screen keyboard. */
+[data-keyboard-open] .handheld-window {
+  padding-block-end: var(--keyboard-inset, 0px);
+}
+
+/* Panels over Home (notifications), clear of the notch and the home bar. */
+.handheld-panel {
+  padding:
+    calc(var(--mobile-safe-top) + 0.5rem)
+    max(var(--mobile-safe-right), 0.5rem)
+    max(var(--mobile-safe-bottom), 0.5rem)
+    max(var(--mobile-safe-left), 0.5rem);
+}
+
+/* Search has no Super key or arrow keys to point at on a touch screen. */
+html[data-handheld] .launcher-key-hint {
+  display: none;
+}
+
+/* ── iOS menus ────────────────────────────────────────────────────────── */
+
+/* Context menus and dropdowns on a phone or a tablet: thick material, 44pt
+   rows with the icon on the trailing side, wider gaps between groups and a
+   spring from where they were opened. */
+html[data-handheld] :is([data-slot="context-menu-content"], [data-slot="dropdown-menu-content"]),
+.ios-menu {
+  max-width: calc(100vw - 1rem);
+  border: 0;
+  border-radius: 14px;
+  padding: 0;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 18px 48px rgba(0, 0, 0, 0.28);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
+  animation: ios-menu-in 380ms var(--ease-spring);
+}
+
+/* Icon menus open under the icon (modules/shell/lib/menu-anchor.ts), which
+   needs them to fit between the screen's edges on a 320 px phone. */
+html[data-handheld] [data-slot="context-menu-content"] {
+  max-width: calc(100vw - 2rem);
+}
+
+html[data-handheld] :is([data-slot="context-menu-item"], [data-slot="dropdown-menu-item"]) {
+  min-height: 44px;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  border-radius: 0;
+  padding: 0.6875rem 1rem;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+html[data-handheld] :is([data-slot="context-menu-item"], [data-slot="dropdown-menu-item"]) > svg {
+  width: 1.25rem !important;
+  height: 1.25rem !important;
+}
+
+html[data-handheld] :is([data-slot="context-menu-item"], [data-slot="dropdown-menu-item"]) + :is([data-slot="context-menu-item"], [data-slot="dropdown-menu-item"]) {
+  box-shadow: inset 0 0.5px var(--line-strong);
+}
+
+html[data-handheld] :is([data-slot="context-menu-separator"], [data-slot="dropdown-menu-separator"]) {
+  height: 0.5rem;
+  margin: 0;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+
+html[data-handheld] [data-slot="context-menu-shortcut"] {
+  display: none;
+}
+
+@keyframes ios-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Motion ───────────────────────────────────────────────────────────── */
+
+/* Icons sink under the finger and spring back. */
+.springboard-icon,
+.springboard-dock-tile {
+  transition: transform 420ms var(--ease-spring), filter 200ms ease-out;
+}
+
+.springboard-app-button:active .springboard-icon,
+.springboard-dock-item:active .springboard-dock-tile {
+  transform: scale(0.88);
+  transition-duration: 140ms;
+}
+
+.springboard-round {
+  transition: transform 380ms var(--ease-spring), background-color 160ms;
+}
+
+.springboard-round:active {
+  transform: scale(0.88);
+  transition-duration: 120ms;
+}
+
+/* Home comes in: widgets rise, icons pop in one after another. */
+.springboard-widgets {
+  animation: springboard-rise 560ms var(--ease-spring) backwards;
+}
+
+.springboard-app {
+  animation: springboard-pop 520ms var(--ease-spring) backwards;
+  animation-delay: calc(min(var(--i, 0), 30) * 14ms + 60ms);
+}
+
+[data-status-mark],
+.springboard-badge,
+.springboard-open-mark:not(.invisible) {
+  animation: springboard-mark 480ms var(--ease-spring) backwards;
+}
+
+[data-status-mark] {
+  animation-delay: 380ms;
+}
+
+@keyframes springboard-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+@keyframes springboard-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes springboard-mark {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+/* Pull down for search: Home follows the finger, then springs back. */
+.springboard > * {
+  transition: transform 480ms var(--ease-spring);
+}
+
+.springboard[data-pulling] > * {
+  transform: translateY(var(--pull, 0px));
+  transition: none;
+}
+
+/* Home ↔ tool and page ↔ page, with View Transitions. Only the tool in
+   front carries the name, so no two elements ever share it. */
+.handheld-window[data-focused] {
+  view-transition-name: handheld-window;
+}
+
+html[data-vt^="page"] .springboard-page {
+  view-transition-name: app-page;
+}
+
+/* A tool opened inside a View Transition is animated by it, not by the
+   desktop window keyframes as well. */
+html[data-vt] .handheld-window[data-state="open"] {
+  animation: none;
+}
+
+.handheld-window[data-state="minimized"] {
+  transition: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(handheld-window),
+::view-transition-group(app-page) {
+  animation: none;
+}
+
+html[data-vt="open"]::view-transition-new(root),
+html[data-vt="close"]::view-transition-old(root) {
+  opacity: 0;
+}
+
+html[data-vt="open"]::view-transition-new(handheld-window) {
+  animation: vt-window-in 520ms var(--ease-spring) both;
+}
+
+html[data-vt="open"]::view-transition-old(handheld-window) {
+  animation: vt-fade-out 200ms ease-out both;
+}
+
+html[data-vt="close"]::view-transition-old(handheld-window) {
+  animation: vt-window-out 320ms cubic-bezier(0.4, 0, 0.7, 0.2) both;
+}
+
+html[data-vt="close"]::view-transition-new(handheld-window) {
+  animation: vt-fade-in 240ms ease-out both;
+}
+
+html[data-vt="page-next"]::view-transition-old(app-page) { animation: vt-page-out-left 360ms var(--ease-open) both; }
+html[data-vt="page-next"]::view-transition-new(app-page) { animation: vt-page-in-right 360ms var(--ease-open) both; }
+html[data-vt="page-prev"]::view-transition-old(app-page) { animation: vt-page-out-right 360ms var(--ease-open) both; }
+html[data-vt="page-prev"]::view-transition-new(app-page) { animation: vt-page-in-left 360ms var(--ease-open) both; }
+
+@keyframes vt-window-in {
+  from {
+    opacity: 0;
+    transform: translateY(8%) scale(0.88);
+  }
+}
+
+@keyframes vt-window-out {
+  to {
+    opacity: 0;
+    transform: translateY(6%) scale(0.86);
+  }
+}
+
+@keyframes vt-fade-in { from { opacity: 0; } }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-page-out-left { to { opacity: 0; transform: translateX(-30%); } }
+@keyframes vt-page-in-right { from { opacity: 0; transform: translateX(30%); } }
+@keyframes vt-page-out-right { to { opacity: 0; transform: translateX(30%); } }
+@keyframes vt-page-in-left { from { opacity: 0; transform: translateX(-30%); } }
+
+@media (prefers-reduced-transparency: reduce) {
+  .springboard-glass,
+  .springboard-dock,
+  html[data-handheld] :is([data-slot="context-menu-content"], [data-slot="dropdown-menu-content"]) {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .springboard-ring,
+  .springboard-icon,
+  .springboard-dock-tile,
+  .springboard-round,
+  .springboard > * {
+    transition: none;
+  }
+
+  .springboard-app-button:active .springboard-icon,
+  .springboard-dock-item:active .springboard-dock-tile,
+  .springboard-round:active {
+    transform: none;
+  }
+
+  .springboard-widgets,
+  .springboard-app,
+  [data-status-mark],
+  .springboard-badge,
+  .springboard-open-mark,
+  html[data-handheld] :is([data-slot="context-menu-content"], [data-slot="dropdown-menu-content"]) {
+    animation: none;
+  }
+}
+
+/* ── Files, like the iOS Files app ────────────────────────────────────── */
+
+html[data-handheld] .files-bar-text {
+  min-height: 44px;
+  padding-inline: 0.25rem;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+
+html[data-handheld] .files-bar-button {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+  color: var(--accent-ink);
+}
+
+html[data-handheld] .files-bar-button:active {
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
+}
+
+/* The list is an inset group: no column header, hairlines between rows. */
+html[data-handheld] .files-list-header {
+  display: none;
+}
+
+html[data-handheld] .files-list {
+  box-shadow: none;
+}
+
+html[data-handheld] :is(.files-row, .files-tile) {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html[data-handheld] .files-tile-icon {
+  transition: transform 220ms var(--ease-spring);
+}
+
+html[data-handheld] .files-tile button:active .files-tile-icon {
+  transform: scale(0.94);
+}
+
+/* WebKit has no corner-shape, so menus are masked and their popper wrapper
+   draws the shadow with a filter. A filtered ancestor stops backdrop-filter in
+   WebKit, so the menu would show the icons through it: make it near-opaque. */
+@supports not (corner-shape: squircle) {
+  html[data-handheld] :is([data-slot="context-menu-content"], [data-slot="dropdown-menu-content"]) {
+    background: color-mix(in srgb, var(--surface) 97%, transparent);
+  }
+}

@@ -96,4 +96,29 @@ describe("Window", () => {
     expect(screen.getByText("content")).toBeTruthy();
     error.mockRestore();
   });
+
+  it("fills the screen on a phone or a tablet, with Close and a way Home but no window controls", () => {
+    const onHome = vi.fn();
+    const props = renderWindow({ handheld: true, onHome });
+
+    const frame = screen.getByRole("dialog", { name: "App Store" });
+    expect(frame.dataset.handheld).toBe("");
+    expect(frame.className).toContain("inset-0");
+    expect(screen.queryByRole("button", { name: "Minimize" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Maximize" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    expect(onHome).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(props.onClose).toHaveBeenCalledOnce();
+  });
+
+  it("goes Home with a swipe up from the home indicator", () => {
+    const onHome = vi.fn();
+    renderWindow({ handheld: true, onHome });
+    const indicator = screen.getByRole("button", { name: "Home" });
+    fireEvent.pointerDown(indicator, { clientY: 840 });
+    fireEvent.pointerUp(indicator, { clientY: 780 });
+    expect(onHome).toHaveBeenCalled();
+  });
 });

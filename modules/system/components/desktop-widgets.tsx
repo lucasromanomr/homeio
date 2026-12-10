@@ -36,6 +36,10 @@ type DesktopWidgetsProps = {
   editing?: boolean;
   onReorder?: (order: DesktopWidgetId[]) => void;
   onHide?: (id: DesktopWidgetId) => void;
+  /** Replaces the column's own size and grid, e.g. on a tablet's Home. */
+  className?: string;
+  /** Shows widgets in order until this many grid cells are used (a wide one takes two). */
+  maxCells?: number;
 };
 
 const WIDE = new Set<DesktopWidgetId>(["apps", "network"]);
@@ -57,8 +61,20 @@ export function DesktopWidgets({
   editing = false,
   onReorder,
   onHide,
+  className,
+  maxCells,
 }: DesktopWidgetsProps) {
-  const shown = order.filter((id) => !hidden.includes(id) && !(id === "apps" && hideApps));
+  const visible = order.filter((id) => !hidden.includes(id) && !(id === "apps" && hideApps));
+  let cells = 0;
+  const shown =
+    maxCells === undefined
+      ? visible
+      : visible.filter((id) => {
+          const span = WIDE.has(id) ? 2 : 1;
+          if (cells + span > maxCells) return false;
+          cells += span;
+          return true;
+        });
   // Hidden widgets keep their place at the end, so adding one back puts it last.
   const reorder = useReorder(shown, (next) => onReorder?.([...next, ...order.filter((id) => !next.includes(id))]), editing);
   const widget: Record<DesktopWidgetId, React.ReactNode> = {
@@ -73,7 +89,7 @@ export function DesktopWidgets({
   return (
     <aside
       aria-label="Widgets"
-      className="grid w-[344px] auto-rows-[164px] grid-cols-2 gap-4 font-sans text-fg tabular-nums"
+      className={cn("grid auto-rows-[164px] gap-4 font-sans text-fg tabular-nums", className ?? "w-[344px] grid-cols-2")}
     >
       {reorder.order.map((id) => {
         const lifted = reorder.dragging === id;

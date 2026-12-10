@@ -80,6 +80,11 @@ import { Terminal, type TerminalAttachRequest } from "./terminal";
 import { UpdateRecoveryScreen } from "./update-recovery-screen";
 import { Taskbar, type TaskbarPanel } from "./taskbar";
 import { AiApprovalDialog } from "./ai-approval-dialog";
+import { MobileHome } from "./mobile-home";
+import { useHandheldDocument, useShellLayout } from "@/hooks/useShellLayout";
+import { useHandheldWallpaper } from "./springboard";
+import { connectNativeShell } from "@/lib/client/native";
+import { withViewTransition } from "@/lib/client/motion";
 import { Window } from "./window";
 
 type DesktopWindowBody = {
@@ -112,6 +117,11 @@ function DesktopShellInner() {
     isLoading: isLoadingUser,
     isError: isCurrentUserError,
   } = useCurrentUser();
+
+  // Phones and tablets get the springboard Home and full-screen tools.
+  const layout = useShellLayout();
+  const handheld = layout !== "desktop";
+  useHandheldDocument(layout);
 
   const tour = useDesktopTour({
     hasSeenTour: currentUser?.hasSeenTour ?? true,
@@ -169,6 +179,9 @@ function DesktopShellInner() {
   const { enabled: doNotDisturb } = useDoNotDisturb();
   const installedApps = useInstalledApps();
   useNetworkEventsSse(true);
+
+  const wallpaperSrc = resolveWallpaperSrc(appearance.wallpaper, resolvedTheme);
+  useHandheldWallpaper(wallpaperSrc, handheld && isAppearanceLoaded);
 
   const launcher = useExitTransition(panel === "launcher");
   const calendar = useExitTransition(panel === "calendar");
@@ -271,8 +284,10 @@ function DesktopShellInner() {
       delete closeTimersRef.current[id];
     }
     setPanel(null);
-    dispatchWindows({ type: "open", id });
-  }, []);
+    // On a phone or a tablet the tool rises over Home, as an app does on iOS.
+    if (handheld) withViewTransition("open", () => dispatchWindows({ type: "open", id }));
+    else dispatchWindows({ type: "open", id });
+  }, [handheld]);
 
   const finishClose = useCallback((id: DesktopWindowId) => {
     const timer = closeTimersRef.current[id];
@@ -306,6 +321,29 @@ function DesktopShellInner() {
     },
     [appearance.animationsEnabled, finishClose],
   );
+
+  /** Handheld: back to Home, every open tool kept as it is. */
+  const goHome = useCallback(() => {
+    setPanel(null);
+    withViewTransition("close", () => dispatchWindows({ type: "minimize-all" }));
+  }, []);
+
+  const windowsRef = useRef(windows);
+  useEffect(() => {
+    windowsRef.current = windows;
+  }, [windows]);
+  useEffect(() => {
+    if (!handheld) return;
+    return connectNativeShell({
+      // The Android Back button: a panel first, then the tool on top goes Home.
+      onBack: () => {
+        if (topWindow(windowsRef.current) === null) return false;
+        goHome();
+        return true;
+      },
+      onResume: () => void queryClient.invalidateQueries({ queryKey: queryKeys.currentUser }),
+    });
+  }, [goHome, handheld, queryClient]);
 
   useEffect(() => {
     const timers = closeTimersRef.current;
@@ -566,6 +604,23 @@ function DesktopShellInner() {
     [taskbarEntry, windows.closing, windows.order],
   );
 
+  const openPinnedApp = (appId: string) => {
+    setPanel(null);
+    const app = installedApps.data?.find((entry) => entry.id === appId);
+    if (!app) return;
+    // Same link as the launcher's Open: the operator's own, else this host on the app's port.
+    const url = appOpenUrl(app);
+    if (url) {
+      window.open(url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    setAppWindowTarget({
+      target: { appId: app.id, appName: app.name, dashboardUrl: "", containerName: app.containerName ?? "" },
+      tab: "overview",
+    });
+    openWindow("app");
+  };
+
   if (!isLockStateHydrated || !rebootRecovery.isHydrated) {
     return <SessionLoadingScreen />;
   }
@@ -697,6 +752,41 @@ function DesktopShellInner() {
       // that drop the dvh declaration.
       style={{ height: "100dvh" }}
     >
+      {handheld ? (
+        <MobileHome
+          layout={layout}
+          wallpaperUrl={wallpaperSrc}
+          username={currentUser?.username ?? ""}
+          serverName={currentUser?.isDemoMode ? "homeio" : undefined}
+          isDemoMode={Boolean(currentUser?.isDemoMode)}
+          unreadCount={doNotDisturb ? 0 : statusBar.unreadCount}
+          widgetsEnabled={appearance.widgetsEnabled}
+          widgetOrder={appearance.widgetOrder}
+          hiddenWidgets={appearance.hiddenWidgets}
+          appOrder={appearance.desktopAppOrder}
+          openIds={windows.order.filter((id) => !windows.closing.includes(id))}
+          dockApps={pinnedAppEntries.map((entry) => ({ id: entry.id, title: entry.title, logoUrl: entry.logoUrl, running: entry.running }))}
+          onSearch={() => setPanel("launcher")}
+          onOpenNotifications={() => setPanel("notifications")}
+          onOpenAccount={() => openSettingsSection("users")}
+          onLock={() => setLockState(true)}
+          onSignOut={() => void handleLogout()}
+          onOpenTool={(id) => openTool(id)}
+          onOpenWidget={(target) => {
+            if (target === "launcher") setPanel("launcher");
+            else if (target === "backups") openSettingsSection("backup");
+            else openTool(target);
+          }}
+          onOpenStorage={() => openTool("disk-manager")}
+          onOpenApp={(target, tab) => {
+            setAppWindowTarget({ target, tab });
+            openWindow("app");
+          }}
+          onOpenTerminal={({ containerName }) => openContainerTerminal(containerName)}
+          onSelectDockApp={openPinnedApp}
+        />
+      ) : (
+      <>
       <DesktopMenu
         wallpapers={wallpapers}
         current={appearance.wallpaper}
@@ -708,7 +798,7 @@ function DesktopShellInner() {
         onOpenSettings={openSettingsSection}
       >
         <DesktopWallpaper
-          src={resolveWallpaperSrc(appearance.wallpaper, resolvedTheme)}
+          src={wallpaperSrc}
           ready={isAppearanceLoaded}
           animate={appearance.animationsEnabled}
         />
@@ -771,6 +861,8 @@ function DesktopShellInner() {
           ) : null}
         </>
       )}
+      </>
+      )}
 
       {DESKTOP_WINDOWS.map((spec) => {
         const body = windowBodies[spec.id];
@@ -800,19 +892,21 @@ function DesktopShellInner() {
             defaultWidth={spec.defaultWidth}
             defaultHeight={spec.defaultHeight}
             bare={spec.bare}
+            handheld={handheld}
+            onHome={goHome}
           >
             {body.content}
           </Window>
         );
       })}
 
-      <SnapLayer
+      {handheld ? null : <SnapLayer
         isVisible={(id) =>
           windows.order.includes(id as DesktopWindowId) &&
           !windows.minimized.includes(id as DesktopWindowId) &&
           !windows.closing.includes(id as DesktopWindowId)
         }
-      />
+      />}
 
       {calendar.mounted || notificationCenter.mounted ? (
         <div
@@ -822,17 +916,17 @@ function DesktopShellInner() {
         />
       ) : null}
 
-      {calendar.mounted ? (
+      {calendar.mounted && !handheld ? (
         <div className="absolute right-3 bottom-[92px] z-[250]">
           <CalendarWeatherPanel state={calendar.state} className="origin-[85%_100%]" onSetLocation={() => openSettingsSection("general")} />
         </div>
       ) : null}
 
       {notificationCenter.mounted ? (
-        <div className="absolute top-3 right-3 bottom-[92px] z-[250] flex">
+        <div className={handheld ? "handheld-panel absolute inset-0 z-[250] flex" : "absolute top-3 right-3 bottom-[92px] z-[250] flex"}>
           <NotificationCenter
             state={notificationCenter.state}
-            className="max-h-full origin-[90%_100%]"
+            className={handheld ? "max-h-full w-full origin-top" : "max-h-full origin-[90%_100%]"}
             feed={statusBar}
             onOpenSettings={(section) => {
               if (section) openSettingsSection(section);
@@ -870,7 +964,7 @@ function DesktopShellInner() {
 
       {/* Not over the lock screen: whoever is at a locked screen may not be the owner. */}
       {isLocked ? null : <AiApprovalDialog />}
-      <Taskbar
+      {handheld ? null : <Taskbar
         pinned={pinnedEntries}
         apps={pinnedAppEntries}
         others={otherEntries}
@@ -878,22 +972,7 @@ function DesktopShellInner() {
         unreadCount={doNotDisturb ? 0 : statusBar.unreadCount}
         serverName={currentUser?.isDemoMode ? "homeio" : statusBar.serverName}
         onTogglePanel={togglePanel}
-        onAppClick={(appId) => {
-          setPanel(null);
-          const app = installedApps.data?.find((entry) => entry.id === appId);
-          if (!app) return;
-          // Same link as the launcher's Open: the operator's own, else this host on the app's port.
-          const url = appOpenUrl(app);
-          if (url) {
-            window.open(url, "_blank", "noopener,noreferrer");
-            return;
-          }
-          setAppWindowTarget({
-            target: { appId: app.id, appName: app.name, dashboardUrl: "", containerName: app.containerName ?? "" },
-            tab: "overview",
-          });
-          openWindow("app");
-        }}
+        onAppClick={openPinnedApp}
         onWindowClick={(id) => {
           setPanel(null);
           const windowId = id as DesktopWindowId;
@@ -903,7 +982,7 @@ function DesktopShellInner() {
           }
           dispatchWindows({ type: "taskbar", id: windowId });
         }}
-      />
+      />}
 
       <UpdateReminder
         enabled={!isLocked && !currentUser?.isDemoMode}
@@ -922,7 +1001,8 @@ function DesktopShellInner() {
       )}
 
 
-      <DesktopTour open={tour.isOpen} onClose={tour.close} />
+      {/* The tour points at the taskbar and the desktop, which a phone or a tablet does not have. */}
+      <DesktopTour open={tour.isOpen && !handheld} onClose={tour.close} />
 
       {serverConnection.phase !== "online" ? (
         <ConnectionLostScreen
