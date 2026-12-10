@@ -9,6 +9,37 @@ import { useMobileWindowPage } from "@/components/ui/mobile-window-page";
 import { Window } from "@/modules/shell/components/window";
 
 describe("Window", () => {
+  it("steps back to the first screen when its tab is chosen again", () => {
+    const onClose = vi.fn();
+    function Files() {
+      const [depth, setDepth] = useState(3);
+      const up = useCallback(() => setDepth((current) => current - 1), []);
+      useMobileWindowPage(depth > 0 ? `Folder ${depth}` : null, up);
+      return <div>{`Depth ${depth}`}</div>;
+    }
+
+    const { rerender } = render(<Window mobile mobileRoot mobileResetRequest={0} title="Files" onClose={onClose}><Files /></Window>);
+    expect(screen.getByRole("heading", { name: "Folder 3" })).toBeTruthy();
+    rerender(<Window mobile mobileRoot mobileResetRequest={1} title="Files" onClose={onClose}><Files /></Window>);
+    expect(screen.getByText("Depth 0")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Files" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Go back" })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("keeps stepping back through folders that share a name", () => {
+    function Files() {
+      const [path, setPath] = useState(["foo", "foo"]);
+      const up = useCallback(() => setPath((current) => current.slice(0, -1)), []);
+      useMobileWindowPage(path.at(-1) ?? null, up, path.join("/"));
+      return <div>{`Path /${path.join("/")}`}</div>;
+    }
+
+    const { rerender } = render(<Window mobile mobileRoot mobileResetRequest={0} title="Files" onClose={vi.fn()}><Files /></Window>);
+    rerender(<Window mobile mobileRoot mobileResetRequest={1} title="Files" onClose={vi.fn()}><Files /></Window>);
+    expect(screen.getByText("Path /")).toBeTruthy();
+  });
+
   it("returns from a child page without closing the mobile window", () => {
     const onClose = vi.fn();
     function Store() {

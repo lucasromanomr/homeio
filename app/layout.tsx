@@ -29,6 +29,12 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-touch-icon.png",
   },
+  // Next only emits mobile-web-app-capable now, but iOS still reads the
+  // Apple name to honour black-translucent: without it a Home Screen app
+  // gets an opaque status bar strip instead of the wallpaper under it.
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
 };
 
 export const viewport: Viewport = {
@@ -37,6 +43,12 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: dark)", color: "#171615" },
   ],
   viewportFit: "cover",
+  // On phones and tablets Homeio is an app, not a page: no pinch or
+  // double-tap zoom, and no zoom into a focused field on iOS. Desktop
+  // browsers ignore these, and the gesturestart guard below only applies to
+  // handheld screens, so page zoom keeps working on a Mac.
+  maximumScale: 1,
+  userScalable: false,
 };
 
 export default function RootLayout({
@@ -49,7 +61,7 @@ export default function RootLayout({
       <body
         className={`${_inter.variable} ${_geistMono.variable} font-sans antialiased`}
       >
-        <script dangerouslySetInnerHTML={{ __html: `(function(){try{if(!localStorage.getItem('theme')&&matchMedia('(width < 48rem), (pointer: coarse) and (hover: none)').matches)localStorage.setItem('theme','system')}catch(e){}})()` }} />
+        <script dangerouslySetInnerHTML={{ __html: `(function(){try{if(!localStorage.getItem('theme')&&matchMedia('(width < 48rem), (pointer: coarse) and (hover: none)').matches)localStorage.setItem('theme','system')}catch(e){}})();document.addEventListener('gesturestart',function(e){if(matchMedia('(width < 48rem), (pointer: coarse) and (hover: none)').matches)e.preventDefault()},{passive:false})` }} />
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

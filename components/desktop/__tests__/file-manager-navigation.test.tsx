@@ -17,6 +17,35 @@ import {
 describe("FileManager navigation", () => {
   beforeEach(resetFileManagerMocks);
 
+  it("keeps an item's actions reachable for screen readers in icon view", async () => {
+    mockUseFilesDirectory.mockReturnValue(mockDirectory([{ name: "notes.txt", path: "notes.txt", type: "file" }]));
+    await renderFileManager();
+    fireEvent.click(screen.getByRole("button", { name: "Actions for notes.txt" }));
+    expect(screen.getByRole("button", { name: "Get Info" })).toBeTruthy();
+  });
+
+  it("closes the More menu and Locations on Escape without clearing the search", async () => {
+    await renderFileManager();
+    const search = screen.getByRole("textbox", { name: "Search files" });
+    fireEvent.change(search, { target: { value: "notes" } });
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Locations" }));
+    // Another layer above Files keeps its own Escape.
+    const dialog = document.createElement("div");
+    const dialogEscape = vi.fn((event: KeyboardEvent) => event.stopPropagation());
+    dialog.addEventListener("keydown", dialogEscape);
+    document.body.appendChild(dialog);
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(dialogEscape).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Close locations", expanded: true })).toBeTruthy();
+    dialog.remove();
+    fireEvent.keyDown(screen.getAllByRole("button", { name: "Close locations" })[0], { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Locations" }).getAttribute("aria-expanded")).toBe("false");
+    expect((screen.getByRole("textbox", { name: "Search files" }) as HTMLInputElement).value).toBe("notes");
+  });
+
   it("navigates to /Shared from sidebar Shared button", async () => {
     await renderFileManager();
     fireEvent.click(screen.getByRole("button", { name: "Shared" }));
@@ -114,12 +143,13 @@ describe("FileManager navigation", () => {
 
     try {
       await renderFileManager();
-      fireEvent.click(screen.getByRole("button", { name: "Search everywhere" }));
+      fireEvent.click(screen.getAllByRole("button", { name: "Search everywhere" })[0]);
       fireEvent.change(screen.getByRole("textbox", { name: "Search files" }), { target: { value: "notes" } });
       const secondNotes = await screen.findByRole("button", { name: "notes.txt, B" });
       const firstNotes = screen.getByRole("button", { name: "notes.txt, A" });
       const thirdNotes = screen.getByRole("button", { name: "notes.txt, C" });
       expect(secondNotes.textContent).toContain("B");
+      fireEvent.click(screen.getByRole("button", { name: "More" }));
       fireEvent.click(screen.getByRole("button", { name: "Select" }));
       fireEvent.click(secondNotes);
       expect(firstNotes.getAttribute("aria-pressed")).toBe("false");
