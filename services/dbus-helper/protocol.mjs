@@ -6,7 +6,16 @@ const ALLOWED_METHODS = new Set([
   "network.getIpv4",
   "network.setIpv4",
   "network.confirmIpv4",
+  "network.getDevices",
+  "network.setPrimary",
+  "network.setWifiEnabled",
+  "network.connectWifi",
+  "network.forgetWifi",
+  "network.confirmChange",
 ]);
+
+const IFACE = /^[\w.:-]{1,64}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
 
@@ -96,6 +105,38 @@ function validateMethodParams(method, params) {
     const checkpoint = isRecord(params) ? asOptionalString(params.checkpoint) : null;
     if (!checkpoint || !checkpoint.startsWith("/org/freedesktop/NetworkManager/Checkpoint/")) throw new HelperProtocolError("Invalid checkpoint");
     return { checkpoint };
+  }
+
+  if (method === "network.getDevices") {
+    return {};
+  }
+
+  if (method === "network.setPrimary") {
+    if (!isRecord(params)) throw new HelperProtocolError("Invalid parameters");
+    if (params.iface === null || params.iface === undefined) return { iface: null };
+    if (typeof params.iface !== "string" || !IFACE.test(params.iface)) throw new HelperProtocolError("Invalid iface");
+    return { iface: params.iface };
+  }
+
+  if (method === "network.setWifiEnabled") {
+    if (!isRecord(params) || typeof params.enabled !== "boolean") throw new HelperProtocolError("Invalid parameters");
+    return { enabled: params.enabled };
+  }
+
+  if (method === "network.connectWifi") {
+    return validateConnectParams(params);
+  }
+
+  if (method === "network.forgetWifi") {
+    const ssid = isRecord(params) ? asOptionalString(params.ssid) : null;
+    if (!ssid || ssid.length > 128) throw new HelperProtocolError("Invalid ssid");
+    return { ssid };
+  }
+
+  if (method === "network.confirmChange") {
+    const token = isRecord(params) ? asOptionalString(params.token) : null;
+    if (!token || !UUID.test(token)) throw new HelperProtocolError("Invalid token");
+    return { token };
   }
 
   if (method === "network.getStatus" || method === "network.scan") {

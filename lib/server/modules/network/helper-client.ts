@@ -11,6 +11,8 @@ import type {
   WifiAccessPoint,
   FixedAddressRequest,
   Ipv4Config,
+  NetworkDevicesState,
+  PendingNetworkChange,
 } from "@/lib/shared/contracts/network";
 
 type HelperRequest = {
@@ -331,6 +333,32 @@ export async function setIpv4FromHelper(fixed: FixedAddressRequest | null) {
 
 export async function confirmIpv4FromHelper(checkpoint: string) {
   return callHelper<Ipv4Config>("network.confirmIpv4", { checkpoint });
+}
+
+export async function getNetworkDevicesFromHelper() {
+  return callHelper<NetworkDevicesState>("network.getDevices", {}, { timeoutMs: 20_000 });
+}
+
+/** null lets NetworkManager decide again (cable before Wi-Fi). */
+export async function setPrimaryFromHelper(iface: string | null) {
+  return callHelper<PendingNetworkChange>("network.setPrimary", { iface }, { timeoutMs: 30_000 });
+}
+
+export async function setWifiEnabledFromHelper(enabled: boolean) {
+  return callHelper<PendingNetworkChange>("network.setWifiEnabled", { enabled }, { timeoutMs: 20_000 });
+}
+
+/** Waits until the server is on the network (or gave up), so it can take close to a minute. */
+export async function connectWifiGuardedFromHelper(input: ConnectNetworkRequest) {
+  return callHelper<PendingNetworkChange>("network.connectWifi", input, { timeoutMs: 55_000 });
+}
+
+export async function forgetWifiFromHelper(ssid: string) {
+  return callHelper<NetworkDevicesState>("network.forgetWifi", { ssid }, { timeoutMs: 20_000 });
+}
+
+export async function confirmNetworkChangeFromHelper(token: string) {
+  return callHelper<NetworkDevicesState>("network.confirmChange", { token }, { timeoutMs: 20_000 });
 }
 
 export function subscribeToHelperEvents(
