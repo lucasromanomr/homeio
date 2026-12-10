@@ -8,6 +8,19 @@ For native installations, **Settings → Updates → Update channel** saves a se
 
 To run the update channel integration test, set `HOMEIO_INTEGRATION_DATABASE_URL` to a disposable empty PostgreSQL database and run `npm run test:integration:updates`. The test applies the migrations, signs in, saves the channel, and exercises the update routes with fixture releases and a simulated systemd launcher.
 
+### Disk health alerts
+
+`startDiskHealthAlerts()` (called from `instrumentation.ts`) reads the SMART data of the metrics snapshot (`storage.smart.disks`, the same reading the Monitor's Disks tab shows) one minute after boot and then every 10 minutes, and turns it into notifications in the `hardware` category:
+
+| Issue | Kind | When |
+|---|---|---|
+| SMART failing | `error` | The disk's SMART verdict turns failing; repeated once a day while it lasts |
+| Running hot | `warning` | Over 55 °C for spinning disks, 70 °C for SSD/NVMe, with 5 °C of hysteresis; repeated once a day while over the limit |
+| Bad sectors | `warning` | Reallocated, pending or offline-uncorrectable sectors (ATA), or media errors (NVMe), when they first appear and each time the total grows |
+| Back to healthy | `success` | A disk reported failing reads healthy again |
+
+The rules are pure (`disk-health-rules.ts`). An unreadable sample keeps the previous state, and a notification that could not be saved is retried on the next check. State is in memory, so a restart may repeat an alert once. The desktop hides these notifications when **Settings → Notifications → The server runs hot or fills up** is off; quiet hours and Do Not Disturb apply as for any notification. The error counters come from `smartctl --json` through systeminformation (`smart-counters.ts`) and are null without smartctl.
+
 ## Locations
 
 - Server-side: `lib/server/modules/system/`, plus Docker/network modules for some data
@@ -24,6 +37,9 @@ To run the update channel integration test, set `HOMEIO_INTEGRATION_DATABASE_URL
 | `lib/server/modules/system/backup-service.ts` | Backup settings/list/run |
 | `lib/server/modules/system/power-service.ts` | Shutdown/reboot/factory reset |
 | `lib/server/modules/system/disk-service.ts` | Disk and partition operations |
+| `lib/server/modules/system/disk-health-rules.ts` | Pure rules for SMART, temperature and bad-sector alerts (thresholds, de-duplication) |
+| `lib/server/modules/system/disk-health-alerts.ts` | Background check started from `instrumentation.ts` every 10 minutes |
+| `lib/server/modules/system/smart-counters.ts` | Reads the sector and media error counters out of smartctl's JSON |
 | `modules/system/hooks/useSystemSse.ts` | Metrics SSE client |
 | `modules/system/components/monitor.tsx` | System monitor UI |
 | `modules/system/components/disk-manager.tsx` | Disk manager UI |
@@ -36,6 +52,7 @@ To run the update channel integration test, set `HOMEIO_INTEGRATION_DATABASE_URL
 - `getSystemBackupsSnapshot()`, `runSystemBackupNow()`
 - `scheduleSystemReboot()`, `scheduleSystemShutdown()`, `scheduleFactoryReset()`
 - `getServerInfo()`
+- `startDiskHealthAlerts()`, `checkDiskHealth()`, `evaluateDiskHealth()`
 - `listDisks()`, `formatPartition()`, `mountPartition()`, `unmountPartition()`, `createPartition()`, `deletePartition()`, `wipeDisk()`
 - Client hooks: `useSystemMetrics()`, `useSystemSse()`, `useDockerInfo()`, `useDockerStats()`, `useDisks()`, `useServerInfo()`
 

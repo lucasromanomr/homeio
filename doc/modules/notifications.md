@@ -35,7 +35,7 @@ Notifications persist user-visible events in PostgreSQL and stream real-time upd
 
 ## Database Tables
 
-- `notifications`
+- `notifications` (`kind`: `info`, `success`, `warning`, `error`; `category`: `apps`, `security`, `maintenance`, `hardware`, `other`)
 
 ## API Routes Owned
 
@@ -43,6 +43,11 @@ Notifications persist user-visible events in PostgreSQL and stream real-time upd
 - `DELETE /api/v1/notifications`
 - `POST /api/v1/notifications/read-all`
 - `GET /api/v1/notifications/stream`
+
+## Producers
+
+- App operations and the app health service (`apps`), failed sign-ins (`security`), scheduled tasks, overnight app updates and offsite backups (`maintenance`).
+- Disk health alerts (`hardware`): SMART failures, heat and bad sectors, see [system.md](./system.md#disk-health-alerts). The desktop hides them when the "server runs hot or fills up" alerts are turned off. Webhooks get them when "A disk fails or runs hot" is ticked (on by default for new webhooks).
 
 ## Known Issues
 

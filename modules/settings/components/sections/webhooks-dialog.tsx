@@ -21,6 +21,7 @@ const KINDS: [NotificationCategory, string][] = [
   ["apps", "An app crashes or restarts"],
   ["security", "Failed sign-ins"],
   ["maintenance", "Backups and updates"],
+  ["hardware", "A disk fails or runs hot"],
 ];
 
 export function useWebhooks() {
@@ -39,7 +40,7 @@ export function WebhooksDialog({ onOpenChange }: { onOpenChange: (open: boolean)
   const hooks = useWebhooks();
   const [url, setUrl] = useState("");
   const [format, setFormat] = useState<WebhookFormat>("discord");
-  const [categories, setCategories] = useState<NotificationCategory[]>(["apps", "security"]);
+  const [categories, setCategories] = useState<NotificationCategory[]>(["apps", "security", "hardware"]);
   const [note, setNote] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: WEBHOOKS_KEY });
 
