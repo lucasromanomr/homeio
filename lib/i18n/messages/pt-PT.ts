@@ -3125,4 +3125,10 @@ export const messages: MessageCatalog = {
   "Add this folder": "Adicionar esta pasta",
   "Open a folder to add it here": "Abra uma pasta para a adicionar aqui",
   "Restore default places": "Repor locais predefinidos",
+  "Files shows the film icon for videos": "O Ficheiros mostra o ícone de filme nos vídeos",
+  "A frame from each video you play, made when it opens": "Uma imagem de cada vídeo que reproduz, criada ao abrir",
+  "Every video, found slowly in the background when the server is idle": "Todos os vídeos, procurados aos poucos em segundo plano quando o servidor está inativo",
+  "Video thumbnails": "Miniaturas de vídeo",
+  "Videos you play": "Vídeos que abre",
+  "All videos": "Todos os vídeos",
 };

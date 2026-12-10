@@ -19,9 +19,15 @@ import {
   Row,
   RowButton,
   RowValue,
+  errorText,
+  FIELD,
   type HeroChip,
   type Tone,
 } from "@/modules/settings/components/settings-parts";
+import type { MediaThumbnailMode } from "@/lib/shared/contracts/media";
+import { cn } from "@/lib/utils";
+import { setVideoThumbnailMode, useVideoThumbnailMode } from "@/modules/files/hooks/useVideoThumbnails";
+import { useState } from "react";
 import { formatSize, type SettingsBackend } from "@/modules/settings/components/settings-model";
 
 const BAR_COLORS = ["#1A66E0", "#8B5CF6", "#F59E0B", "#16A34A"];
@@ -172,8 +178,47 @@ export function StorageSection({
             </Row>
           )}
         </Card>
+        <VideoThumbnailsCard />
       </CardGrid>
     </>
+  );
+}
+
+const THUMBNAIL_HINTS: Record<MediaThumbnailMode, string> = {
+  off: msg("Files shows the film icon for videos"),
+  opened: msg("A frame from each video you play, made when it opens"),
+  background: msg("Every video, found slowly in the background when the server is idle"),
+};
+
+/** Files › video thumbnails: off, for played videos, or for every video. */
+function VideoThumbnailsCard() {
+  const t = useT();
+  const mode = useVideoThumbnailMode();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Card title={t("Files")}>
+      <Row icon="folder-media" label={t("Video thumbnails")} hint={mode ? t(THUMBNAIL_HINTS[mode]) : undefined}>
+        <select
+          aria-label={t("Video thumbnails")}
+          className={cn(FIELD, "h-9 w-auto max-w-[48%]")}
+          value={mode ?? "opened"}
+          disabled={mode === null || saving}
+          onChange={(event) => {
+            setSaving(true);
+            setError(null);
+            void setVideoThumbnailMode(event.target.value as MediaThumbnailMode)
+              .catch((cause: unknown) => setError(errorText(cause)))
+              .finally(() => setSaving(false));
+          }}
+        >
+          <option value="off">{t("Off")}</option>
+          <option value="opened">{t("Videos you play")}</option>
+          <option value="background">{t("All videos")}</option>
+        </select>
+      </Row>
+      {error ? <Notice tone="bad">{error}</Notice> : null}
+    </Card>
   );
 }
 

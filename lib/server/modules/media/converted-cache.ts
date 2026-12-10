@@ -25,7 +25,7 @@ function enqueue<T>(job: () => Promise<T>): Promise<T> {
   return run;
 }
 
-async function trimCache(dir: string, limit: number) {
+export async function trimCache(dir: string, limit: number) {
   const names = await readdir(dir).catch(() => [] as string[]);
   const files = await Promise.all(
     names

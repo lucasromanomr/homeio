@@ -59,6 +59,7 @@ The file manager browses `FILES_ROOT`, reads and writes text files, streams uplo
 - `POST /api/v1/files/media/play`
 - `GET/POST/DELETE /api/v1/files/media/sessions/[id]` and `GET .../[id]/[file]`
 - `GET /api/v1/files/media/audio`, `GET /api/v1/files/media/subtitles`, `GET /api/v1/files/media/capabilities`
+- `GET /api/v1/files/media/thumbnail`, `GET/PUT /api/v1/files/media/thumbnail-settings`
 - `GET /api/v1/files/download`
 - `POST /api/v1/files/upload`
 - `POST /api/v1/files/ops`
@@ -86,7 +87,8 @@ Code: `lib/server/modules/media/`, `lib/client/media-capabilities.ts`, `modules/
 5. A stream starts at an offset into the file; the player shows the file's own time and starts a new stream when a seek leaves what is ready. Copied video starts on the keyframe before the requested time.
 6. If the browser fails on the file itself, the player asks again without direct play, then without copying.
 7. Songs the browser can't decode (ALAC, WMA, APE, AIFF…) are converted once to AAC and cached (2 GB, oldest first). Text subtitles inside the file and `.srt/.vtt/.ass` files with the video's name are converted to WebVTT (Windows-1252 files detected) and drawn by the player.
-8. Cache: `<stacks root>/.media-cache` or `MEDIA_CACHE_DIR`, never `/tmp` (RAM on Raspberry Pi OS).
+8. Video thumbnails (`thumbnails.ts`, Settings › Storage › Files): off, videos you play (default; made when one opens) or all videos (a pass over the files every six hours, one single-threaded nice 10 ffmpeg at a time, waiting while a video streams or the load is above 75%). Cached by path + size + mtime, 512 MB, served by `GET /files/media/thumbnail` (204 when there is none yet). Setting column `settings.media_thumbnails` (migration 0043).
+9. Cache: `<stacks root>/.media-cache` or `MEDIA_CACHE_DIR`, never `/tmp` (RAM on Raspberry Pi OS).
 
 ## Known Issues
 

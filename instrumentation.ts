@@ -36,6 +36,10 @@ export async function register() {
     const { startAppAutoUpdater } = await import("@/lib/server/modules/apps/auto-update");
     startAppAutoUpdater();
 
+    // Files › video thumbnails for every video, when that is the setting.
+    const { startVideoThumbnailScanner } = await import("@/lib/server/modules/media/thumbnails");
+    startVideoThumbnailScanner();
+
     const { startUsbPoller } = await import(
       "@/lib/server/modules/files/usb-storage"
     );

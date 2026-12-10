@@ -17,7 +17,8 @@ import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/modules/files/components/file-manager-presenters";
 import { siblingsOfKind, VIDEO_EXTS, type FileViewerProps } from "@/modules/files/components/viewers/file-viewer";
 import { formatTime, Scrubber } from "@/modules/files/components/viewers/media-controls";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useVideoThumbnailMode, videoThumbnailUrl } from "@/modules/files/hooks/useVideoThumbnails";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type HlsType from "hls.js";
 
 // "Video player" from the canvas: the video edge to edge, controls on a dark
@@ -35,6 +36,11 @@ const HEARTBEAT_MS = 15_000;
 const SEEK_DEBOUNCE_MS = 250;
 
 type Source = MediaPlayResponse & { generation: number };
+
+// The player remounts for every video (keyed by path), and the folder list
+// beside it with it. Its scroll position is kept here, per folder, so picking
+// a video further down doesn't throw the list back to the top.
+const listScroll = new Map<string, number>();
 
 type Failure = { code: string; message: string } | null;
 
@@ -105,6 +111,29 @@ function audioTrackLabel(track: MediaAudioTrack, position: number) {
   return [name, track.codec.toUpperCase(), channels].filter(Boolean).join(" · ");
 }
 
+/** The video's thumbnail in the folder list, or the film icon until there is one. */
+function ListThumbnail({ entry, show }: { entry: FileViewerProps["entry"]; show: boolean }) {
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="relative flex h-[58px] w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-2 text-fg-2">
+      {!loaded ? <Film className="size-6" /> : null}
+      {show && !failed ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a frame made by this server.
+        <img
+          src={videoThumbnailUrl(entry)}
+          alt=""
+          loading="lazy"
+          draggable={false}
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+          className={cn("absolute inset-0 size-full object-cover", !loaded && "opacity-0")}
+        />
+      ) : null}
+    </span>
+  );
+}
+
 export function VideoPlayer({ entry, siblings, folderLabel, onOpen, onDownload }: FileViewerProps) {
   const t = useT();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -122,6 +151,26 @@ export function VideoPlayer({ entry, siblings, folderLabel, onOpen, onDownload }
   const [subtitleId, setSubtitleId] = useState<string>("off");
   const [cues, setCues] = useState<SubtitleCue[]>([]);
   const videos = siblingsOfKind(siblings, VIDEO_EXTS);
+  const listRef = useRef<HTMLElement>(null);
+  const thumbnailMode = useVideoThumbnailMode();
+  const showThumbnails = thumbnailMode !== null && thumbnailMode !== "off";
+
+  // Before paint: put the list back where it was, and only scroll it when the
+  // playing video is out of view (the next one, after the last ended).
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    list.scrollTop = listScroll.get(folderLabel) ?? 0;
+    const active = list.querySelector<HTMLElement>("[aria-current='true']");
+    if (active) {
+      // offsetTop, not getBoundingClientRect: the viewer opens with a scale animation.
+      const top = active.offsetTop;
+      const bottom = top + active.offsetHeight;
+      if (top < list.scrollTop) list.scrollTop = top;
+      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    }
+    listScroll.set(folderLabel, list.scrollTop);
+  }, [folderLabel]);
 
   const generationRef = useRef(0);
   const sessionRef = useRef<string | null>(null);
@@ -592,7 +641,11 @@ export function VideoPlayer({ entry, siblings, folderLabel, onOpen, onDownload }
       </div>
 
       {videos.length > 1 ? (
-        <aside className="hidden w-[300px] shrink-0 flex-col gap-2.5 overflow-y-auto @3xl/files:flex">
+        <aside
+          ref={listRef}
+          onScroll={(event) => listScroll.set(folderLabel, event.currentTarget.scrollTop)}
+          className="relative hidden w-[300px] shrink-0 flex-col gap-2.5 overflow-y-auto [overflow-anchor:none] @3xl/files:flex"
+        >
           <span className="px-1 pt-1.5 text-[15px] font-extrabold">{t("In this folder")}</span>
           {videos.map((video) => {
             const active = video.path === entry.path;
@@ -607,9 +660,7 @@ export function VideoPlayer({ entry, siblings, folderLabel, onOpen, onDownload }
                   active ? "bg-accent-soft" : "hover:bg-hover",
                 )}
               >
-                <span className="flex h-[58px] w-24 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-fg-2">
-                  <Film className="size-6" />
-                </span>
+                <ListThumbnail entry={video} show={showThumbnails} />
                 <span className="flex min-w-0 flex-col">
                   <span className={cn("truncate text-sm font-extrabold", active && "text-accent-ink")}>{video.name}</span>
                   <span className="text-xs font-semibold text-fg-2">

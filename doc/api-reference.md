@@ -86,6 +86,8 @@ Docker stats SSE events: `stats.updated`, `heartbeat`.
 | `GET` | `/api/v1/files/media/audio` | Y | A song, converted to AAC when the browser can't decode it |
 | `GET` | `/api/v1/files/media/subtitles` | Y | A subtitle track as WebVTT |
 | `GET` | `/api/v1/files/media/capabilities` | Y | ffmpeg and the video encoder in use |
+| `GET` | `/api/v1/files/media/thumbnail` | Y | A video's thumbnail (JPEG), 204 when none yet |
+| `GET/PUT` | `/api/v1/files/media/thumbnail-settings` | Y | Video thumbnails: off, opened or background |
 | `GET` | `/api/v1/files/download` | Y | Download file |
 | `POST` | `/api/v1/files/upload` | Y | Upload files |
 | `POST` | `/api/v1/files/ops` | Y | Create/rename/paste/info/star operations |

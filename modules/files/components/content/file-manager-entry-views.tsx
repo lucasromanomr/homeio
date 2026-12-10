@@ -1,12 +1,14 @@
 "use client";
 
 import { useT, t as translateNow } from "@/lib/i18n";
-import { ArrowDown, ArrowUp, Check, Loader2, MoreHorizontal, Star } from "@/components/icons/platform-icons";
+import { ArrowDown, ArrowUp, Check, Loader2, MoreHorizontal, Play, Star } from "@/components/icons/platform-icons";
 import type { SortBy, SortDir } from "@/modules/files/components/manager/file-manager-state";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { cn } from "@/lib/utils";
 import { buildAssetUrl } from "@/modules/files/hooks/files-api";
+import { useVideoThumbnailMode, videoThumbnailUrl } from "@/modules/files/hooks/useVideoThumbnails";
+import { VIDEO_EXTS } from "@/modules/files/components/viewers/media-extensions";
 import {
   formatShortDate,
   getFileIcon,
@@ -206,6 +208,7 @@ function ImageTile({
   onEntryClick,
   onEntryContextMenu,
   onOpenEntry,
+  thumbnailUrl,
 }: TileProps) {
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
   return (
@@ -227,7 +230,7 @@ function ImageTile({
         {status !== "error" ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={buildAssetUrl(entry.path)}
+            src={thumbnailUrl ?? buildAssetUrl(entry.path)}
             alt={entry.name}
             loading="lazy"
             draggable={false}
@@ -239,6 +242,11 @@ function ImageTile({
               isSelected ? "scale-[0.94] rounded-[12px]" : "rounded-[16px] group-hover:scale-[1.02]",
             )}
           />
+        ) : null}
+        {thumbnailUrl && status === "loaded" ? (
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-2 left-2 flex size-7 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur">
+            <Play className="ml-px size-3.5 fill-current" />
+          </span>
         ) : null}
       </button>
       <SelectCheck
@@ -338,6 +346,8 @@ type TileProps = {
   onEntryClick: (event: MouseEvent, entry: FileEntry) => void;
   onEntryContextMenu: (event: MouseEvent, entry: FileEntry) => void;
   onOpenEntry: (entry: FileEntry) => void;
+  /** A video's thumbnail instead of the file itself (photos). */
+  thumbnailUrl?: string;
 };
 
 /** A press on a tile's check acts like Ctrl/Cmd-click: add or remove it. */
@@ -366,14 +376,17 @@ export function FileGrid({
   const [limit, sentinelRef] = useVirtualLimit(entries.length);
   const visible = entries.slice(0, limit);
   const selecting = selectedFiles.size > 0;
+  const thumbnails = useVideoThumbnailMode();
+  const showThumbnails = thumbnails !== null && thumbnails !== "off";
 
   return (
     <>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(156px,1fr))] gap-3.5">
         {visible.map((entry) => {
           const isImage = entry.type === "file" && IMAGE_EXTS.has((entry.ext ?? "").toLowerCase());
+          const isVideo = showThumbnails && entry.type === "file" && VIDEO_EXTS.has((entry.ext ?? "").toLowerCase());
           const isSelected = selectedFiles.has(entry.path);
-          const Tile = isImage ? ImageTile : CardTile;
+          const Tile = isImage || isVideo ? ImageTile : CardTile;
           return (
             <div key={entry.path} data-entry-path={entry.path} aria-selected={isSelected} className="min-w-0">
               <Tile
@@ -385,6 +398,7 @@ export function FileGrid({
                 onEntryClick={onEntryClick}
                 onEntryContextMenu={onEntryContextMenu}
                 onOpenEntry={onOpenEntry}
+                thumbnailUrl={isVideo ? videoThumbnailUrl(entry) : undefined}
               />
             </div>
           );
