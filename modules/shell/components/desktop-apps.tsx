@@ -71,7 +71,7 @@ export function DesktopApps({
   return (
     <div
       className={cn(
-        "pointer-events-none absolute inset-x-0 top-[15vh] z-10 flex justify-center px-8",
+        "pointer-events-none absolute inset-x-0 top-[max(15vh,calc(var(--safe-top)+1rem))] z-10 flex justify-center pr-[max(2rem,calc(var(--safe-right)+0.5rem))] pl-[max(2rem,calc(var(--safe-left)+0.5rem))]",
         // Free space ends 24px before the 344px widget column (right-6).
         beside && "min-[1100px]:top-4 min-[1100px]:right-[392px]",
       )}

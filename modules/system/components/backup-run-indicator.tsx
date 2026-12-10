@@ -53,7 +53,7 @@ export function BackupRunCard({
       role="status"
       aria-live="polite"
       aria-label={t("Backup in progress")}
-      className="animate-homeio-in fixed right-3 bottom-[92px] z-[330] w-[min(calc(100vw-24px),22rem)] font-sans text-fg"
+      className="animate-homeio-in fixed right-[max(0.75rem,var(--safe-right))] bottom-[calc(80px+var(--taskbar-bottom))] z-[330] w-[min(calc(100vw-24px-var(--safe-left)-var(--safe-right)),22rem)] font-sans text-fg"
     >
       <div className="overflow-hidden rounded-[22px] border border-glass-edge bg-glass-strong shadow-[var(--shadow-float)] backdrop-blur-[30px] backdrop-saturate-[1.8]">
         <button type="button" onClick={onOpenDetails} className="flex w-full items-center gap-3 px-3.5 pt-3.5 text-left" aria-label={t("Open backup settings")}>

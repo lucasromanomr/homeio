@@ -36,7 +36,7 @@ export function UpdateReminderBar({
       aria-label={t("Homeio update available")}
       // Floats just above the taskbar, centred on the apps island.
       // Centred by margins, not translate: homeio-in animates `translate`.
-      className="animate-homeio-in fixed inset-x-0 bottom-[92px] z-[340] mx-auto w-[min(calc(100vw-24px),36rem)] font-sans text-fg"
+      className="animate-homeio-in fixed inset-x-0 bottom-[calc(80px+var(--taskbar-bottom))] z-[340] mx-auto w-[min(calc(100vw-24px-var(--safe-left)-var(--safe-right)),36rem)] font-sans text-fg"
     >
       <div className="overflow-hidden rounded-[22px] border border-glass-edge bg-glass-strong shadow-[var(--shadow-float)] backdrop-blur-[30px] backdrop-saturate-[1.8]">
         {/* On a phone the buttons wrap under the text instead of squeezing it. */}

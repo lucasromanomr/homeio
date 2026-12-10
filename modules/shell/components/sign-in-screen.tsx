@@ -10,6 +10,7 @@ import { useDesktopPreferences } from "@/hooks/useDesktopPreferences";
 import { formatShortTime } from "@/lib/desktop/clock-format";
 import { cn } from "@/lib/utils";
 import { useKeyboardInset } from "@/modules/shell/hooks/useKeyboardInset";
+import { useViewportSettle } from "@/modules/shell/hooks/useViewportSettle";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
@@ -91,6 +92,7 @@ export function SignInScreen(props: SignInScreenProps) {
   const searchParams = useSearchParams();
   const now = useNow();
   const keyboardInset = useKeyboardInset();
+  useViewportSettle();
   const { timeFormat } = useDesktopPreferences().preferences;
   const nextPath = useMemo(() => {
     const requested = searchParams.get("next") ?? "/";
