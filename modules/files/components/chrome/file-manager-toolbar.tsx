@@ -2,6 +2,8 @@
 
 import { useT, msg } from "@/lib/i18n";
 import {
+  FilePlus,
+  FolderPlus,
   Globe,
   Loader2,
   PanelLeftIcon,
@@ -13,6 +15,7 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -61,6 +64,8 @@ type ToolbarProps = {
   onToggleIncludeHidden: () => void;
   onToggleSortDir: () => void;
   onUploadInputChange: (files: File[]) => void;
+  /** New folder / New file. Shown where uploads are allowed; the right-click menu alone is out of reach on touch. */
+  onCreateEntry?: (kind: "file" | "folder") => void;
 };
 
 const ROUND =
@@ -106,6 +111,7 @@ export function FileManagerToolbar({
   onToggleIncludeHidden,
   onToggleSortDir,
   onUploadInputChange,
+  onCreateEntry,
 }: ToolbarProps) {
   const t = useT();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -248,6 +254,26 @@ export function FileManagerToolbar({
             </DropdownMenuCheckboxItem>
           </DropdownMenuContent>
         </DropdownMenu>
+
+        {canUpload && onCreateEntry ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" aria-label={t("New")} title={t("New folder or file")} className={ROUND}>
+                <FolderPlus className="size-[18px]" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem onSelect={() => onCreateEntry("folder")}>
+                <FolderPlus />
+                {t("New folder")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onCreateEntry("file")}>
+                <FilePlus />
+                {t("New file")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
 
         {canUpload ? (
           <>

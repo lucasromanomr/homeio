@@ -3125,4 +3125,5 @@ export const messages: MessageCatalog = {
   "Add this folder": "Diesen Ordner hinzufügen",
   "Open a folder to add it here": "Öffnen Sie einen Ordner, um ihn hier hinzuzufügen",
   "Restore default places": "Standardorte wiederherstellen",
+  "New folder or file": "Neuer Ordner oder neue Datei",
 };
