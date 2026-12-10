@@ -53,6 +53,11 @@ export async function stop(unit: string) {
   await run("systemctl", ["stop", unit], { loggableArgs: ["stop", unit] });
 }
 
+/** Re-reads a unit's configuration without dropping its clients. */
+export async function reloadUnit(unit: string) {
+  await run("systemctl", ["reload", unit], { loggableArgs: ["reload", unit] });
+}
+
 export async function restart(unit: string) {
   await run("systemctl", ["restart", unit], { loggableArgs: ["restart", unit] });
 }
