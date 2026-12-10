@@ -5,6 +5,7 @@ import { memoizeAsync } from "@/lib/server/cache/memoize-async";
 import { SYSTEM_TIMEZONE_OPTIONS, type SystemPreferences } from "@/lib/shared/contracts/system";
 import * as systemd from "@/lib/server/platform/systemd";
 import * as host from "@/lib/server/platform/host";
+import { DEMO_HOSTNAME, isDemoHost } from "@/lib/server/modules/system/demo-host";
 import { ProcessError } from "@/lib/server/platform/process";
 import { isCommandMissing } from "@/lib/server/platform/process";
 
@@ -147,7 +148,8 @@ async function readSystemPreferences(): Promise<SystemPreferences> {
 const cachedPreferences = memoizeAsync(readSystemPreferences, PREFERENCES_CACHE_TTL_MS);
 
 export async function getSystemPreferences(): Promise<SystemPreferences> {
-  return { ...(await cachedPreferences()) };
+  const preferences = await cachedPreferences();
+  return isDemoHost() ? { ...preferences, hostname: DEMO_HOSTNAME } : { ...preferences };
 }
 
 export function resetPreferencesCacheForTests() {

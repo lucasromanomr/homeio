@@ -3,6 +3,7 @@ import "server-only";
 import { LruCache } from "@/lib/server/cache/lru";
 import { memoizeAsync } from "@/lib/server/cache/memoize-async";
 import { serverEnv } from "@/lib/server/env";
+import { displayHostname, displayKernelRelease } from "@/lib/server/modules/system/demo-host";
 import { logServerAction } from "@/lib/server/logging/logger";
 import type { SmartDiskInfo, StorageMetrics, SystemMetricsSnapshot } from "@/lib/shared/contracts/system";
 import os from "node:os";
@@ -716,8 +717,8 @@ async function collectSnapshot(): Promise<SystemMetricsSnapshot> {
     }));
   return {
     timestamp: new Date().toISOString(),
-    hostname: os.hostname(),
-    platform: `${os.platform()} ${os.release()}`,
+    hostname: displayHostname(),
+    platform: `${os.platform()} ${displayKernelRelease()}`,
     architecture: os.arch(),
     uptimeSeconds: os.uptime(),
     cpu: {

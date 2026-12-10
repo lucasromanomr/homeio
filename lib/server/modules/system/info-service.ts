@@ -2,6 +2,7 @@ import "server-only";
 
 import { logServerAction } from "@/lib/server/logging/logger";
 import type { ServerHardwareInfo } from "@/lib/shared/contracts/server-info";
+import { demoServerInfo, isDemoHost } from "@/lib/server/modules/system/demo-host";
 import os from "node:os";
 import si from "systeminformation";
 
@@ -137,7 +138,8 @@ async function collect(): Promise<ServerHardwareInfo> {
 export async function getServerHardwareInfo(): Promise<ServerHardwareInfo> {
   if (cache && cache.expiresAt > Date.now()) return cache.value;
 
-  const value = await collect();
+  const collected = await collect();
+  const value = isDemoHost() ? demoServerInfo(collected) : collected;
   cache = { value, expiresAt: Date.now() + CACHE_TTL_MS };
   return value;
 }
