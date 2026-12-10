@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/modules/files/components/file-manager-presenters";
 import { siblingsOfKind, VIDEO_EXTS, type FileViewerProps } from "@/modules/files/components/viewers/file-viewer";
 import { formatTime, Scrubber } from "@/modules/files/components/viewers/media-controls";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type HlsType from "hls.js";
 
 // "Video player" from the canvas: the video edge to edge, controls on a dark
@@ -35,6 +35,11 @@ const HEARTBEAT_MS = 15_000;
 const SEEK_DEBOUNCE_MS = 250;
 
 type Source = MediaPlayResponse & { generation: number };
+
+// The player remounts for every video (keyed by path), and the folder list
+// beside it with it. Its scroll position is kept here, per folder, so picking
+// a video further down doesn't throw the list back to the top.
+const listScroll = new Map<string, number>();
 
 type Failure = { code: string; message: string } | null;
 
@@ -122,6 +127,23 @@ export function VideoPlayer({ entry, siblings, folderLabel, onOpen, onDownload }
   const [subtitleId, setSubtitleId] = useState<string>("off");
   const [cues, setCues] = useState<SubtitleCue[]>([]);
   const videos = siblingsOfKind(siblings, VIDEO_EXTS);
+  const listRef = useRef<HTMLElement>(null);
+
+  // Before paint: put the list back where it was, and only scroll it when the
+  // playing video is out of view (the next one, after the last ended).
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    list.scrollTop = listScroll.get(folderLabel) ?? 0;
+    const active = list.querySelector<HTMLElement>("[aria-current='true']");
+    if (active) {
+      const top = active.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+      const bottom = top + active.offsetHeight;
+      if (top < list.scrollTop) list.scrollTop = top;
+      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    }
+    listScroll.set(folderLabel, list.scrollTop);
+  }, [folderLabel]);
 
   const generationRef = useRef(0);
   const sessionRef = useRef<string | null>(null);
@@ -592,7 +614,11 @@ export function VideoPlayer({ entry, siblings, folderLabel, onOpen, onDownload }
       </div>
 
       {videos.length > 1 ? (
-        <aside className="hidden w-[300px] shrink-0 flex-col gap-2.5 overflow-y-auto @3xl/files:flex">
+        <aside
+          ref={listRef}
+          onScroll={(event) => listScroll.set(folderLabel, event.currentTarget.scrollTop)}
+          className="hidden w-[300px] shrink-0 flex-col gap-2.5 overflow-y-auto [overflow-anchor:none] @3xl/files:flex"
+        >
           <span className="px-1 pt-1.5 text-[15px] font-extrabold">{t("In this folder")}</span>
           {videos.map((video) => {
             const active = video.path === entry.path;
