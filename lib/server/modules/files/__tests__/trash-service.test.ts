@@ -115,6 +115,11 @@ vi.mock("@/lib/server/modules/files/trash-repository", () => ({
   deleteTrashEntryFromDb: vi.fn(),
 }));
 
+vi.mock("@/lib/server/modules/files/local-sharing", () => ({
+  stopSharingUnder: vi.fn(async () => undefined),
+}));
+
+import { stopSharingUnder } from "@/lib/server/modules/files/local-sharing";
 import {
   deleteFromTrash,
   moveToTrash,
@@ -149,6 +154,8 @@ describe("trash service", () => {
 
     expect(moved.trashPath.startsWith("Trash/")).toBe(true);
     expect(moved.originalPath).toBe("Documents/notes.txt");
+    // A shared folder must stop being served before it lands in the Trash.
+    expect(vi.mocked(stopSharingUnder)).toHaveBeenCalledWith("Documents/notes.txt");
     expect(
       await readFile(path.join(mockDataRoot, moved.trashPath), "utf8"),
     ).toBe("hello");

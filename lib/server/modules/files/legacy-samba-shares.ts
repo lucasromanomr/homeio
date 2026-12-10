@@ -3,7 +3,11 @@ import "server-only";
 import { copyFile, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { logServerAction } from "@/lib/server/logging/logger";
-import { addLocalFolderShare } from "@/lib/server/modules/files/local-sharing";
+import {
+  addLocalFolderShare,
+  removeLocalFolderShare,
+} from "@/lib/server/modules/files/local-sharing";
+import { listLocalSharesFromDb } from "@/lib/server/modules/files/local-shares-repository";
 import { getFilesRootInfo } from "@/lib/server/modules/files/path-resolver";
 import * as systemd from "@/lib/server/platform/systemd";
 
@@ -19,6 +23,8 @@ import * as systemd from "@/lib/server/platform/systemd";
  * At startup each of those sections is either:
  * - turned into a Home io shared folder, when its folder exists inside
  *   FILES_ROOT — same name, so clients keep the address they had;
+ * - pointed at FILES_ROOT/<name> when its own folder is gone but one with
+ *   the share's name sits at the top of FILES_ROOT;
  * - dropped, when its folder is gone;
  * - left in the file, when it points outside FILES_ROOT, where Home io cannot
  *   manage it.
@@ -127,10 +133,18 @@ export async function migrateLegacySambaShares(
   );
 
   for (const share of shares) {
-    const sharePath = share.path;
+    let sharePath = share.path;
     if (!sharePath || !(await isDirectory(sharePath))) {
-      result.dropped.push(share.name);
-      continue;
+      // CasaOS named a share after its folder. When the folder moved to the
+      // top of FILES_ROOT (one server: [torrents] still on
+      // /DATA/Downloads/torrents, files in /DATA/torrents), follow it there.
+      const byName = path.join(rootPath, share.name);
+      if (/^[^/.][^/]*$/.test(share.name) && (await isDirectory(byName))) {
+        sharePath = byName;
+      } else {
+        result.dropped.push(share.name);
+        continue;
+      }
     }
     const relativePath = relativeToRoot(rootPath, sharePath);
     // Hidden folders (.Shared, .Trash…) are Home io's own; leave those alone.
@@ -165,6 +179,19 @@ export async function migrateLegacySambaShares(
   // The section and the usershare would carry the same name: Samba has to
   // forget the section before the usershare can be created.
   await reloadSamba();
+
+  // A Home io share already holding the name, on a folder that no longer
+  // exists, would push the migrated one to "<name>-2" and change the address
+  // clients use. Such a share serves nothing; let the name go.
+  const existing = await listLocalSharesFromDb().catch(() => []);
+  for (const share of toMigrate) {
+    const holder = existing.find(
+      (record) => record.shareName.toLowerCase() === share.name.toLowerCase(),
+    );
+    if (holder && !(await isDirectory(path.join(rootPath, holder.sourcePath)))) {
+      await removeLocalFolderShare(holder.id).catch(() => undefined);
+    }
+  }
 
   for (const share of toMigrate) {
     try {

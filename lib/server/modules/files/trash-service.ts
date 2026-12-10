@@ -301,6 +301,11 @@ export async function moveToTrash(pathInput: string) {
     const trashRelativeTarget = toPosixRelative(source.rootPath, trashTarget);
     await assertMutationTargetSafe(source.rootPath, trashRelativeTarget);
 
+    // A shared folder would keep being served from the Trash: its bind mount
+    // follows the folder. Stop sharing it (and any share inside it) first.
+    const { stopSharingUnder } = await import("@/lib/server/modules/files/local-sharing");
+    await stopSharingUnder(source.relativePath);
+
     await movePath(source.absolutePath, trashTarget);
 
     // Use the public virtual path (e.g. "Trash/name") rather than the
