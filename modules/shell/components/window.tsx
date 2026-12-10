@@ -353,6 +353,7 @@ export function Window({
       {isCompact ? (
         <div
           ref={setCenterSlot}
+          data-window-tabs-row
           className="flex shrink-0 justify-[safe_center] overflow-x-auto px-3 pb-2.5 [scrollbar-width:none] empty:hidden"
         />
       ) : null}
