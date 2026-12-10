@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -205,13 +206,19 @@ describe("network storage service", () => {
   });
 
   it("parses discovered SMB shares", async () => {
+    const seenArgs: string[] = [];
+    let authContents = "";
     vi.mocked(execFile).mockImplementation(
       (command: string, ...restArgs: unknown[]) => {
         const callback = getExecFileCallback(restArgs);
         if (command === "smbclient") {
+          const args = Array.isArray(restArgs[0]) ? (restArgs[0] as string[]) : [];
+          seenArgs.push(...args);
+          const authFile = args[args.indexOf("--authentication-file") + 1] ?? "";
+          authContents = readFileSync(authFile, "utf8");
           callback(
             null,
-            `Disk|Media|Network Share\nDisk|Backups|Network Share\nDisk|IPC$|IPC`,
+            `Disk|Media|Network Share\nDisk|Backups|Network Share\nIPC|IPC$|IPC\nDisk|print$|Printer Drivers\nPrinter|Laser|HP`,
             "",
           );
           return {} as never;
@@ -229,6 +236,12 @@ describe("network storage service", () => {
     });
 
     expect(result.shares).toEqual(["Backups", "Media"]);
+    // The password never reaches the command line, and the file is gone after.
+    expect(seenArgs).not.toContain("secret");
+    expect(seenArgs).not.toContain("--password");
+    expect(authContents).toBe("username = user\npassword = secret\n");
+    const authFile = seenArgs[seenArgs.indexOf("--authentication-file") + 1] ?? "";
+    expect(existsSync(authFile)).toBe(false);
   });
 
   it("returns empty shares when smbclient is unavailable", async () => {

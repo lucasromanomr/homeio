@@ -80,7 +80,8 @@ describe("FileManager sharing and actions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy Path" }));
 
     await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith("smb://192.168.1.12/DATA/Shared/portainer");
+      // The share name is what an SMB client connects to, not the path on disk.
+      expect(writeText).toHaveBeenCalledWith("smb://192.168.1.12/portainer");
     });
   });
 
