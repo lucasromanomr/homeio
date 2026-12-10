@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { createPortal } from "react-dom";
 import { useWindowHeaderSlots } from "@/components/ui/window-leading-slot";
-import { TASKBAR_CLEARANCE, Window } from "@/modules/shell/components/window";
+import { opensMaximized, TASKBAR_CLEARANCE, Window } from "@/modules/shell/components/window";
 
 function renderWindow(overrides: Partial<React.ComponentProps<typeof Window>> = {}) {
   const props = {
@@ -145,5 +145,36 @@ describe("Window", () => {
       const frame = renderAt(1440, 900);
       expect(frame.querySelector("header")?.contains(screen.getByRole("tablist", { name: "Sections" }))).toBe(true);
     });
+  });
+
+  it("opens maximized on a phone, a tablet or a narrow screen", () => {
+    const size = (width: number, height: number, coarse: boolean) => {
+      Object.defineProperty(window, "innerWidth", { value: width, configurable: true });
+      Object.defineProperty(window, "innerHeight", { value: height, configurable: true });
+      window.matchMedia = ((query: string) => ({ matches: coarse && query === "(pointer: coarse)" })) as typeof window.matchMedia;
+    };
+    const original = window.matchMedia;
+    try {
+      size(820, 1180, true); // iPad portrait
+      expect(opensMaximized()).toBe(true);
+      size(1180, 820, true); // iPad landscape
+      expect(opensMaximized()).toBe(true);
+      size(1366, 1024, true); // iPad Pro 12.9 landscape
+      expect(opensMaximized()).toBe(true);
+      size(1440, 900, false); // computer
+      expect(opensMaximized()).toBe(false);
+      size(860, 900, false); // narrow browser window
+      expect(opensMaximized()).toBe(true);
+      size(1920, 1080, true); // touch monitor
+      expect(opensMaximized()).toBe(false);
+
+      size(1180, 820, true);
+      renderWindow();
+      expect(screen.getByRole("button", { name: "Restore" })).toBeTruthy();
+    } finally {
+      window.matchMedia = original;
+      size(1024, 768, false);
+      window.matchMedia = original;
+    }
   });
 });
