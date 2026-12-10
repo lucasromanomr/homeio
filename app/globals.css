@@ -318,13 +318,52 @@
   --text-2xs--line-height: 1.4;
 }
 
+/* Phones and tablets. The page draws under the notch, the status bar and the
+   home indicator (viewport-fit=cover in app/layout.tsx), and the shell keeps
+   its own chrome clear of them with these. All of them are 0 on a computer,
+   so nothing moves there. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  /* The taskbar's gap to the bottom edge: 12px, or the home indicator's area. */
+  --taskbar-bottom: max(0.75rem, var(--safe-bottom));
+  /* Where full-screen and maximized windows end: above the taskbar (84px on
+     a computer). The shell sets it to 0 while the on-screen keyboard is up. */
+  --window-bottom: calc(72px + var(--taskbar-bottom));
+  /* How much of the page an on-screen keyboard covers; set by useKeyboardInset. */
+  --keyboard-inset: 0px;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    /* No grey flash over whatever was tapped (Android), and no wait for a
+       second tap that would zoom: Homeio has its own tap feedback. */
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  html,
+  body {
+    /* The desktop is the whole page: pulling past its edge would drag it and
+       show the page background behind it. Scrolling areas inside still bounce. */
+    overscroll-behavior: none;
+  }
   body {
     @apply bg-background text-foreground;
     -webkit-font-smoothing: antialiased;
+  }
+  /* A long press opens Homeio's own menu (Radix context menus handle touch),
+     so the phone's text selection and link callout stay out of it. */
+  @media (pointer: coarse) {
+    [data-slot="context-menu-trigger"] {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
   }
 }
 

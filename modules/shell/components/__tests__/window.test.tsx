@@ -2,6 +2,8 @@
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { createPortal } from "react-dom";
+import { useWindowHeaderSlots } from "@/components/ui/window-leading-slot";
 import { TASKBAR_CLEARANCE, Window } from "@/modules/shell/components/window";
 
 function renderWindow(overrides: Partial<React.ComponentProps<typeof Window>> = {}) {
@@ -33,10 +35,13 @@ describe("Window", () => {
     fireEvent.click(screen.getByRole("button", { name: "Maximize" }));
 
     const style = screen.getByRole("dialog", { name: "App Store" }).getAttribute("style") ?? "";
-    expect(style).toContain("top: 12px");
-    expect(style).toContain("left: 12px");
-    expect(style).toContain("right: 12px");
-    expect(style).toContain(`bottom: ${TASKBAR_CLEARANCE}px`);
+    // 12px from the screen edges and above the taskbar on a computer, where
+    // every safe-area inset is 0; clear of the notch and status bar on a phone.
+    expect(style).toContain("top: calc(12px + var(--safe-top))");
+    expect(style).toContain("left: max(12px, var(--safe-left))");
+    expect(style).toContain("right: max(12px, var(--safe-right))");
+    expect(style).toContain("bottom: var(--window-bottom)");
+    expect(TASKBAR_CLEARANCE).toBe(84);
     expect(screen.getByRole("button", { name: "Restore" })).toBeTruthy();
   });
 
@@ -95,5 +100,47 @@ describe("Window", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reload Files" }));
     expect(screen.getByText("content")).toBeTruthy();
     error.mockRestore();
+  });
+
+  describe("on a phone", () => {
+    function Tabs() {
+      const slots = useWindowHeaderSlots();
+      const tabs = <div role="tablist" aria-label="Sections" />;
+      return slots.center ? createPortal(tabs, slots.center) : null;
+    }
+    function renderAt(width: number, height: number) {
+      const size = { width: window.innerWidth, height: window.innerHeight };
+      window.innerWidth = width;
+      window.innerHeight = height;
+      render(
+        <Window id="monitor" title="Monitor" icon="monitor" state="open" isFocused zIndex={1}
+          onFocus={vi.fn()} onClose={vi.fn()} onMinimize={vi.fn()} onClosed={vi.fn()}>
+          <Tabs />
+        </Window>,
+      );
+      window.innerWidth = size.width;
+      window.innerHeight = size.height;
+      return screen.getByRole("dialog", { name: "Monitor" });
+    }
+
+    it("fills the screen below the status bar and puts the tabs under the title bar", () => {
+      const frame = renderAt(393, 852);
+      const style = frame.getAttribute("style") ?? "";
+      expect(style).toContain("top: var(--safe-top)");
+      expect(style).toContain("padding-left: var(--safe-left)");
+      expect(screen.queryByRole("button", { name: "Maximize" })).toBeNull();
+      const tabs = screen.getByRole("tablist", { name: "Sections" });
+      expect(frame.querySelector("header")?.contains(tabs)).toBe(false);
+    });
+
+    it("fills the screen when held sideways", () => {
+      renderAt(852, 393);
+      expect(screen.queryByRole("button", { name: "Maximize" })).toBeNull();
+    });
+
+    it("keeps the tabs in the title bar of a floating window", () => {
+      const frame = renderAt(1440, 900);
+      expect(frame.querySelector("header")?.contains(screen.getByRole("tablist", { name: "Sections" }))).toBe(true);
+    });
   });
 });

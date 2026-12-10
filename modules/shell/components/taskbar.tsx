@@ -59,8 +59,8 @@ function useClock() {
   return now;
 }
 
-function Separator() {
-  return <span aria-hidden className="mx-1.5 h-7 w-px bg-hairline" />;
+function Separator({ className }: { className?: string }) {
+  return <span aria-hidden className={cn("mx-1.5 h-7 w-px bg-hairline", className)} />;
 }
 
 function TaskButton({ entry, onClick }: { entry: TaskbarWindow; onClick: () => void }) {
@@ -263,10 +263,13 @@ export function Taskbar({
     // Three flex items: a spacer as wide as the right island, the apps island
     // centred in what is left, then the right island. On a wide screen that
     // centres the apps on the screen; when space runs out the spacer shrinks
-    // first, so the two islands never overlap.
-    <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[350] flex h-[60px] items-end gap-3">
-      <span aria-hidden className="min-w-0 shrink" style={{ flexBasis: rightWidth }} />
-      <div className="flex flex-1 justify-center">
+    // first, so the two islands never overlap. On a narrow phone the apps
+    // island scrolls sideways rather than pushing the clock off the screen.
+    // It keeps clear of the home indicator and of a notch held sideways, and
+    // steps aside while the on-screen keyboard is up.
+    <div className="pointer-events-none absolute right-[max(0.75rem,var(--safe-right))] bottom-[var(--taskbar-bottom)] left-[max(0.75rem,var(--safe-left))] z-[350] flex h-[60px] items-end gap-3 group-data-[keyboard-open]/shell:hidden">
+      <span aria-hidden className="min-w-0 shrink-[100]" style={{ flexBasis: rightWidth }} />
+      <div className="flex min-w-0 flex-[1_1_auto] justify-center">
       <nav
         aria-label="Apps"
         data-tour="taskbar"
@@ -314,7 +317,8 @@ export function Taskbar({
           aria-expanded={panel === "calendar"}
           data-tour="clock"
           onClick={() => onTogglePanel("calendar")}
-          className={cn(panelButton(panel === "calendar"), "h-12 flex-col items-start px-2.5 leading-[1.1]")}
+          // A phone shows the time in its own status bar, and needs the room for the apps.
+          className={cn(panelButton(panel === "calendar"), "h-12 flex-col items-start px-2.5 leading-[1.1] max-sm:hidden")}
         >
           <span className="text-[19px] font-extrabold tracking-[-0.01em]">
             {now ? formatShortTime(now, timeFormat) : "--:--"}
@@ -323,7 +327,7 @@ export function Taskbar({
             {now ? now.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : ""}
           </span>
         </button>
-        <Separator />
+        <Separator className="max-sm:hidden" />
         <button
           type="button"
           aria-label={`Server ${serverName}, notifications and quick settings${unreadCount > 0 ? `, ${unreadCount} new` : ""}`}

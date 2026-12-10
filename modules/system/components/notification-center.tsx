@@ -185,6 +185,9 @@ export function NotificationCenter({ className, feed, onOpenSettings, state = "o
       data-state={state}
       className={cn(
         "homeio-anim-pop glass-panel flex w-[420px] flex-col gap-[18px] overflow-hidden rounded-[30px] p-[22px] text-fg",
+        // A phone held sideways has no room for the switches and the list at
+        // once: the whole panel scrolls instead of cutting the switches off.
+        "[@media(max-height:560px)]:overflow-y-auto",
         className,
       )}
     >
@@ -247,7 +250,7 @@ export function NotificationCenter({ className, feed, onOpenSettings, state = "o
         ) : null}
       </div>
 
-      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 pb-1">
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 pb-1 [@media(max-height:560px)]:flex-none">
         {notifications.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-10 text-center">
             <span className="animate-homeio-float flex size-14 items-center justify-center rounded-[18px] bg-surface text-fg-2 shadow-[var(--shadow-hairline)]">

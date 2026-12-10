@@ -45,6 +45,8 @@ const STOPS: Stop[] = [
 type Placement = { top: number; left: number } | null;
 
 const EDGE_MARGIN = 16;
+/** Matches the bubble's w-[min(320px,…)]. */
+const BUBBLE_WIDTH = 320;
 
 /** Against the account, not the browser: a second device is the same person. */
 async function recordSeen() {
@@ -162,11 +164,15 @@ export function DesktopTour({ open, onClose }: { open: boolean; onClose: () => v
               ? below
               : Math.max(EDGE_MARGIN, viewport - height - EDGE_MARGIN);
 
+        // The bubble ends at this point (it is moved left by its whole
+        // width), so it never starts before the screen edge, which a phone
+        // narrower than the clamps below would otherwise allow.
+        const bubbleWidth = Math.min(BUBBLE_WIDTH, window.innerWidth - 2 * EDGE_MARGIN);
         return {
           top,
-          left: Math.min(
-            Math.max(rect.left + rect.width / 2, 180),
-            window.innerWidth - 180,
+          left: Math.max(
+            Math.min(Math.max(rect.left + rect.width / 2, 180), window.innerWidth - 180),
+            bubbleWidth + EDGE_MARGIN,
           ),
         };
       })()
@@ -202,7 +208,7 @@ export function DesktopTour({ open, onClose }: { open: boolean; onClose: () => v
       <div
         ref={bubbleRef}
         data-testid="tour-bubble"
-        className="desktop-tour-bubble absolute w-[320px] -translate-x-1/2 rounded-[22px] bg-surface p-[18px] text-left font-sans text-fg shadow-[var(--shadow-panel)]"
+        className="desktop-tour-bubble absolute w-[min(320px,calc(100vw-32px))] -translate-x-1/2 rounded-[22px] bg-surface p-[18px] text-left font-sans text-fg shadow-[var(--shadow-panel)]"
         style={
           placement
             ? { top: placement.top, left: placement.left, transform: "translateX(-50%)" }
