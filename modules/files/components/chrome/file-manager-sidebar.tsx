@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { EjectIcon } from "@/components/icons/platform-icons";
@@ -106,20 +107,21 @@ function PlaceRow({
 }
 
 function DiskCard({ storage }: { storage: StorageGauge }) {
+  const t = useT();
   const tone =
     storage.percent >= 90 ? "bg-danger-fill" : storage.percent >= 80 ? "bg-warn" : "bg-accent-fill";
   return (
     <div
-      aria-label={storage.text ? `Data disk, ${storage.text}` : "Data disk"}
+      aria-label={storage.text ? t("Data disk, {text}", { text: storage.text }) : t("Data disk")}
       className="flex shrink-0 flex-col gap-2 rounded-[18px] bg-surface px-3.5 py-3 shadow-[var(--shadow-hairline)]"
     >
       <span className="flex items-center gap-2.5 text-sm font-extrabold whitespace-nowrap">
         <HomeioIcon name="data-disk" size={26} />
-        Data disk
+        {t("Data disk")}
       </span>
       <span
         role="progressbar"
-        aria-label="Used space"
+        aria-label={t("Used space")}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(storage.percent)}
@@ -131,7 +133,7 @@ function DiskCard({ storage }: { storage: StorageGauge }) {
         />
       </span>
       <span className={cn("text-[12.5px] font-bold", storage.percent >= 90 ? "text-danger-ink" : "text-fg-2")}>
-        {storage.text ?? "Reading the disk…"}
+        {storage.text ?? t("Reading the disk…")}
       </span>
     </div>
   );
@@ -153,13 +155,14 @@ export function FileManagerSidebar({
   onMountDrive,
   onEjectDrive,
 }: SidebarProps) {
+  const t = useT();
   const currentUserQuery = useCurrentUser();
   const isDemoMode = currentUserQuery.data?.isDemoMode ?? false;
   const places = sidebarSections.flatMap((section) => section.items);
 
   return (
     <nav
-      aria-label="Places"
+      aria-label={t("Places")}
       className={cn(
         "min-h-0 flex-col gap-3 pt-1",
         // Narrow: only here when asked for, and then it takes the panel.
@@ -170,25 +173,25 @@ export function FileManagerSidebar({
     >
       {/* The fade over the bottom padding shows a cut-off list scrolls, instead of a row sliced by the disk card. */}
       <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-5 [mask-image:linear-gradient(to_bottom,black_calc(100%-20px),transparent)]">
-      <GroupTitle>This server</GroupTitle>
+      <GroupTitle>{t("This server")}</GroupTitle>
       {places.map((item) => (
         <PlaceRow
           key={item.name}
           active={isPathActive(item.path, currentPath)}
           icon={item.icon}
-          label={item.name}
+          label={t(item.name)}
           onClick={() => onNavigateToPath(item.path)}
         />
       ))}
       <PlaceRow
         active={isTrashView}
         icon={placeIcon("trash")}
-        label="Trash"
+        label={t("Trash")}
         meta={
           trashItemCount ? (
             <span
               className="text-xs font-bold text-fg-2 tabular-nums"
-              aria-label={trashItemCount === 1 ? "1 item" : `${trashItemCount} items`}
+              aria-label={trashItemCount === 1 ? t("1 item") : t("{trashItemCount} items", { trashItemCount })}
             >
               {trashItemCount}
             </span>
@@ -199,7 +202,7 @@ export function FileManagerSidebar({
 
       {removableItems.length > 0 ? (
         <>
-          <GroupTitle>Devices</GroupTitle>
+          <GroupTitle>{t("Devices")}</GroupTitle>
           {removableItems.map((item) => (
             <div key={item.driveId} className="flex items-center gap-1">
               <PlaceRow
@@ -207,15 +210,15 @@ export function FileManagerSidebar({
                 dimmed={!item.isMounted}
                 icon={placeIcon("usb-drive")}
                 label={item.name}
-                meta={item.isMounted ? null : <span className="text-xs font-bold text-fg-3">Mount</span>}
+                meta={item.isMounted ? null : <span className="text-xs font-bold text-fg-3">{t("Mount")}</span>}
                 onClick={() => (item.isMounted ? onNavigateToPath(item.path) : onMountDrive(item.driveId))}
               />
               {item.isMounted ? (
                 <button
                   type="button"
                   onClick={() => onEjectDrive(item.driveId)}
-                  aria-label={`Eject ${item.name}`}
-                  title="Eject"
+                  aria-label={t("Eject {name}", { name: item.name })}
+                  title={t("Eject")}
                   className="flex size-9 shrink-0 items-center justify-center rounded-full text-fg-2 transition-colors hover:bg-hover hover:text-fg"
                 >
                   <EjectIcon className="size-4" />
@@ -228,7 +231,7 @@ export function FileManagerSidebar({
 
       {!isDemoMode ? (
         <>
-          <GroupTitle>Network</GroupTitle>
+          <GroupTitle>{t("Network")}</GroupTitle>
           {locationItems.map((item) => (
             <PlaceRow
               key={item.name}
@@ -238,24 +241,24 @@ export function FileManagerSidebar({
               onClick={() => onNavigateToPath(item.path)}
             />
           ))}
-          <PlaceRow dimmed icon={placeIcon("add-share")} label="Add a share" onClick={onOpenNetworkDialog} />
+          <PlaceRow dimmed icon={placeIcon("add-share")} label={t("Add a share")} onClick={onOpenNetworkDialog} />
         </>
       ) : null}
 
       {FEATURE_FLAGS.GOOGLE_DRIVE && !isDemoMode ? (
         <>
-          <GroupTitle>Cloud</GroupTitle>
+          <GroupTitle>{t("Cloud")}</GroupTitle>
           {cloudItems.map((item) => (
             <PlaceRow
               key={item.path.join("/")}
               active={isPathActive(item.path, currentPath)}
               icon={placeIcon("google-drive")}
-              label={cloudItems.length === 1 ? "Google Drive" : item.name}
+              label={cloudItems.length === 1 ? t("Google Drive") : item.name}
               onClick={() => onNavigateToPath(item.path)}
             />
           ))}
           {cloudItems.length === 0 ? (
-            <PlaceRow dimmed icon={placeIcon("google-drive")} label="Add Google Drive" onClick={onOpenGoogleDriveDialog} />
+            <PlaceRow dimmed icon={placeIcon("google-drive")} label={t("Add Google Drive")} onClick={onOpenGoogleDriveDialog} />
           ) : null}
         </>
       ) : null}

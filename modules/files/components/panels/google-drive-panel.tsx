@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { useRef, useState } from "react";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import {
@@ -50,6 +51,7 @@ function isGoogleNative(mimeType: string): boolean {
 }
 
 export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts }: Props) {
+  const t = useT();
   const [navStack, setNavStack] = useState<NavEntry[]>([{ id: "root", name: "My Drive" }]);
   const [newFolderName, setNewFolderName] = useState("");
   const [showNewFolder, setShowNewFolder] = useState(false);
@@ -70,8 +72,8 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
 
   function copyToServer(entry: DriveFileEntry) {
     copy.mutate(entry.id, {
-      onSuccess: () => toast(`Copying “${entry.name}” to Downloads. A notification says when it’s done.`),
-      onError: (error) => toast.error(error instanceof Error ? error.message : "The copy didn’t start"),
+      onSuccess: () => toast(t("Copying “{name}” to Downloads. A notification says when it’s done.", { name: entry.name })),
+      onError: (error) => toast.error(error instanceof Error ? error.message : t("The copy didn’t start")),
     });
   }
 
@@ -117,41 +119,43 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
       <div className="flex shrink-0 items-end gap-2.5 px-[22px] pt-[22px] pb-1">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {navStack.length > 1 ? (
-            <nav aria-label="Drive path" className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-fg-2">
+            <nav aria-label={t("Drive path")} className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-fg-2">
               {navStack.slice(0, -1).map((segment, index) => (
                 <span key={segment.id} className="flex min-w-0 items-center gap-1.5">
                   {index > 0 ? <span aria-hidden="true">›</span> : null}
                   <button type="button" onClick={() => navigateTo(index)} className="max-w-40 truncate hover:text-fg hover:underline">
-                    {index === 0 ? "Google Drive" : segment.name}
+                    {index === 0 ? t("Google Drive") : segment.name}
                   </button>
                 </span>
               ))}
             </nav>
           ) : null}
           <h1 className="truncate text-[32px] leading-tight font-extrabold tracking-[-0.02em]">
-            {navStack.length > 1 ? current.name : "Google Drive"}
+            {navStack.length > 1 ? current.name : t("Google Drive")}
           </h1>
           <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-fg-2">
             <span className="truncate">
               {about.data
-                ? `${about.data.name ? `${about.data.name}’s Drive` : accountEmail} · ${formatFileSize(about.data.usedBytes)}${
-                    about.data.limitBytes ? ` of ${formatFileSize(about.data.limitBytes)}` : ""
-                  } used`
+                ? `${about.data.name ? t("{name}’s Drive", { name: about.data.name }) : accountEmail} · ${
+                    about.data.limitBytes
+                      ? t("{used} of {limit} used", { used: formatFileSize(about.data.usedBytes), limit: formatFileSize(about.data.limitBytes) })
+                      : t("{used} used", { used: formatFileSize(about.data.usedBytes) })
+                  }`
                 : accountEmail}
             </span>
             <span aria-hidden="true">·</span>
             <button type="button" onClick={onManageAccounts} className="shrink-0 text-link hover:underline">
-              Manage accounts
+              {t("Manage accounts")}
             </button>
           </span>
         </div>
         <span className="hidden h-9 shrink-0 items-center gap-2 self-center rounded-full bg-surface px-3 text-[13px] font-bold text-fg-2 shadow-[var(--shadow-hairline)] @3xl/files:flex">
           <HomeioIcon name="cloud-on-demand" size={18} />
-          Opened on demand, not synced
+          {t("Opened on demand, not synced")}
         </span>
         {inView ? null : (
         <>
-        <button type="button" onClick={() => setShowNewFolder((value) => !value)} aria-label="New folder" title="New folder" className={round}>
+        <button type="button" onClick={() => setShowNewFolder((value) => !value)} aria-label={t("New folder")} title={t("New folder")} className={round}>
           <FolderPlus className="size-[18px]" />
         </button>
         <button
@@ -161,7 +165,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
           className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-accent-fill px-5 text-[15px] font-bold text-white transition-[filter] hover:brightness-110 disabled:opacity-60"
         >
           {uploadFiles.isPending ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
-          <span className="hidden @3xl/files:inline">Upload</span>
+          <span className="hidden @3xl/files:inline">{t("Upload")}</span>
         </button>
         <input ref={uploadRef} type="file" multiple className="hidden" onChange={(event) => handleUpload(event.target.files)} />
         </>
@@ -180,7 +184,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
             <HomeioIcon name="folder-data" size={30} />
             <input
               autoFocus
-              aria-label="New folder name"
+              aria-label={t("New folder name")}
               value={newFolderName}
               onChange={(event) => setNewFolderName(event.target.value)}
               onKeyDown={(event) => {
@@ -189,7 +193,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
                   setNewFolderName("");
                 }
               }}
-              placeholder="Folder name"
+              placeholder={t("Folder name")}
               className="h-9 min-w-0 flex-1 bg-transparent text-[15px] font-semibold outline-none placeholder:text-fg-3"
             />
             <button
@@ -197,7 +201,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
               disabled={!newFolderName.trim() || createFolder.isPending}
               className="h-9 rounded-full bg-accent-fill px-4 text-sm font-extrabold text-white disabled:opacity-50"
             >
-              {createFolder.isPending ? <Loader2 className="size-4 animate-spin" /> : "Create"}
+              {createFolder.isPending ? <Loader2 className="size-4 animate-spin" /> : t("Create")}
             </button>
           </form>
         ) : null}
@@ -207,19 +211,19 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
         ) : browseQuery.isError ? (
           <div className="mt-12 flex flex-col items-center gap-3 text-center">
             <p className="text-[15px] font-bold text-danger-ink">
-              {browseQuery.error instanceof Error ? browseQuery.error.message : "Drive didn’t answer"}
+              {browseQuery.error instanceof Error ? browseQuery.error.message : t("Drive didn’t answer")}
             </p>
             <button
               type="button"
               onClick={() => void browseQuery.refetch()}
               className="h-10 rounded-full bg-surface-2 px-4 text-sm font-bold hover:bg-surface-3"
             >
-              Try again
+              {t("Try again")}
             </button>
           </div>
         ) : entries.length === 0 && folderId !== "root" ? (
           <p className="mt-16 self-center text-sm font-semibold text-fg-2">
-            {folderId === "shared" ? "Nothing shared with you yet" : folderId === "recent" ? "Nothing changed in the last 30 days" : "This folder is empty"}
+            {folderId === "shared" ? t("Nothing shared with you yet") : folderId === "recent" ? t("Nothing changed in the last 30 days") : t("This folder is empty")}
           </p>
         ) : (
           <>
@@ -228,8 +232,8 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
                 {folderId === "root"
                   ? (
                       [
-                        { id: "shared", name: "Shared with me", detail: "From other people", icon: "shared-folder" },
-                        { id: "recent", name: "Recent", detail: "Last 30 days", icon: "clock" },
+                        { id: "shared", name: t("Shared with me"), detail: t("From other people"), icon: "shared-folder" },
+                        { id: "recent", name: t("Recent"), detail: t("Last 30 days"), icon: "clock" },
                       ] as const
                     ).map((view) => (
                       <button
@@ -256,14 +260,14 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
                       <HomeioIcon name="folder-data" size={56} lift />
                       <span className="flex w-full min-w-0 flex-col gap-0.5 pr-6">
                         <span className="truncate text-[15px] font-bold">{folder.name}</span>
-                        <span className="truncate text-[13px] font-medium text-fg-2">{formatDate(folder.modifiedAt) || "Folder"}</span>
+                        <span className="truncate text-[13px] font-medium text-fg-2">{formatDate(folder.modifiedAt) || t("Folder")}</span>
                       </span>
                     </button>
                     <button
                       type="button"
                       onClick={() => copyToServer(folder)}
-                      aria-label={`Copy ${folder.name} to this server`}
-                      title="Copy to this server"
+                      aria-label={t("Copy {name} to this server", { name: folder.name })}
+                      title={t("Copy to this server")}
                       className="absolute right-10 bottom-3 flex size-8 items-center justify-center rounded-full text-fg-2 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-hover hover:text-fg focus-visible:opacity-100"
                     >
                       <HardDriveDownload className="size-4" />
@@ -271,7 +275,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
                     <button
                       type="button"
                       onClick={() => setDeleteConfirm(folder)}
-                      aria-label={`Delete ${folder.name}`}
+                      aria-label={t("Delete {name}", { name: folder.name })}
                       className="absolute right-2 bottom-3 flex size-8 items-center justify-center rounded-full text-fg-2 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-danger-soft hover:text-danger-ink focus-visible:opacity-100"
                     >
                       <Trash2 className="size-4" />
@@ -289,7 +293,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
                       <File className="size-5 shrink-0 text-fg-2" />
                       <span className="min-w-0 flex-1 truncate font-extrabold">{file.name}</span>
                       <span className="hidden w-28 shrink-0 text-fg-2 @xl/files:block">
-                        {native ? "Google document" : formatSize(file.size)}
+                        {native ? t("Google document") : formatSize(file.size)}
                       </span>
                       <span className="hidden w-24 shrink-0 text-fg-2 @2xl/files:block">{formatDate(file.modifiedAt)}</span>
                       {native && file.webViewLink ? (
@@ -300,7 +304,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
                           className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[13px] font-bold hover:bg-surface-3"
                         >
                           <ExternalLink className="size-3.5" />
-                          Open in Drive
+                          {t("Open in Drive")}
                         </a>
                       ) : (
                         <a
@@ -309,7 +313,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
                           className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[13px] font-bold hover:bg-surface-3"
                         >
                           <Download className="size-3.5" />
-                          Download
+                          {t("Download")}
                         </a>
                       )}
                       {native ? null : (
@@ -319,13 +323,13 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
                           className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[13px] font-bold hover:bg-surface-3"
                         >
                           <HardDriveDownload className="size-3.5" />
-                          Copy to this server
+                          {t("Copy to this server")}
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => setDeleteConfirm(file)}
-                        aria-label={`Delete ${file.name}`}
+                        aria-label={t("Delete {name}", { name: file.name })}
                         className="flex size-8 shrink-0 items-center justify-center rounded-full text-fg-2 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-danger-soft hover:text-danger-ink focus-visible:opacity-100"
                       >
                         <Trash2 className="size-4" />
@@ -344,12 +348,12 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
           <div
             role="alertdialog"
             aria-modal="true"
-            aria-label={`Delete ${deleteConfirm.name}?`}
+            aria-label={t("Delete {name}?", { name: deleteConfirm.name })}
             data-state="open"
             className="homeio-anim-dialog flex w-full max-w-[420px] flex-col gap-3 rounded-[28px] bg-surface p-6 shadow-[var(--shadow-panel)]"
           >
-            <h3 className="text-[22px] leading-tight font-extrabold">Delete “{deleteConfirm.name}”?</h3>
-            <p className="text-[15px] font-medium text-fg-2">It goes to the Trash of your Google Drive.</p>
+            <h3 className="text-[22px] leading-tight font-extrabold">{t("Delete “{name}”?", { name: deleteConfirm.name })}</h3>
+            <p className="text-[15px] font-medium text-fg-2">{t("It goes to the Trash of your Google Drive.")}</p>
             <div className="mt-1 flex justify-end gap-2.5">
               <button
                 type="button"
@@ -357,7 +361,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
                 onClick={() => setDeleteConfirm(null)}
                 className="h-11 rounded-full bg-surface-2 px-5 text-[15px] font-bold hover:bg-surface-3"
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 type="button"
@@ -366,7 +370,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
                 className="flex h-11 items-center gap-2 rounded-full bg-danger-fill px-5 text-[15px] font-extrabold text-white hover:brightness-110 disabled:opacity-60"
               >
                 {deleteFile.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-                Delete
+                {t("Delete")}
               </button>
             </div>
           </div>

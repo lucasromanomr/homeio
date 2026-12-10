@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { FileShareLink, SaveFileShareLinkRequest } from "@/lib/shared/contracts/files";
@@ -15,10 +16,10 @@ import { useState } from "react";
 const IMAGE = /^(png|jpe?g|gif|webp|bmp)$/i;
 
 const EXPIRY: { days: number | null; label: string }[] = [
-  { days: 1, label: "In 1 day" },
-  { days: 7, label: "In 7 days" },
-  { days: 30, label: "In 30 days" },
-  { days: null, label: "Never" },
+  { days: 1, label: msg("In 1 day") },
+  { days: 7, label: msg("In 7 days") },
+  { days: 30, label: msg("In 30 days") },
+  { days: null, label: msg("Never") },
 ];
 
 const CHIP = "rounded-xl bg-surface-2 px-3 py-2 text-sm font-extrabold hover:bg-surface-3 disabled:opacity-50";
@@ -31,7 +32,7 @@ async function request(method: "GET" | "POST" | "DELETE", body?: unknown, path?:
     body: body ? JSON.stringify(body) : undefined,
   });
   const json = (await res.json().catch(() => ({}))) as { link?: FileShareLink | null; error?: string };
-  if (!res.ok) throw new Error(json.error ?? "The link couldn’t be changed");
+  if (!res.ok) throw new Error(json.error ?? translateNow("The link couldn’t be changed"));
   return json.link ?? null;
 }
 
@@ -57,6 +58,7 @@ function Row({ label, hint, children }: { label: string; hint: string; children:
 }
 
 export function ShareLinkDialog({ entry, onClose }: { entry: FileEntry | null; onClose: () => void }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const key = ["files", "share-link", entry?.path ?? ""];
   const [copied, setCopied] = useState(false);
@@ -116,15 +118,15 @@ export function ShareLinkDialog({ entry, onClose }: { entry: FileEntry | null; o
             <HomeioIcon name="files" size={56} />
           )}
           <span className="flex min-w-0 flex-col">
-            <DialogTitle className="truncate text-xl font-extrabold">Share “{entry?.name}”</DialogTitle>
+            <DialogTitle className="truncate text-xl font-extrabold">{t("Share “{name}”", { name: entry?.name })}</DialogTitle>
             <DialogDescription className="text-[13px] font-semibold text-fg-2">
-              People without a Homeio account can open the link
+              {t("People without a Homeio account can open the link")}
             </DialogDescription>
           </span>
         </div>
 
         <div className="flex items-center gap-2 rounded-2xl bg-bg py-1.5 pr-1.5 pl-4">
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{url || "Making the link…"}</span>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{url || t("Making the link…")}</span>
           <button
             type="button"
             disabled={!url}
@@ -133,13 +135,13 @@ export function ShareLinkDialog({ entry, onClose }: { entry: FileEntry | null; o
             }}
             className="h-[38px] rounded-full bg-accent-fill px-4 text-sm font-extrabold text-white hover:brightness-110 disabled:opacity-50"
           >
-            {copied ? "Copied" : "Copy"}
+            {copied ? t("Copied") : t("Copy")}
           </button>
         </div>
 
-        <Row label="Expires" hint="The link stops working after this">
+        <Row label={t("Expires")} hint={t("The link stops working after this")}>
           <select
-            aria-label="Expires"
+            aria-label={t("Expires")}
             disabled={busy}
             value={String(link.data ? expiryDays(link.data) : 7)}
             onChange={(event) => save.mutate({ expiresInDays: event.target.value === "null" ? null : Number(event.target.value) })}
@@ -147,13 +149,13 @@ export function ShareLinkDialog({ entry, onClose }: { entry: FileEntry | null; o
           >
             {EXPIRY.map((option) => (
               <option key={option.label} value={String(option.days)}>
-                {option.label}
+                {t(option.label)}
               </option>
             ))}
           </select>
         </Row>
 
-        <Row label="Password" hint="Asked before the file opens">
+        <Row label={t("Password")} hint={t("Asked before the file opens")}>
           <button
             type="button"
             disabled={busy}
@@ -161,7 +163,7 @@ export function ShareLinkDialog({ entry, onClose }: { entry: FileEntry | null; o
             onClick={() => (link.data?.hasPassword ? save.mutate({ password: null }) : setPassword((current) => (current === null ? "" : null)))}
             className={CHIP}
           >
-            {link.data?.hasPassword ? "On" : "Off"}
+            {link.data?.hasPassword ? t("On") : t("Off")}
           </button>
         </Row>
         {password !== null && !link.data?.hasPassword ? (
@@ -175,19 +177,19 @@ export function ShareLinkDialog({ entry, onClose }: { entry: FileEntry | null; o
             <input
               type="password"
               autoFocus
-              aria-label="New password for the link"
-              placeholder="Password"
+              aria-label={t("New password for the link")}
+              placeholder={t("Password")}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-bg px-3 text-sm font-semibold outline-none focus:ring-[3px] focus:ring-ring/40"
             />
             <button type="submit" disabled={!password || busy} className={CHIP}>
-              Set
+              {t("Set")}
             </button>
           </form>
         ) : null}
 
-        <Row label="Allow download" hint="The original file, full size">
+        <Row label={t("Allow download")} hint={t("The original file, full size")}>
           <button
             type="button"
             disabled={busy}
@@ -195,7 +197,7 @@ export function ShareLinkDialog({ entry, onClose }: { entry: FileEntry | null; o
             onClick={() => save.mutate({ allowDownload: !link.data?.allowDownload })}
             className={CHIP}
           >
-            {link.data?.allowDownload === false ? "Off" : "On"}
+            {link.data?.allowDownload === false ? t("Off") : t("On")}
           </button>
         </Row>
 
@@ -212,10 +214,10 @@ export function ShareLinkDialog({ entry, onClose }: { entry: FileEntry | null; o
             onClick={() => stop.mutate()}
             className="h-11 rounded-full px-4 text-[15px] font-bold text-danger-ink hover:bg-danger-soft disabled:opacity-50"
           >
-            Stop sharing
+            {t("Stop sharing")}
           </button>
           <button type="button" onClick={onClose} className="h-11 rounded-full bg-surface-2 px-[22px] text-[15px] font-bold hover:bg-surface-3">
-            Done
+            {t("Done")}
           </button>
         </div>
       </DialogContent>

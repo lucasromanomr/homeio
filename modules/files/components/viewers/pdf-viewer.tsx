@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { ChevronLeft, ChevronRight, Download, ExternalLink, ZoomIn, ZoomOut } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
 import { ViewerButton, type FileViewerProps } from "@/modules/files/components/viewers/file-viewer";
@@ -54,6 +55,7 @@ function useThumbnails(url: string) {
 }
 
 export function PdfViewer({ entry, assetUrl, onDownload }: FileViewerProps) {
+  const t = useT();
   const [zoom, setZoom] = useState(100);
   const [page, setPage] = useState<number | null>(null);
   const url = assetUrl(entry.path);
@@ -68,7 +70,7 @@ export function PdfViewer({ entry, assetUrl, onDownload }: FileViewerProps) {
   return (
     <div className="flex min-h-0 flex-1 gap-3.5 rounded-[22px] bg-bg pt-3.5 pl-3.5">
       {total > 0 ? (
-        <nav aria-label="Pages" className="hidden w-[132px] shrink-0 flex-col gap-3 overflow-y-auto pb-3.5 @3xl/files:flex">
+        <nav aria-label={t("Pages")} className="hidden w-[132px] shrink-0 flex-col gap-3 overflow-y-auto pb-3.5 @3xl/files:flex">
           {Array.from({ length: Math.min(total, MAX_THUMBNAILS) }, (_, index) => {
             const number = index + 1;
             const image = thumbnails?.images[index];
@@ -76,7 +78,7 @@ export function PdfViewer({ entry, assetUrl, onDownload }: FileViewerProps) {
               <button
                 key={number}
                 type="button"
-                aria-label={`Page ${number}`}
+                aria-label={t("Page {number}", { number })}
                 aria-current={page === number ? "page" : undefined}
                 onClick={() => setPage(number)}
                 className="flex flex-col items-center gap-1.5 text-[12.5px] font-bold text-fg-2"
@@ -99,33 +101,33 @@ export function PdfViewer({ entry, assetUrl, onDownload }: FileViewerProps) {
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col gap-3.5 pr-3.5">
         <div className="flex shrink-0 flex-wrap items-center justify-center gap-2">
-          <ViewerButton label="Zoom out" className="size-9" onClick={() => step(-1)}>
+          <ViewerButton label={t("Zoom out")} className="size-9" onClick={() => step(-1)}>
             <ZoomOut />
           </ViewerButton>
-          <ViewerButton label="Zoom in" className="size-9" onClick={() => step(1)}>
+          <ViewerButton label={t("Zoom in")} className="size-9" onClick={() => step(1)}>
             <ZoomIn />
           </ViewerButton>
           <span className="mx-1.5 w-12 text-center text-sm font-bold tabular-nums">{zoom}%</span>
           <span aria-hidden="true" className="h-[22px] w-px bg-line" />
           {total > 0 ? (
             <>
-              <ViewerButton label="Previous page" className="size-9" onClick={() => go((page ?? 1) - 1)}>
+              <ViewerButton label={t("Previous page")} className="size-9" onClick={() => go((page ?? 1) - 1)}>
                 <ChevronLeft />
               </ViewerButton>
               <span className="text-sm font-bold tabular-nums">
-                {page ? `Page ${page} of ${total}` : total === 1 ? "1 page" : `${total} pages`}
+                {page ? t("Page {page} of {total}", { page, total }) : total === 1 ? t("1 page") : t("{total} pages", { total })}
               </span>
-              <ViewerButton label="Next page" className="size-9" onClick={() => go((page ?? 1) + 1)}>
+              <ViewerButton label={t("Next page")} className="size-9" onClick={() => go((page ?? 1) + 1)}>
                 <ChevronRight />
               </ViewerButton>
               <span aria-hidden="true" className="h-[22px] w-px bg-line" />
             </>
           ) : null}
           <span className="mx-1.5 min-w-0 truncate text-sm font-bold">{entry.name}</span>
-          <ViewerButton label="Download" className="size-9" onClick={() => onDownload(entry)}>
+          <ViewerButton label={t("Download")} className="size-9" onClick={() => onDownload(entry)}>
             <Download />
           </ViewerButton>
-          <ViewerButton label="Open in a new tab" className="size-9" onClick={() => window.open(url, "_blank", "noopener")}>
+          <ViewerButton label={t("Open in a new tab")} className="size-9" onClick={() => window.open(url, "_blank", "noopener")}>
             <ExternalLink />
           </ViewerButton>
         </div>

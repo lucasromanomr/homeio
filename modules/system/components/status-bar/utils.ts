@@ -1,3 +1,4 @@
+import { t as translateNow } from "@/lib/i18n";
 import {
   formatClockDate,
   formatClockTime,
@@ -54,8 +55,8 @@ export function formatRelativeTime(isoTimestamp: string, now = new Date()) {
     0,
   );
 
-  if (deltaSeconds < 60) return `${deltaSeconds}s ago`;
-  if (deltaSeconds < 3600) return `${Math.floor(deltaSeconds / 60)} min ago`;
-  if (deltaSeconds < 86_400) return `${Math.floor(deltaSeconds / 3600)}h ago`;
-  return `${Math.floor(deltaSeconds / 86_400)}d ago`;
+  if (deltaSeconds < 60) return translateNow("{count}s ago", { count: deltaSeconds });
+  if (deltaSeconds < 3600) return translateNow("{count} min ago", { count: Math.floor(deltaSeconds / 60) });
+  if (deltaSeconds < 86_400) return translateNow("{count}h ago", { count: Math.floor(deltaSeconds / 3600) });
+  return translateNow("{count}d ago", { count: Math.floor(deltaSeconds / 86_400) });
 }

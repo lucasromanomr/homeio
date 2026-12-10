@@ -1,3 +1,4 @@
+import { t as translateNow, uiLocale } from "@/lib/i18n";
 import type { FileListEntry } from "@/lib/shared/contracts/files";
 import {
   ArchiveFileIcon,
@@ -69,7 +70,7 @@ const EXTENSION_ICON_MAP: Record<string, string> = {
 
 /** "6 bytes", "2 KB", "3.1 MB", "14.2 GB": one decimal at most, none when it is zero. */
 export function formatFileSize(bytes: number) {
-  if (bytes < 1024) return bytes === 1 ? "1 byte" : `${bytes} bytes`;
+  if (bytes < 1024) return bytes === 1 ? translateNow("1 byte") : translateNow("{count} bytes", { count: bytes });
   const units = ["KB", "MB", "GB", "TB", "PB"];
   let value = bytes / 1024;
   let unit = 0;
@@ -86,10 +87,10 @@ export function formatShortDate(date: Date, now = new Date()) {
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const time = date.getTime();
   if (time >= startOfToday) {
-    return `Today, ${date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
+    return translateNow("Today, {time}", { time: date.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" }) });
   }
-  if (time >= startOfToday - 86_400_000) return "Yesterday";
-  return date.toLocaleDateString(undefined, {
+  if (time >= startOfToday - 86_400_000) return translateNow("Yesterday");
+  return date.toLocaleDateString(uiLocale(), {
     day: "numeric",
     month: "short",
     ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),

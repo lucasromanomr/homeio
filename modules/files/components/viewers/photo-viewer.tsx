@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { ChevronLeft, ChevronRight, Download, Star, Trash2 } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
 import { formatFileSize, formatShortDate } from "@/modules/files/components/file-manager-presenters";
@@ -26,6 +27,7 @@ export function PhotoViewer({
   onTrash,
   onToggleStar,
 }: FileViewerProps) {
+  const t = useT();
   const photos = siblingsOfKind(siblings, IMAGE_EXTS);
   const index = photos.findIndex((photo) => photo.path === entry.path);
   // The folder's version carries the live star; the opened copy may be stale.
@@ -45,7 +47,7 @@ export function PhotoViewer({
         <div
           ref={stageRef}
           tabIndex={-1}
-          aria-label={`${entry.name}, photo ${index + 1} of ${photos.length}`}
+          aria-label={t("{name}, photo {number} of {total}", { name: entry.name, number: index + 1, total: photos.length })}
           onKeyDown={(event) => {
             if (event.key === "ArrowLeft" && previous) onOpen(previous);
             if (event.key === "ArrowRight" && next) onOpen(next);
@@ -63,7 +65,7 @@ export function PhotoViewer({
           {previous ? (
             <button
               type="button"
-              aria-label="Previous photo"
+              aria-label={t("Previous photo")}
               onClick={() => onOpen(previous)}
               className="absolute top-1/2 left-4 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#111318] transition-colors hover:bg-white"
             >
@@ -73,7 +75,7 @@ export function PhotoViewer({
           {next ? (
             <button
               type="button"
-              aria-label="Next photo"
+              aria-label={t("Next photo")}
               onClick={() => onOpen(next)}
               className="absolute top-1/2 right-4 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#111318] transition-colors hover:bg-white"
             >
@@ -110,17 +112,17 @@ export function PhotoViewer({
         <h1 className="text-[22px] leading-tight font-extrabold break-words">{entry.name}</h1>
         <div className="flex gap-2">
           <ViewerButton
-            label={current.starred ? "Remove star" : "Add star"}
+            label={current.starred ? t("Remove star") : t("Add star")}
             pressed={Boolean(current.starred)}
             onClick={() => onToggleStar(current)}
           >
             <Star className={cn(current.starred && "fill-amber-400 text-amber-400")} />
           </ViewerButton>
-          <ViewerButton label="Download" onClick={() => onDownload(entry)}>
+          <ViewerButton label={t("Download")} onClick={() => onDownload(entry)}>
             <Download />
           </ViewerButton>
           <ViewerButton
-            label="Move to Trash"
+            label={t("Move to Trash")}
             onClick={() => {
               const after = next ?? previous;
               onTrash(entry);
@@ -132,10 +134,10 @@ export function PhotoViewer({
         </div>
         <dl className="flex flex-col gap-3 rounded-[18px] bg-surface p-4 shadow-[var(--shadow-hairline)]">
           {[
-            { label: "Modified", value: entry.modifiedAt ? formatShortDate(new Date(entry.modifiedAt)) : "—" },
-            { label: "Size", value: typeof entry.sizeBytes === "number" ? formatFileSize(entry.sizeBytes) : "—" },
-            { label: "Folder", value: folderLabel },
-            { label: "In this folder", value: photos.length === 1 ? "1 photo" : `Photo ${index + 1} of ${photos.length}` },
+            { label: t("Modified"), value: entry.modifiedAt ? formatShortDate(new Date(entry.modifiedAt)) : "—" },
+            { label: t("Size"), value: typeof entry.sizeBytes === "number" ? formatFileSize(entry.sizeBytes) : "—" },
+            { label: t("Folder"), value: folderLabel },
+            { label: t("In this folder"), value: photos.length === 1 ? "1 photo" : `Photo ${index + 1} of ${photos.length}` },
           ].map((row) => (
             <div key={row.label} className="flex flex-col gap-px">
               <dt className="text-xs font-bold text-fg-2">{row.label}</dt>

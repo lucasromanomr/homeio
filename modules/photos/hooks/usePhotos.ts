@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import type { PhotoAlbum, PhotoItem, PhotoLibraryStatus, PhotoPerson, PhotoSmartStatus } from "@/lib/shared/contracts/photos";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -8,7 +9,7 @@ export type PhotoFilter = "all" | "favorites" | "videos";
 async function json<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });
   const body = (await response.json().catch(() => ({}))) as { data?: T; error?: string };
-  if (!response.ok) throw new Error(body.error ?? "Photos could not be read.");
+  if (!response.ok) throw new Error(body.error ?? translateNow("Photos could not be read."));
   return body.data as T;
 }
 

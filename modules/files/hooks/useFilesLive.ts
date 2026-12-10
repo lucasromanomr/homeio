@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import type { TrashSummaryResponse } from "@/lib/shared/contracts/files";
 import type { UsbSseEvent } from "@/lib/shared/contracts/usb";
 import { queryKeys } from "@/lib/shared/query-keys";
@@ -23,7 +24,7 @@ export function invalidateFolder(queryClient: QueryClient, path: string) {
 
 async function fetchTrashSummary(): Promise<TrashSummaryResponse> {
   const response = await fetch("/api/v1/files/trash/summary", { cache: "no-store" });
-  if (!response.ok) throw new Error("Unable to read Trash");
+  if (!response.ok) throw new Error(translateNow("Unable to read Trash"));
   const body = (await response.json()) as { data: TrashSummaryResponse };
   return body.data;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { Film, Maximize2, Pause, Play } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/modules/files/components/file-manager-presenters";
@@ -21,6 +22,7 @@ function SkipIcon({ forward }: { forward: boolean }) {
 }
 
 export function VideoPlayer({ entry, assetUrl, siblings, folderLabel, onOpen }: FileViewerProps) {
+  const t = useT();
   const videoRef = useRef<HTMLVideoElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -96,7 +98,7 @@ export function VideoPlayer({ entry, assetUrl, siblings, folderLabel, onOpen }: 
 
         {failed ? (
           <div className="absolute inset-0 flex items-center justify-center bg-black/70 p-8 text-center text-[15px] font-bold text-white">
-            This browser can’t play this video. Download it to watch it on your computer.
+            {t("This browser can’t play this video. Download it to watch it on your computer.")}
           </div>
         ) : null}
 
@@ -104,7 +106,7 @@ export function VideoPlayer({ entry, assetUrl, siblings, folderLabel, onOpen }: 
           <div className="flex items-center gap-3 text-[13px] font-bold tabular-nums">
             <span>{formatTime(time)}</span>
             <Scrubber
-              label="Video position"
+              label={t("Video position")}
               value={time}
               max={duration}
               buffered={buffered}
@@ -117,24 +119,24 @@ export function VideoPlayer({ entry, assetUrl, siblings, folderLabel, onOpen }: 
             <span>{formatTime(duration)}</span>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" aria-label="Back 10 seconds" onClick={() => skip(-10)} className="flex size-[42px] items-center justify-center rounded-full bg-white/12 transition-colors hover:bg-white/20">
+            <button type="button" aria-label={t("Back 10 seconds")} onClick={() => skip(-10)} className="flex size-[42px] items-center justify-center rounded-full bg-white/12 transition-colors hover:bg-white/20">
               <SkipIcon forward={false} />
             </button>
             <button
               type="button"
-              aria-label={playing ? "Pause" : "Play"}
+              aria-label={playing ? t("Pause") : t("Play")}
               onClick={toggle}
               className="flex size-[52px] items-center justify-center rounded-full bg-white text-[#111318] transition-transform active:scale-95"
             >
               {playing ? <Pause className="size-5 fill-current" /> : <Play className="ml-0.5 size-5 fill-current" />}
             </button>
-            <button type="button" aria-label="Forward 10 seconds" onClick={() => skip(10)} className="flex size-[42px] items-center justify-center rounded-full bg-white/12 transition-colors hover:bg-white/20">
+            <button type="button" aria-label={t("Forward 10 seconds")} onClick={() => skip(10)} className="flex size-[42px] items-center justify-center rounded-full bg-white/12 transition-colors hover:bg-white/20">
               <SkipIcon forward />
             </button>
             <span className="flex-1" />
             <button
               type="button"
-              aria-label={`Speed, ${speed}×`}
+              aria-label={t("Speed, {speed}×", { speed })}
               onClick={() => {
                 const nextSpeed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;
                 setSpeed(nextSpeed);
@@ -146,7 +148,7 @@ export function VideoPlayer({ entry, assetUrl, siblings, folderLabel, onOpen }: 
             </button>
             <button
               type="button"
-              aria-label="Full screen"
+              aria-label={t("Full screen")}
               onClick={() => void stageRef.current?.requestFullscreen?.().catch(() => undefined)}
               className="flex size-[38px] items-center justify-center rounded-full bg-white/12 transition-colors hover:bg-white/20"
             >
@@ -158,7 +160,7 @@ export function VideoPlayer({ entry, assetUrl, siblings, folderLabel, onOpen }: 
 
       {videos.length > 1 ? (
         <aside className="hidden w-[300px] shrink-0 flex-col gap-2.5 overflow-y-auto @3xl/files:flex">
-          <span className="px-1 pt-1.5 text-[15px] font-extrabold">In this folder</span>
+          <span className="px-1 pt-1.5 text-[15px] font-extrabold">{t("In this folder")}</span>
           {videos.map((video) => {
             const active = video.path === entry.path;
             return (
@@ -178,7 +180,7 @@ export function VideoPlayer({ entry, assetUrl, siblings, folderLabel, onOpen }: 
                 <span className="flex min-w-0 flex-col">
                   <span className={cn("truncate text-sm font-extrabold", active && "text-accent-ink")}>{video.name}</span>
                   <span className="text-xs font-semibold text-fg-2">
-                    {active ? (playing ? "Playing" : "Paused") : typeof video.sizeBytes === "number" ? formatFileSize(video.sizeBytes) : ""}
+                    {active ? (playing ? t("Playing") : t("Paused")) : typeof video.sizeBytes === "number" ? formatFileSize(video.sizeBytes) : ""}
                     {active && duration ? ` · ${formatTime(duration)}` : ""}
                   </span>
                 </span>

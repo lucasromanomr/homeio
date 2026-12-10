@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import { FolderOpen, Loader2 } from "@/components/icons/platform-icons";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import {
@@ -84,6 +85,7 @@ export function FileManagerFileArea({
   onRestoreEntry,
   emptyTrashDisabled,
 }: FileManagerFileAreaProps) {
+  const t = useT();
   const { containerRef, onPointerDown, band } = useMarquee<HTMLDivElement>({
     enabled: !openFile,
     onStart: onMarqueeStart,
@@ -113,7 +115,7 @@ export function FileManagerFileArea({
         <div className="mb-4 flex shrink-0 items-center gap-3 rounded-[18px] bg-surface px-3.5 py-3 shadow-[var(--shadow-hairline)]">
           <HomeioIcon name="trash" size={30} />
           <span className="min-w-0 flex-1 text-sm font-semibold text-fg-2">
-            Items stay here until you empty the Trash. Restoring puts them back where they were.
+            {t("Items stay here until you empty the Trash. Restoring puts them back where they were.")}
           </span>
           <button
             type="button"
@@ -121,7 +123,7 @@ export function FileManagerFileArea({
             disabled={emptyTrashDisabled}
             className="h-9 shrink-0 rounded-full bg-danger-fill px-3.5 text-[13px] font-extrabold whitespace-nowrap text-white transition-[filter] hover:brightness-110 disabled:opacity-50"
           >
-            Empty Trash
+            {t("Empty Trash")}
           </button>
         </div>
       ) : null}
@@ -192,7 +194,7 @@ function renderBrowserState({
         </EmptyMedia>
         <EmptyHeader>
           <EmptyTitle className="text-sm font-normal text-muted-foreground">
-            Loading files...
+            {translateNow("Loading files...")}
           </EmptyTitle>
         </EmptyHeader>
       </Empty>
@@ -228,11 +230,11 @@ function renderBrowserState({
           <EmptyTitle className="text-sm font-normal text-muted-foreground">
             {isGlobalSearchActive
               ? globalSearchIsFetching
-                ? "Searching..."
-                : "No results found"
+                ? translateNow("Searching...")
+                : translateNow("No results found")
               : searchQuery
-                ? "No matching files found"
-                : "This folder is empty"}
+                ? translateNow("No matching files found")
+                : translateNow("This folder is empty")}
           </EmptyTitle>
         </EmptyHeader>
       </Empty>

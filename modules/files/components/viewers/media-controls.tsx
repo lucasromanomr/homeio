@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** 75 → "1:15", 3725 → "1:02:05". */
@@ -32,6 +33,7 @@ export function Scrubber({
   tone: "light" | "accent";
   onSeek: (value: number) => void;
 }) {
+  const t = useT();
   const safeMax = max > 0 ? max : 1;
   const played = Math.min(value / safeMax, 1) * 100;
   const loaded = Math.min(buffered / safeMax, 1) * 100;
@@ -56,7 +58,7 @@ export function Scrubber({
       <input
         type="range"
         aria-label={label}
-        aria-valuetext={`${formatTime(value)} of ${formatTime(max)}`}
+        aria-valuetext={t("{time} of {time2}", { time: formatTime(value), time2: formatTime(max) })}
         min={0}
         max={safeMax}
         step={0.1}

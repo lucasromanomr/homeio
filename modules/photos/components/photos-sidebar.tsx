@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg } from "@/lib/i18n";
 import { Film, Heart, Images, MapPin, Users } from "@/components/icons/platform-icons";
 import type { PhotoAlbum } from "@/lib/shared/contracts/photos";
 import { cn } from "@/lib/utils";
@@ -7,12 +8,12 @@ import { sectionBadge, type PhotosStatus, type Section } from "@/modules/photos/
 import type { ComponentType } from "react";
 
 export const PHOTO_SECTIONS: { id: Section; label: string; icon: ComponentType<{ className?: string }>; soon?: boolean }[] = [
-  { id: "timeline", label: "Photos", icon: Images },
-  { id: "albums", label: "Albums", icon: Images },
-  { id: "map", label: "Map", icon: MapPin },
-  { id: "people", label: "People", icon: Users },
-  { id: "favorites", label: "Favorites", icon: Heart },
-  { id: "videos", label: "Videos", icon: Film },
+  { id: "timeline", label: msg("Photos"), icon: Images },
+  { id: "albums", label: msg("Albums"), icon: Images },
+  { id: "map", label: msg("Map"), icon: MapPin },
+  { id: "people", label: msg("People"), icon: Users },
+  { id: "favorites", label: msg("Favorites"), icon: Heart },
+  { id: "videos", label: msg("Videos"), icon: Film },
 ];
 
 type SidebarStatus = PhotosStatus & { scanning?: boolean; done?: number; total?: number };
@@ -32,8 +33,9 @@ export function PhotosSidebar({
   albums: PhotoAlbum[] | undefined;
   onNavigate: (section: Section, album: PhotoAlbum | null) => void;
 }) {
+  const t = useT();
   return (
-    <aside aria-label="Photos sections" className="hidden w-[220px] shrink-0 flex-col gap-1 overflow-y-auto pt-1 @2xl/photos:flex">
+    <aside aria-label={t("Photos sections")} className="hidden w-[220px] shrink-0 flex-col gap-1 overflow-y-auto pt-1 @2xl/photos:flex">
       {PHOTO_SECTIONS.map((item) => {
         const Icon = item.icon;
         const current = item.id === section && !(item.id === "albums" && album) && !searching;
@@ -50,15 +52,15 @@ export function PhotosSidebar({
             )}
           >
             <Icon className="size-5" />
-            {item.label}
+            {t(item.label)}
             <span className="flex-1" />
             <span className="text-[12.5px] font-bold text-fg-2">
-              {sectionBadge(item.id, status, albums?.length) || (item.soon ? "Soon" : "")}
+              {sectionBadge(item.id, status, albums?.length) || (item.soon ? t("Soon") : "")}
             </span>
           </button>
         );
       })}
-      {albums?.length ? <span className="px-3.5 pt-3 pb-1 text-[12.5px] font-extrabold tracking-[0.02em] text-fg-2">Albums</span> : null}
+      {albums?.length ? <span className="px-3.5 pt-3 pb-1 text-[12.5px] font-extrabold tracking-[0.02em] text-fg-2">{t("Albums")}</span> : null}
       {(albums ?? []).slice(0, 8).map((a) => (
         <button
           key={a.id}
@@ -80,10 +82,12 @@ export function PhotosSidebar({
       <div className="flex shrink-0 flex-col gap-1.5 rounded-[18px] bg-surface px-3.5 py-3 shadow-[var(--shadow-hairline)]">
         <span className="flex items-center gap-2 text-[13.5px] font-extrabold">
           <span className={cn("size-2 rounded-full", status?.scanning ? "animate-pulse bg-accent-fill" : "bg-ok")} />
-          {status?.scanning ? "Looking for new photos" : "Up to date"}
+          {status?.scanning ? t("Looking for new photos") : t("Up to date")}
         </span>
         <span className="text-[12.5px] font-semibold text-fg-2">
-          {status?.scanning && status.total ? `${status.done} of ${status.total} read` : "From DATA › Pictures, where the phone sends them"}
+          {status?.scanning && status.total
+            ? t("{done} of {total} read", { done: status.done ?? 0, total: status.total })
+            : t("From DATA › Pictures, where the phone sends them")}
         </span>
       </div>
     </aside>

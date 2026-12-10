@@ -1,12 +1,13 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import type { Machine, MachineAction, MachineChanges, MachinesHost, NewMachine, UsbDevice } from "@/lib/shared/contracts/machines";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 async function json<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });
   const body = (await response.json().catch(() => ({}))) as { data?: T; error?: string };
-  if (!response.ok) throw new Error(body.error ?? "Machines could not be reached.");
+  if (!response.ok) throw new Error(body.error ?? translateNow("Machines could not be reached."));
   return body.data as T;
 }
 

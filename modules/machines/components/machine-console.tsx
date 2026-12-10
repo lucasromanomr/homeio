@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { Machine } from "@/lib/shared/contracts/machines";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ const PILL = "inline-flex h-11 items-center justify-center rounded-full px-5 tex
 const SMALL = "inline-flex h-[34px] items-center whitespace-nowrap rounded-full bg-surface-2 px-3.5 text-[13.5px] font-bold disabled:opacity-50";
 
 export function MachineConsole({ machine }: { machine: Machine }) {
+  const t = useT();
   const screen = useRef<HTMLDivElement>(null);
   const rfb = useRef<Rfb | null>(null);
   const [status, setStatus] = useState<"connecting" | "connected" | "closed">("connecting");
@@ -84,30 +86,30 @@ export function MachineConsole({ machine }: { machine: Machine }) {
         </span>
         <span className={cn("inline-flex h-[26px] items-center gap-1.5 rounded-full px-[11px] text-[12.5px] font-extrabold", running ? "bg-ok-soft text-ok-ink" : "bg-surface-2 text-fg-2")}>
           <span className="size-2 rounded-full" style={{ background: running ? "#22C55E" : "#6B7180" }} />
-          {running ? "Running" : "Off"}
+          {running ? t("Running") : t("Off")}
         </span>
         <span className="flex-1" />
         <button type="button" className={SMALL} disabled={status !== "connected"} onClick={() => rfb.current?.sendCtrlAltDel()}>
           Ctrl+Alt+Del
         </button>
         <button type="button" className={SMALL} disabled={status !== "connected"} onClick={() => setPasting(true)}>
-          Paste text
+          {t("Paste text")}
         </button>
         <button type="button" className={SMALL} disabled={status !== "connected"} onClick={() => void screen.current?.requestFullscreen()}>
-          Full screen
+          {t("Full screen")}
         </button>
         {running ? (
           <>
             <button type="button" className={SMALL} disabled={action.isPending} onClick={() => action.mutate({ id: live.id, action: "restart" })}>
-              Restart
+              {t("Restart")}
             </button>
             <button type="button" className={cn(SMALL, "text-danger-ink")} disabled={action.isPending} onClick={() => action.mutate({ id: live.id, action: "shutdown" })}>
-              Switch off
+              {t("Switch off")}
             </button>
           </>
         ) : (
           <button type="button" className={cn(SMALL, "bg-accent-fill text-white")} disabled={action.isPending} onClick={() => action.mutate({ id: live.id, action: "start" })}>
-            Start
+            {t("Start")}
           </button>
         )}
       </div>
@@ -115,15 +117,15 @@ export function MachineConsole({ machine }: { machine: Machine }) {
         <div ref={screen} className="absolute inset-0" />
         {!running || status !== "connected" ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-[14px] font-bold text-[#A9AEB8]">
-            {!running ? "Switched off" : status === "connecting" ? "Connecting to the screen…" : "The screen closed."}
+            {!running ? t("Switched off") : status === "connecting" ? t("Connecting to the screen…") : t("The screen closed.")}
             {running && status === "closed" ? (
               <button type="button" className={SMALL} onClick={() => setAttempt((n) => n + 1)}>
-                Reconnect
+                {t("Reconnect")}
               </button>
             ) : null}
           </div>
         ) : null}
-        {status === "connected" ? <span className="pointer-events-none absolute right-4 bottom-3 text-[12px] font-bold text-white/80">Click inside to type</span> : null}
+        {status === "connected" ? <span className="pointer-events-none absolute right-4 bottom-3 text-[12px] font-bold text-white/80">{t("Click inside to type")}</span> : null}
       </div>
       <Dialog open={pasting} onOpenChange={setPasting}>
         <DialogContent
@@ -135,12 +137,12 @@ export function MachineConsole({ machine }: { machine: Machine }) {
           }}
         >
           <DialogHeader>
-            <DialogTitle>Paste text</DialogTitle>
-            <DialogDescription>Homeio types it into {live.name}, key by key. Shift+Enter starts a new line.</DialogDescription>
+            <DialogTitle>{t("Paste text")}</DialogTitle>
+            <DialogDescription>{t("Homeio types it into {name}, key by key. Shift+Enter starts a new line.", { name: live.name })}</DialogDescription>
           </DialogHeader>
           <textarea
             autoFocus
-            aria-label="Text to type into the machine"
+            aria-label={t("Text to type into the machine")}
             rows={4}
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -154,10 +156,10 @@ export function MachineConsole({ machine }: { machine: Machine }) {
           />
           <DialogFooter>
             <button type="button" className={cn(PILL, "bg-bg")} onClick={() => setPasting(false)}>
-              Cancel
+              {t("Cancel")}
             </button>
             <button type="button" className={cn(PILL, "bg-accent-fill text-white")} disabled={!text} onClick={type}>
-              Type it
+              {t("Type it")}
             </button>
           </DialogFooter>
         </DialogContent>

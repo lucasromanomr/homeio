@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/shared/query-keys";
 import { throwIfElevationRequired } from "@/modules/auth/elevation/elevation-error";
@@ -16,7 +17,7 @@ import type {
 
 async function fetchDisks(): Promise<DiskListResponse> {
   const res = await fetch("/api/v1/system/disks");
-  if (!res.ok) throw new Error("Failed to fetch disks");
+  if (!res.ok) throw new Error(translateNow("Failed to fetch disks"));
   const json = (await res.json()) as { data: DiskListResponse };
   return json.data;
 }
@@ -31,7 +32,7 @@ async function postDiskAction(url: string, body: unknown): Promise<void> {
     // Throws ElevationRequiredError when that is what the refusal is, so the
     // caller can offer the password instead of only reporting a failure.
     const json = await throwIfElevationRequired(res);
-    throw new Error(json.error ?? "Action failed");
+    throw new Error(json.error ?? translateNow("Action failed"));
   }
 }
 

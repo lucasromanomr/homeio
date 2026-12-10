@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { sanitizeWeatherLocation } from "@/lib/desktop/appearance";
@@ -124,13 +125,13 @@ function persistReverseLookup(key: string, place: ResolvedPlace) {
 function toLocationError(error: GeolocationPositionError) {
   switch (error.code) {
     case error.PERMISSION_DENIED:
-      return "Location permission denied";
+      return translateNow("Location permission denied");
     case error.POSITION_UNAVAILABLE:
-      return "Location unavailable";
+      return translateNow("Location unavailable");
     case error.TIMEOUT:
-      return "Location request timed out";
+      return translateNow("Location request timed out");
     default:
-      return "Failed to get location";
+      return translateNow("Failed to get location");
   }
 }
 
@@ -268,7 +269,7 @@ export function useUserLocation(): UseUserLocationReturn {
   const requestLocationFromBrowser = useCallback((background = false) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       if (!background) {
-        setError("Geolocation not supported");
+        setError(translateNow("Geolocation not supported"));
       }
       setLoading(false);
       return;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { Loader2 } from "@/components/icons/platform-icons";
 import { useEffect, useRef } from "react";
@@ -17,14 +18,15 @@ type GoogleDriveDialogProps = {
 };
 
 const POINTS: { icon: HomeioIconName; title: string; detail: string }[] = [
-  { icon: "files", title: "Browse and open your Drive files", detail: "Preview, upload, download and delete them from Homeio" },
-  { icon: "cloud-on-demand", title: "Nothing is copied to the server", detail: "Files are fetched when you open them" },
-  { icon: "secret-key", title: "Disconnect any time", detail: "From this window. The key is stored encrypted." },
+  { icon: "files", title: msg("Browse and open your Drive files"), detail: msg("Preview, upload, download and delete them from Homeio") },
+  { icon: "cloud-on-demand", title: msg("Nothing is copied to the server"), detail: msg("Files are fetched when you open them") },
+  { icon: "secret-key", title: msg("Disconnect any time"), detail: msg("From this window. The key is stored encrypted.") },
 ];
 
 const pill = "h-11 rounded-full px-5 text-[15px] font-bold whitespace-nowrap transition-colors disabled:opacity-50";
 
 export function GoogleDriveDialog({ isOpen, onClose }: GoogleDriveDialogProps) {
+  const t = useT();
   const connectionsQuery = useGoogleDriveConnections();
   const removeConnection = useRemoveGoogleDriveConnection();
   const queryClient = useQueryClient();
@@ -65,7 +67,7 @@ export function GoogleDriveDialog({ isOpen, onClose }: GoogleDriveDialogProps) {
       <section
         role="dialog"
         aria-modal="true"
-        aria-label="Connect Google Drive"
+        aria-label={t("Connect Google Drive")}
         data-state="open"
         className="homeio-anim-dialog flex max-h-full w-full max-w-[520px] flex-col gap-[18px] overflow-y-auto rounded-[28px] bg-surface p-7 font-sans text-fg shadow-[var(--shadow-panel)]"
         onClick={(event) => event.stopPropagation()}
@@ -78,9 +80,9 @@ export function GoogleDriveDialog({ isOpen, onClose }: GoogleDriveDialogProps) {
       >
         <div className="flex flex-col items-start gap-2.5">
           <HomeioIcon name="google-drive" size={72} />
-          <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">Connect Google Drive</h1>
+          <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{t("Connect Google Drive")}</h1>
           <span className="text-[15px] font-semibold text-fg-2">
-            Your Drive appears in Files next to the folders on this server.
+            {t("Your Drive appears in Files next to the folders on this server.")}
           </span>
         </div>
 
@@ -88,8 +90,10 @@ export function GoogleDriveDialog({ isOpen, onClose }: GoogleDriveDialogProps) {
           <Loader2 className="size-6 animate-spin self-center text-fg-3" />
         ) : !isConfigured ? (
           <div className="rounded-[18px] bg-warn-soft p-4 text-sm font-semibold text-warn-ink">
-            Google Drive isn’t set up on this server yet: it needs <code className="font-mono">GOOGLE_CLIENT_ID</code> and{" "}
-            <code className="font-mono">GOOGLE_CLIENT_SECRET</code> in its environment.
+            {t("Google Drive isn’t set up on this server yet: it needs {first} and {second} in its environment.", {
+              first: "GOOGLE_CLIENT_ID",
+              second: "GOOGLE_CLIENT_SECRET",
+            })}
           </div>
         ) : (
           <div className="flex flex-col gap-3.5 rounded-[20px] bg-bg p-4">
@@ -97,8 +101,8 @@ export function GoogleDriveDialog({ isOpen, onClose }: GoogleDriveDialogProps) {
               <div key={point.title} className="flex items-center gap-3">
                 <HomeioIcon name={point.icon} size={36} />
                 <span className="flex flex-col">
-                  <span className="text-[15px] font-extrabold">{point.title}</span>
-                  <span className="text-[13px] font-semibold text-fg-2">{point.detail}</span>
+                  <span className="text-[15px] font-extrabold">{t(point.title)}</span>
+                  <span className="text-[13px] font-semibold text-fg-2">{t(point.detail)}</span>
                 </span>
               </div>
             ))}
@@ -120,7 +124,7 @@ export function GoogleDriveDialog({ isOpen, onClose }: GoogleDriveDialogProps) {
                   disabled={removeConnection.isPending}
                   className="h-9 shrink-0 rounded-full px-3.5 text-sm font-bold text-danger-ink transition-colors hover:bg-danger-soft disabled:opacity-50"
                 >
-                  Disconnect
+                  {t("Disconnect")}
                 </button>
               </li>
             ))}
@@ -129,18 +133,18 @@ export function GoogleDriveDialog({ isOpen, onClose }: GoogleDriveDialogProps) {
 
         {isConfigured ? (
           <span className="text-[13px] font-semibold text-fg-2">
-            Google will ask you to let Homeio see, edit, create and delete your Drive files.
+            {t("Google will ask you to let Homeio see, edit, create and delete your Drive files.")}
           </span>
         ) : null}
         {connectionsQuery.error && isConfigured ? (
           <p className="text-[13px] font-semibold text-danger-ink">
-            {connectionsQuery.error instanceof Error ? connectionsQuery.error.message : "That didn’t work. Try again."}
+            {connectionsQuery.error instanceof Error ? connectionsQuery.error.message : t("That didn’t work. Try again.")}
           </p>
         ) : null}
 
         <div className="flex justify-end gap-2.5">
           <button type="button" onClick={onClose} className={`${pill} bg-surface-2 hover:bg-surface-3`}>
-            {connections.length > 0 ? "Done" : "Cancel"}
+            {connections.length > 0 ? t("Done") : t("Cancel")}
           </button>
           {isConfigured ? (
             <button
@@ -149,7 +153,7 @@ export function GoogleDriveDialog({ isOpen, onClose }: GoogleDriveDialogProps) {
               className={`${pill} flex items-center gap-2 bg-accent-fill font-extrabold text-white hover:brightness-110`}
             >
               <HomeioIcon name="google-drive" size={22} />
-              {connections.length > 0 ? "Add another account" : "Continue to Google"}
+              {connections.length > 0 ? t("Add another account") : t("Continue to Google")}
             </button>
           ) : null}
         </div>

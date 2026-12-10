@@ -1,12 +1,13 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { PhotoImportStatus } from "@/lib/shared/contracts/usb";
 
 async function call(drivePath: string, method: "GET" | "POST") {
   const response = await fetch(`/api/v1/files/usb/photos?path=${encodeURIComponent(drivePath)}`, { method, cache: "no-store" });
   const json = (await response.json().catch(() => ({}))) as { data?: PhotoImportStatus; error?: string };
-  if (!response.ok || !json.data) throw new Error(json.error ?? "Couldn’t read the drive");
+  if (!response.ok || !json.data) throw new Error(json.error ?? translateNow("Couldn’t read the drive"));
   return json.data;
 }
 

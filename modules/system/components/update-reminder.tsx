@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { useUpdateReminder } from "@/modules/system/hooks/useUpdateReminder";
 
@@ -27,11 +28,12 @@ export function UpdateReminderBar({
   onDetails,
   onUpdate,
 }: UpdateReminderBarProps) {
+  const t = useT();
   return (
     <div
       role="status"
       aria-live="polite"
-      aria-label="Homeio update available"
+      aria-label={t("Homeio update available")}
       // Floats just above the taskbar, centred on the apps island.
       // Centred by margins, not translate: homeio-in animates `translate`.
       className="animate-homeio-in fixed inset-x-0 bottom-[92px] z-[340] mx-auto w-[min(calc(100vw-24px),36rem)] font-sans text-fg"
@@ -42,9 +44,9 @@ export function UpdateReminderBar({
           <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
             <HomeioIcon name="update" size={42} />
             <div className="min-w-0">
-              <p className="truncate text-[15px] font-extrabold">Homeio {latestVersion} is ready</p>
+              <p className="truncate text-[15px] font-extrabold">{t("Homeio {latestVersion} is ready", { latestVersion })}</p>
               {currentVersion ? (
-                <p className="truncate text-[13px] font-semibold text-fg-2">You have {currentVersion}</p>
+                <p className="truncate text-[13px] font-semibold text-fg-2">{t("You have {version}", { version: currentVersion })}</p>
               ) : null}
             </div>
           </div>
@@ -56,7 +58,7 @@ export function UpdateReminderBar({
               disabled={isApplying}
               className="h-[34px] rounded-full px-3.5 text-[13px] font-bold text-fg-2 transition-colors hover:bg-hover hover:text-fg disabled:opacity-50"
             >
-              Later
+              {t("Later")}
             </button>
             <button
               type="button"
@@ -64,7 +66,7 @@ export function UpdateReminderBar({
               disabled={isApplying}
               className="h-[34px] rounded-full bg-surface-2 px-3.5 text-[13px] font-bold transition-colors hover:bg-surface-3 disabled:opacity-50"
             >
-              Details
+              {t("Details")}
             </button>
             {canSelfUpdate ? (
               <button
@@ -73,7 +75,7 @@ export function UpdateReminderBar({
                 disabled={isApplying}
                 className="h-[34px] rounded-full bg-accent-fill px-4 text-[13px] font-extrabold text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
               >
-                {isApplying ? "Starting…" : "Update now"}
+                {isApplying ? t("Starting…") : t("Update now")}
               </button>
             ) : null}
           </div>
@@ -81,7 +83,7 @@ export function UpdateReminderBar({
 
         {!canSelfUpdate ? (
           <div className="border-t border-hairline px-4 py-2.5 text-[13px] font-medium text-fg-2">
-            Running in Docker: update from the folder with your compose file with{" "}
+            {t("Running in Docker: update from the folder with your compose file with")}{" "}
             <code className="rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-fg">
               {DOCKER_UPDATE_COMMAND}
             </code>

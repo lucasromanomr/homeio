@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, uiLocale } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { Loader2 } from "@/components/icons/platform-icons";
 import type { PhotoImportStatus, UsbDrive } from "@/lib/shared/contracts/usb";
@@ -15,12 +16,16 @@ export function describeUsbDrive(drive: UsbDrive) {
 }
 
 function importDetail(status: PhotoImportStatus | undefined, failed: boolean) {
-  if (failed) return "Couldn’t read the drive";
-  if (!status) return "Looking for photos…";
-  if (status.state === "running") return `Copying ${status.copied.toLocaleString()} of ${status.found.toLocaleString()}…`;
-  if (status.state === "failed") return status.error ?? "The import stopped";
-  if (status.found > 0) return `${status.found.toLocaleString()} new to ${status.target}`;
-  return status.state === "done" ? `${status.copied.toLocaleString()} imported, nothing new left` : "Nothing new to import";
+  if (failed) return translateNow("Couldn’t read the drive");
+  if (!status) return translateNow("Looking for photos…");
+  const number = (value: number) => value.toLocaleString(uiLocale());
+  if (status.state === "running")
+    return translateNow("Copying {copied} of {found}…", { copied: number(status.copied), found: number(status.found) });
+  if (status.state === "failed") return status.error ?? translateNow("The import stopped");
+  if (status.found > 0) return translateNow("{count} new to {folder}", { count: number(status.found), folder: status.target });
+  return status.state === "done"
+    ? translateNow("{count} imported, nothing new left", { count: number(status.copied) })
+    : translateNow("Nothing new to import");
 }
 
 const TILE =
@@ -57,6 +62,7 @@ export function UsbDriveCard({
   /** Null when the drive isn't in the disks list (nothing to format from here). */
   onFormat: (() => void) | null;
 }) {
+  const t = useT();
   const photos = usePhotoImport(drivePath);
   const importing = photos.status?.state === "running" || photos.starting;
   return (
@@ -66,7 +72,7 @@ export function UsbDriveCard({
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="truncate text-[17px] font-extrabold">{describeUsbDrive(drive)}</span>
         <span className="truncate text-[13px] font-semibold text-fg-2">
-          {drive.mountpoint ? `Open on this server · ${drive.device}` : `Not open · ${drive.device}`}
+          {drive.mountpoint ? t("Open on this server · {device}", { device: drive.device }) : t("Not open · {device}", { device: drive.device })}
         </span>
       </span>
       <button
@@ -76,24 +82,24 @@ export function UsbDriveCard({
         className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-surface-2 px-[18px] text-[15px] font-bold transition-colors hover:bg-surface-3 disabled:opacity-60"
       >
         {ejecting ? <Loader2 className="size-4 animate-spin" /> : null}
-        Eject
+        {t("Eject")}
       </button>
     </div>
     <div className="grid grid-cols-1 gap-2.5 @2xl:grid-cols-3">
       <Tile
         tint="#1A66E0"
         glyph="M12 4v12M6 10l6 6 6-6M4 20h16"
-        title="Import photos"
+        title={t("Import photos")}
         detail={importDetail(photos.status, Boolean(photos.error))}
         disabled={importing || !photos.status?.found}
         onClick={photos.start}
       />
-      <Tile tint="#16A34A" glyph="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" title="Back up this drive" detail="Copy everything to Backups" onClick={onBackUp} />
+      <Tile tint="#16A34A" glyph="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" title={t("Back up this drive")} detail={t("Copy everything to Backups")} onClick={onBackUp} />
       <Tile
         tint="#C62A2F"
         glyph="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"
-        title="Format"
-        detail="Erase and prepare for Homeio"
+        title={t("Format")}
+        detail={t("Erase and prepare for Homeio")}
         disabled={!onFormat}
         onClick={() => onFormat?.()}
       />

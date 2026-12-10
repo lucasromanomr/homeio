@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import type { NotificationRecord, NotificationSseEvent } from "@/lib/shared/contracts/notifications";
 import { MCP_APPROVALS_QUERY_KEY } from "@/modules/system/hooks/useMcpApprovals";
 import { queryKeys } from "@/lib/shared/query-keys";
@@ -8,7 +9,7 @@ import { useEffect } from "react";
 
 async function fetchNotifications(): Promise<NotificationRecord[]> {
   const res = await fetch("/api/v1/notifications");
-  if (!res.ok) throw new Error("Failed to fetch notifications");
+  if (!res.ok) throw new Error(translateNow("Failed to fetch notifications"));
   const data = await res.json() as { notifications: NotificationRecord[] };
   return data.notifications;
 }
@@ -84,7 +85,7 @@ export function useNotifications() {
   const markAllReadMutation = useMutation({
     mutationFn: async () => {
       const res = await fetch("/api/v1/notifications/read-all", { method: "POST" });
-      if (!res.ok) throw new Error("Failed to mark notifications read");
+      if (!res.ok) throw new Error(translateNow("Failed to mark notifications read"));
     },
     onSuccess: () => {
       queryClient.setQueryData<NotificationRecord[]>(queryKeys.notifications, (prev = []) =>
@@ -96,7 +97,7 @@ export function useNotifications() {
   const clearAllMutation = useMutation({
     mutationFn: async () => {
       const res = await fetch("/api/v1/notifications", { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to clear notifications");
+      if (!res.ok) throw new Error(translateNow("Failed to clear notifications"));
     },
     onSuccess: () => {
       queryClient.setQueryData<NotificationRecord[]>(queryKeys.notifications, []);
@@ -120,7 +121,7 @@ export function useDoNotDisturb() {
     queryKey: queryKeys.doNotDisturb,
     queryFn: async () => {
       const res = await fetch("/api/v1/notifications/do-not-disturb");
-      if (!res.ok) throw new Error("Failed to read do not disturb");
+      if (!res.ok) throw new Error(translateNow("Failed to read do not disturb"));
       return ((await res.json()) as { enabled: boolean }).enabled;
     },
     staleTime: 60_000,
@@ -132,7 +133,7 @@ export function useDoNotDisturb() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ enabled: next }),
       });
-      if (!res.ok) throw new Error("Failed to change do not disturb");
+      if (!res.ok) throw new Error(translateNow("Failed to change do not disturb"));
     },
     onMutate: (next) => queryClient.setQueryData(queryKeys.doNotDisturb, next),
     onError: (_error, next) => queryClient.setQueryData(queryKeys.doNotDisturb, !next),

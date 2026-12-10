@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { Plus, Search, Upload } from "@/components/icons/platform-icons";
 import type { PhotoAlbum, PhotoPerson } from "@/lib/shared/contracts/photos";
@@ -19,6 +20,7 @@ import { Tile, PeopleGrid, AlbumGrid } from "@/modules/photos/components/photo-g
 
 
 export function PhotosApp() {
+  const t = useT();
   const [section, setSection] = useState<Section>("timeline");
   const [album, setAlbum] = useState<PhotoAlbum | null>(null);
   const [dialog, setDialog] = useState<"new" | "rename" | null>(null);
@@ -54,7 +56,7 @@ export function PhotosApp() {
     [searching, search.data, showingPerson, personPhotos.data, listPhotos],
   );
   const loading = searching ? search.isLoading : section === "people" && person ? personPhotos.isLoading : list.isLoading;
-  const days = useMemo(() => groupByDay(photos, searching), [photos, searching]);
+  const days = useMemo(() => groupByDay(photos, searching, new Date(), t), [photos, searching, t]);
   // The album as the server has it now (renamed, count changed).
   const liveAlbum = album ? (albums.data?.find((a) => a.id === album.id) ?? album) : null;
 
@@ -90,7 +92,7 @@ export function PhotosApp() {
     status: s,
   });
   const empty = emptyState({ searching, inAlbum: albumId !== null, section });
-  const title = searching ? `“${query}”` : livePerson ? (livePerson.name ?? "Add a name") : (liveAlbum?.name ?? mapPick?.label ?? PHOTO_SECTIONS.find((x) => x.id === section)!.label);
+  const title = searching ? `“${query}”` : livePerson ? (livePerson.name ?? t("Add a name")) : (liveAlbum?.name ?? mapPick?.label ?? t(PHOTO_SECTIONS.find((x) => x.id === section)!.label));
 
   return (
     <div className="@container/photos relative flex h-full gap-3.5 px-3.5 pb-3.5 font-sans text-fg">
@@ -106,7 +108,7 @@ export function PhotosApp() {
                   className="font-bold text-link hover:underline"
                   onClick={() => (searching ? (setQuery(""), setSearchInput("")) : liveAlbum ? setAlbum(null) : livePerson ? setPerson(null) : setMapPick(null))}
                 >
-                  {searching ? "Clear search" : liveAlbum ? "Albums" : livePerson ? "People" : "Map"}
+                  {searching ? t("Clear search") : liveAlbum ? t("Albums") : livePerson ? t("People") : t("Map")}
                 </button>
               ) : null}
               {searching || liveAlbum || mapPick || livePerson ? " · " : null}
@@ -117,32 +119,32 @@ export function PhotosApp() {
           {livePerson && !searching ? (
             <>
               <button type="button" className={cn(PILL, "bg-surface shadow-[var(--shadow-hairline)]")} onClick={() => setNaming(true)}>
-                {livePerson.name ? "Rename" : "Add a name"}
+                {livePerson.name ? t("Rename") : t("Add a name")}
               </button>
               <button type="button" className={cn(PILL, "bg-surface shadow-[var(--shadow-hairline)]")} onClick={() => editPerson.mutate({ id: livePerson.id, hidden: !livePerson.hidden }, { onSuccess: () => !livePerson.hidden && setPerson(null) })}>
-                {livePerson.hidden ? "Show in People" : "Hide"}
+                {livePerson.hidden ? t("Show in People") : t("Hide")}
               </button>
             </>
           ) : liveAlbum ? (
             <>
               <button type="button" className={cn(PILL, "bg-surface shadow-[var(--shadow-hairline)]")} onClick={() => setDialog("rename")}>
-                Rename
+                {t("Rename")}
               </button>
               <ConfirmButton
                 className={cn(PILL, "bg-surface text-danger-ink shadow-[var(--shadow-hairline)]")}
-                title={`Delete the album “${liveAlbum.name}”?`}
-                description="Its photos stay in Photos."
-                action="Delete album"
+                title={t("Delete the album “{name}”?", { name: liveAlbum.name })}
+                description={t("Its photos stay in Photos.")}
+                action={t("Delete album")}
                 danger
                 onConfirm={() => editAlbum.mutate({ id: liveAlbum.id, delete: true }, { onSuccess: () => setAlbum(null) })}
               >
-                Delete album
+                {t("Delete album")}
               </ConfirmButton>
             </>
           ) : section === "map" ? null : section === "albums" ? (
             <button type="button" className={cn(PILL, "bg-accent-fill text-white")} onClick={() => setDialog("new")}>
               <Plus className="size-4" />
-              New album
+              {t("New album")}
             </button>
           ) : (
             <>
@@ -150,17 +152,17 @@ export function PhotosApp() {
                 <Search className="size-[18px] text-fg-2" />
                 <input
                   type="search"
-                  aria-label="Search photos"
+                  aria-label={t("Search photos")}
                   value={searchInput}
                   onChange={(event) => (setSearchInput(event.target.value), event.target.value === "" && setQuery(""))}
-                  placeholder="Search people, places, things"
+                  placeholder={t("Search people, places, things")}
                   className="min-w-0 flex-1 bg-transparent text-[15px] font-semibold outline-none placeholder:text-fg-2"
                 />
               </form>
               <input ref={fileInput} type="file" accept="image/*,video/*" multiple hidden onChange={(event) => (event.target.files?.length ? upload.mutate([...event.target.files]) : undefined, (event.target.value = ""))} />
               <button type="button" disabled={upload.isPending} onClick={() => fileInput.current?.click()} className={cn(PILL, "bg-accent-fill text-white")}>
                 <Upload className="size-4" />
-                {upload.isPending ? "Uploading…" : "Upload"}
+                {upload.isPending ? t("Uploading…") : t("Upload")}
               </button>
             </>
           )}
@@ -176,7 +178,7 @@ export function PhotosApp() {
             <AlbumGrid onOpen={setAlbum} />
           ) : (
             <>
-              {loading ? <p className="text-[14px] font-semibold text-fg-2">{searching ? "Searching…" : "Reading the library…"}</p> : null}
+              {loading ? <p className="text-[14px] font-semibold text-fg-2">{searching ? t("Searching…") : t("Reading the library…")}</p> : null}
               {searching && search.error ? <p role="alert" className="text-[14px] font-semibold text-danger-ink">{(search.error as Error).message}</p> : null}
               {list.error ? <p role="alert" className="text-[14px] font-semibold text-danger-ink">{(list.error as Error).message}</p> : null}
               {!loading && photos.length === 0 && (searching ? search.data : section === "people" && person ? personPhotos.data : list.data) ? (
@@ -222,11 +224,11 @@ export function PhotosApp() {
           />
         ) : null}
       </div>
-      {dialog === "new" ? <AlbumNameDialog title="New album" initial="" action="Create" onSave={(name) => createAlbum.mutateAsync({ name }).then((created) => setAlbum(created))} onOpenChange={(o) => !o && setDialog(null)} /> : null}
+      {dialog === "new" ? <AlbumNameDialog title={t("New album")} initial="" action={t("Create")} onSave={(name) => createAlbum.mutateAsync({ name }).then((created) => setAlbum(created))} onOpenChange={(o) => !o && setDialog(null)} /> : null}
       {naming && livePerson ? (
-        <AlbumNameDialog title={livePerson.name ? "Rename" : "Who is this?"} initial={livePerson.name ?? ""} action="Save" description="The name stays on this server. Search finds their photos by it." placeholder="Name" onSave={(name) => editPerson.mutateAsync({ id: livePerson.id, name })} onOpenChange={(o) => !o && setNaming(false)} />
+        <AlbumNameDialog title={livePerson.name ? t("Rename") : t("Who is this?")} initial={livePerson.name ?? ""} action={t("Save")} description={t("The name stays on this server. Search finds their photos by it.")} placeholder={t("Name")} onSave={(name) => editPerson.mutateAsync({ id: livePerson.id, name })} onOpenChange={(o) => !o && setNaming(false)} />
       ) : null}
-      {dialog === "rename" && liveAlbum ? <AlbumNameDialog title="Rename the album" initial={liveAlbum.name} action="Rename" onSave={(name) => editAlbum.mutateAsync({ id: liveAlbum.id, name })} onOpenChange={(o) => !o && setDialog(null)} /> : null}
+      {dialog === "rename" && liveAlbum ? <AlbumNameDialog title={t("Rename the album")} initial={liveAlbum.name} action={t("Rename")} onSave={(name) => editAlbum.mutateAsync({ id: liveAlbum.id, name })} onOpenChange={(o) => !o && setDialog(null)} /> : null}
     </div>
   );
 }

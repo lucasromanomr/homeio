@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { Loader2, PanelLeftIcon, RotateCw } from "@/components/icons/platform-icons";
 import type { NetworkShareStatus } from "@/lib/shared/contracts/files";
@@ -26,6 +27,7 @@ const pill =
   "h-11 shrink-0 rounded-full px-5 text-[15px] font-bold whitespace-nowrap transition-colors disabled:opacity-50";
 
 function StatusChip({ connected }: { connected: boolean }) {
+  const t = useT();
   return (
     <span
       className={cn(
@@ -34,7 +36,7 @@ function StatusChip({ connected }: { connected: boolean }) {
       )}
     >
       <span className={cn("size-[7px] rounded-full", connected ? "animate-homeio-pulse bg-[#22C55E]" : "bg-fg-3")} />
-      {connected ? "Connected" : "Not connected"}
+      {connected ? t("Connected") : t("Not connected")}
     </span>
   );
 }
@@ -46,6 +48,7 @@ function ShareCard({
   share: NetworkShareStatus;
   onOpen: (share: NetworkShareStatus) => void;
 }) {
+  const t = useT();
   const mount = useMountNetworkShare();
   const unmount = useUnmountNetworkShare();
   const remove = useRemoveNetworkShare();
@@ -66,7 +69,7 @@ function ShareCard({
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-base font-extrabold">{share.share}</span>
             <span className="truncate text-[13px] font-semibold text-fg-2">
-              {`//${share.host}/${share.share} · signed in as ${share.username}`}
+              {t("{address} · signed in as {username}", { address: `//${share.host}/${share.share}`, username: share.username })}
             </span>
           </span>
         </button>
@@ -75,7 +78,7 @@ function ShareCard({
       <div className="flex flex-wrap items-center gap-2">
         {share.isMounted ? (
           <button type="button" onClick={() => onOpen(share)} className={cn(pill, "h-9 bg-accent-fill px-4 text-sm font-extrabold text-white hover:brightness-110")}>
-            Open
+            {t("Open")}
           </button>
         ) : null}
         <button
@@ -84,14 +87,14 @@ function ShareCard({
           onClick={() => (share.isMounted ? unmount.mutate(share.id) : mount.mutate(share.id))}
           className={cn(pill, "h-9 bg-surface-2 px-4 text-sm hover:bg-surface-3")}
         >
-          {mount.isPending || unmount.isPending ? <Loader2 className="inline size-4 animate-spin" /> : share.isMounted ? "Disconnect" : "Connect"}
+          {mount.isPending || unmount.isPending ? <Loader2 className="inline size-4 animate-spin" /> : share.isMounted ? t("Disconnect") : t("Connect")}
         </button>
         <span className="flex-1" />
         {confirmRemove ? (
           <>
-            <span className="text-[13px] font-semibold text-fg-2">Files on the NAS stay there.</span>
+            <span className="text-[13px] font-semibold text-fg-2">{t("Files on the NAS stay there.")}</span>
             <button type="button" onClick={() => setConfirmRemove(false)} className={cn(pill, "h-9 px-4 text-sm hover:bg-hover")}>
-              Keep
+              {t("Keep")}
             </button>
             <button
               type="button"
@@ -99,12 +102,12 @@ function ShareCard({
               onClick={() => remove.mutate(share.id)}
               className={cn(pill, "h-9 bg-danger-fill px-4 text-sm font-extrabold text-white hover:brightness-110")}
             >
-              Remove
+              {t("Remove")}
             </button>
           </>
         ) : (
           <button type="button" onClick={() => setConfirmRemove(true)} className={cn(pill, "h-9 px-4 text-sm text-danger-ink hover:bg-danger-soft")}>
-            Remove…
+            {t("Remove…")}
           </button>
         )}
       </div>
@@ -135,6 +138,7 @@ function AddShareDialog({
   onClose: () => void;
   onAdded: (share: NetworkShareStatus) => void;
 }) {
+  const t = useT();
   const [draft, setDraft] = useState<Draft>({ ...EMPTY, host: initialHost });
   const [shares, setShares] = useState<string[]>([]);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -161,7 +165,7 @@ function AddShareDialog({
   async function submit() {
     setLocalError(null);
     if (!draft.host.trim() || !draft.share.trim() || !draft.username.trim() || !draft.password) {
-      setLocalError("Fill in the server, the share, the username and the password.");
+      setLocalError(t("Fill in the server, the share, the username and the password."));
       return;
     }
     try {
@@ -182,7 +186,7 @@ function AddShareDialog({
       <form
         role="dialog"
         aria-modal="true"
-        aria-label="Add a network share"
+        aria-label={t("Add a network share")}
         data-state="open"
         className="homeio-anim-dialog flex max-h-full w-full max-w-[460px] flex-col gap-3 overflow-y-auto rounded-[28px] bg-surface p-6 text-fg shadow-[var(--shadow-panel)]"
         onClick={(event) => event.stopPropagation()}
@@ -197,32 +201,32 @@ function AddShareDialog({
           void submit();
         }}
       >
-        <h3 className="text-[22px] font-extrabold">Add a network share</h3>
-        <p className="mb-1 text-sm font-medium text-fg-2">SMB share from a NAS or another computer.</p>
-        <Field label="Server">
-          <input autoFocus className={fieldClass} placeholder="nas.local or 192.168.1.100" value={draft.host} onChange={set("host")} />
+        <h3 className="text-[22px] font-extrabold">{t("Add a network share")}</h3>
+        <p className="mb-1 text-sm font-medium text-fg-2">{t("SMB share from a NAS or another computer.")}</p>
+        <Field label={t("Server")}>
+          <input autoFocus className={fieldClass} placeholder={t("nas.local or 192.168.1.100")} value={draft.host} onChange={set("host")} />
         </Field>
-        <Field label="Share">
-          <input className={fieldClass} placeholder="Media" list="homeio-found-shares" value={draft.share} onChange={set("share")} onFocus={() => void findShares()} />
+        <Field label={t("Share")}>
+          <input className={fieldClass} placeholder={t("Media")} list="homeio-found-shares" value={draft.share} onChange={set("share")} onFocus={() => void findShares()} />
           <datalist id="homeio-found-shares">
             {shares.map((share) => (
               <option key={share} value={share} />
             ))}
           </datalist>
         </Field>
-        <Field label="Username">
-          <input className={fieldClass} autoComplete="off" placeholder="Name on the NAS" value={draft.username} onChange={set("username")} />
+        <Field label={t("Username")}>
+          <input className={fieldClass} autoComplete="off" placeholder={t("Name on the NAS")} value={draft.username} onChange={set("username")} />
         </Field>
-        <Field label="Password">
-          <input className={fieldClass} type="password" autoComplete="new-password" placeholder="Password on the NAS" value={draft.password} onChange={set("password")} onBlur={() => void findShares()} />
+        <Field label={t("Password")}>
+          <input className={fieldClass} type="password" autoComplete="new-password" placeholder={t("Password on the NAS")} value={draft.password} onChange={set("password")} onBlur={() => void findShares()} />
         </Field>
         {error ? <p className="text-[13px] font-semibold text-danger-ink">{error}</p> : null}
         <div className="mt-1 flex justify-end gap-2.5">
           <button type="button" onClick={onClose} className={cn(pill, "bg-surface-2 hover:bg-surface-3")}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button type="submit" disabled={create.isPending} className={cn(pill, "bg-accent-fill font-extrabold text-white hover:brightness-110")}>
-            {create.isPending ? "Connecting…" : "Connect"}
+            {create.isPending ? t("Connecting…") : t("Connect")}
           </button>
         </div>
       </form>
@@ -237,6 +241,7 @@ export function NetworkStoragePage({
   onOpenSidebar: () => void;
   onOpenShare: (share: NetworkShareStatus) => void;
 }) {
+  const t = useT();
   const sharesQuery = useNetworkShares();
   const discover = useDiscoverNetworkServers();
   const [found, setFound] = useState<string[] | null>(null);
@@ -264,17 +269,17 @@ export function NetworkStoragePage({
         <button
           type="button"
           onClick={onOpenSidebar}
-          aria-label="Show places"
+          aria-label={t("Show places")}
           className="flex size-11 shrink-0 items-center justify-center self-center rounded-full bg-surface shadow-[var(--shadow-hairline)] @2xl/files:hidden"
         >
           <PanelLeftIcon className="size-[18px]" />
         </button>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-[13px] font-semibold text-fg-2">Shares on other machines, used like local folders</span>
-          <h1 className="text-[32px] leading-tight font-extrabold tracking-[-0.02em]">Network storage</h1>
+          <span className="text-[13px] font-semibold text-fg-2">{t("Shares on other machines, used like local folders")}</span>
+          <h1 className="text-[32px] leading-tight font-extrabold tracking-[-0.02em]">{t("Network storage")}</h1>
         </div>
         <button type="button" onClick={() => setAdding("")} className={cn(pill, "bg-accent-fill font-extrabold text-white hover:brightness-110")}>
-          Add a share
+          {t("Add a share")}
         </button>
       </div>
 
@@ -284,8 +289,8 @@ export function NetworkStoragePage({
         <div className="flex items-center gap-3.5 rounded-[22px] bg-surface px-[18px] py-4 shadow-[var(--shadow-hairline)]">
           <HomeioIcon name="add-share" size={56} />
           <span className="flex flex-col">
-            <span className="text-base font-extrabold">No shares yet</span>
-            <span className="text-[13px] font-semibold text-fg-2">Add one from a NAS or a computer, then open it like any folder.</span>
+            <span className="text-base font-extrabold">{t("No shares yet")}</span>
+            <span className="text-[13px] font-semibold text-fg-2">{t("Add one from a NAS or a computer, then open it like any folder.")}</span>
           </span>
         </div>
       ) : (
@@ -293,7 +298,7 @@ export function NetworkStoragePage({
       )}
 
       <div className="flex items-center justify-between">
-        <span className="text-[15px] font-extrabold">Found on your network</span>
+        <span className="text-[15px] font-extrabold">{t("Found on your network")}</span>
         <button
           type="button"
           onClick={look}
@@ -301,13 +306,13 @@ export function NetworkStoragePage({
           className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold text-fg-2 transition-colors hover:bg-hover hover:text-fg disabled:opacity-60"
         >
           {discover.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCw className="size-3.5" />}
-          Look again
+          {t("Look again")}
         </button>
       </div>
       {discover.isError ? (
-        <p className="text-sm font-semibold text-fg-2">Looking for machines didn’t work. You can still add a share by its address.</p>
+        <p className="text-sm font-semibold text-fg-2">{t("Looking for machines didn’t work. You can still add a share by its address.")}</p>
       ) : found !== null && others.length === 0 ? (
-        <p className="text-sm font-semibold text-fg-2">No other machines with shares answered.</p>
+        <p className="text-sm font-semibold text-fg-2">{t("No other machines with shares answered.")}</p>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2.5">
           {others.map((host) => (
@@ -319,7 +324,7 @@ export function NetworkStoragePage({
             >
               <HomeioIcon name="nas" size={52} lift />
               <span className="w-full truncate text-[15px] font-extrabold">{host}</span>
-              <span className="-mt-1.5 text-[13px] font-semibold text-fg-2">Shares files (SMB)</span>
+              <span className="-mt-1.5 text-[13px] font-semibold text-fg-2">{t("Shares files (SMB)")}</span>
             </button>
           ))}
         </div>

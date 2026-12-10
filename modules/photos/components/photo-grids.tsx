@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, uiLocale } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { Heart, Images, Play, Users } from "@/components/icons/platform-icons";
 import type { PhotoAlbum, PhotoItem, PhotoPerson } from "@/lib/shared/contracts/photos";
@@ -10,8 +11,9 @@ import { photoCount, timeLabel } from "@/modules/photos/components/photos-model"
 import { PILL, ConfirmButton } from "@/modules/photos/components/photos-controls";
 
 export function Tile({ photo, onOpen }: { photo: PhotoItem; onOpen: () => void }) {
+  const t = useT();
   return (
-    <button type="button" onClick={onOpen} aria-label={`${photo.name}, ${timeLabel(photo.takenAt)}`} className="group relative aspect-square overflow-hidden rounded-xl bg-line focus-visible:outline-2 focus-visible:outline-accent-fill">
+    <button type="button" onClick={onOpen} aria-label={t("{name}, {time}", { name: photo.name, time: timeLabel(photo.takenAt) })} className="group relative aspect-square overflow-hidden rounded-xl bg-line focus-visible:outline-2 focus-visible:outline-accent-fill">
       {photo.hasThumb ? (
         // eslint-disable-next-line @next/next/no-img-element -- served by Homeio, already sized.
         <img src={thumbUrl(photo)} alt="" loading="lazy" className="size-full object-cover transition-transform duration-200 group-hover:scale-[1.03]" />
@@ -26,30 +28,31 @@ export function Tile({ photo, onOpen }: { photo: PhotoItem; onOpen: () => void }
 
 /** Name an album: a new one, or a new name for one. */
 export function PeopleGrid({ onOpen }: { onOpen: (person: PhotoPerson) => void }) {
+  const t = useT();
   const smart = useSmart();
   const setSmart = useSetSmart();
   const [showHidden, setShowHidden] = useState(false);
   const s = smart.data;
   const busy = Boolean(s?.enabled && (s.model !== "ready" || s.working || s.done < s.total));
   const people = usePeople(showHidden, busy);
-  if (!s) return <p className="text-[14px] font-semibold text-fg-2">Reading…</p>;
+  if (!s) return <p className="text-[14px] font-semibold text-fg-2">{t("Reading…")}</p>;
   if (!s.enabled) {
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-center">
         <Users className="size-14 text-fg-2" />
-        <span className="text-lg font-extrabold">Faces and search</span>
+        <span className="text-lg font-extrabold">{t("Faces and search")}</span>
         <span className="max-w-[460px] text-[14px] leading-relaxed font-semibold text-fg-2">
-          Homeio can group photos by the people in them, and find photos by what is in them (“dunes at sunset”). A model runs on this server for that: nothing leaves it. It downloads about 1 GB once, then reads your photos when the server is quiet.
+          {t("Homeio can group photos by the people in them, and find photos by what is in them (“dunes at sunset”). A model runs on this server for that: nothing leaves it. It downloads about 1 GB once, then reads your photos when the server is quiet.")}
         </span>
         <ConfirmButton
           className={cn(PILL, "bg-accent-fill text-white")}
           disabled={setSmart.isPending}
-          title="Turn on faces and search?"
-          description="Homeio downloads the photo model (about 1 GB) and reads every photo once."
-          action="Turn on"
+          title={t("Turn on faces and search?")}
+          description={t("Homeio downloads the photo model (about 1 GB) and reads every photo once.")}
+          action={t("Turn on")}
           onConfirm={() => setSmart.mutate(true)}
         >
-          Turn on
+          {t("Turn on")}
         </ConfirmButton>
       </div>
     );
@@ -61,7 +64,11 @@ export function PeopleGrid({ onOpen }: { onOpen: (person: PhotoPerson) => void }
         <div className="flex items-center gap-3.5 rounded-[20px] bg-surface px-4 py-3.5 shadow-[var(--shadow-hairline)]">
           <span className="flex min-w-0 flex-1 flex-col gap-1.5">
             <span className="text-[15px] font-extrabold">
-              {s.error ? "The photo model stopped" : s.model === "absent" || s.model === "starting" ? "Downloading and starting the photo model" : `Looking for faces · ${s.done.toLocaleString()} of ${s.total.toLocaleString()} photos`}
+              {s.error
+                ? t("The photo model stopped")
+                : s.model === "absent" || s.model === "starting"
+                  ? t("Downloading and starting the photo model")
+                  : t("Looking for faces · {done} of {total} photos", { done: s.done.toLocaleString(uiLocale()), total: s.total.toLocaleString(uiLocale()) })}
             </span>
             {s.error ? (
               <span className="text-[13px] font-semibold text-danger-ink">{s.error}</span>
@@ -71,7 +78,7 @@ export function PeopleGrid({ onOpen }: { onOpen: (person: PhotoPerson) => void }
               </span>
             )}
           </span>
-          <span className="hidden text-[13px] font-semibold text-fg-2 @3xl/photos:inline">Runs on this server</span>
+          <span className="hidden text-[13px] font-semibold text-fg-2 @3xl/photos:inline">{t("Runs on this server")}</span>
         </div>
       ) : null}
       {people.data?.length ? (
@@ -86,26 +93,26 @@ export function PeopleGrid({ onOpen }: { onOpen: (person: PhotoPerson) => void }
                   <Users className="size-8 text-fg-2" />
                 </span>
               )}
-              <span className={cn("text-[14.5px] font-extrabold", !person.name && "text-link")}>{person.name ?? "Add a name"}</span>
+              <span className={cn("text-[14.5px] font-extrabold", !person.name && "text-link")}>{person.name ?? t("Add a name")}</span>
               <span className="-mt-1.5 text-[13px] font-semibold text-fg-2">{photoCount(person.count)}</span>
             </button>
           ))}
         </div>
       ) : !busy ? (
-        <p className="text-[14px] font-semibold text-fg-2">No faces found yet. People appear once three photos of the same face are read.</p>
+        <p className="text-[14px] font-semibold text-fg-2">{t("No faces found yet. People appear once three photos of the same face are read.")}</p>
       ) : null}
       <div className="flex gap-2">
         <button type="button" className={cn(PILL, "h-9 bg-surface px-3.5 text-[14px] shadow-[var(--shadow-hairline)]")} aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}>
-          {showHidden ? "Hide hidden people" : "Show hidden"}
+          {showHidden ? t("Hide hidden people") : t("Show hidden")}
         </button>
         <ConfirmButton
           className={cn(PILL, "h-9 bg-surface px-3.5 text-[14px] text-fg-2 shadow-[var(--shadow-hairline)]")}
-          title="Turn off faces and search?"
-          description="The photo model stops. Names and people already found are kept."
-          action="Turn off"
+          title={t("Turn off faces and search?")}
+          description={t("The photo model stops. Names and people already found are kept.")}
+          action={t("Turn off")}
           onConfirm={() => setSmart.mutate(false)}
         >
-          Turn off faces and search
+          {t("Turn off faces and search")}
         </ConfirmButton>
       </div>
     </div>
@@ -113,14 +120,15 @@ export function PeopleGrid({ onOpen }: { onOpen: (person: PhotoPerson) => void }
 }
 
 export function AlbumGrid({ onOpen }: { onOpen: (album: PhotoAlbum) => void }) {
+  const t = useT();
   const albums = useAlbums();
-  if (albums.isLoading) return <p className="text-[14px] font-semibold text-fg-2">Reading albums…</p>;
+  if (albums.isLoading) return <p className="text-[14px] font-semibold text-fg-2">{t("Reading albums…")}</p>;
   if (!albums.data?.length) {
     return (
       <div className="flex flex-col items-center gap-3 py-20 text-center">
         <HomeioIcon name="folder-pictures" size={72} />
-        <span className="text-lg font-extrabold">No albums yet</span>
-        <span className="max-w-[380px] text-[14px] font-semibold text-fg-2">Make one with New album, or from a photo: “In albums” › New album.</span>
+        <span className="text-lg font-extrabold">{t("No albums yet")}</span>
+        <span className="max-w-[380px] text-[14px] font-semibold text-fg-2">{t("Make one with New album, or from a photo: “In albums” › New album.")}</span>
       </div>
     );
   }
