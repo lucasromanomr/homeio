@@ -72,9 +72,10 @@ export function useAppMenu({
       toast.promise(
         runBackupNowRequest().then(() => queryClient.invalidateQueries({ queryKey: queryKeys.systemBackups })),
         {
-          loading: "Backing up the server…",
-          success: `Backed up, ${app.name} included`,
-          error: (error: unknown) => (error instanceof Error ? error.message : "The backup didn’t finish."),
+          loading: "Starting a backup of the server…",
+          // It goes on in the background; the progress card follows it.
+          success: `Backing up the server, ${app.name} included`,
+          error: (error: unknown) => (error instanceof Error ? error.message : "The backup didn’t start."),
         },
       );
       return;

@@ -20,19 +20,31 @@ import { resolveStoreAppDataRoot } from "@/lib/server/storage/data-root";
  * time, so the others keep running. Each lands as `apps/<id>.tar`, with
  * `apps/<id>.path` saying where it goes back.
  */
-export async function stageApps(target: string): Promise<string[]> {
+export async function stageApps(
+  target: string,
+  staging: {
+    /** A folder the owner chose to skip: the app's data stays out of the backup. */
+    skip?: (dir: string) => boolean;
+    /** Called before each app: throws to stop the backup (cancelled, disk full), never with an app left stopped. */
+    check?: () => Promise<void>;
+    /** Stops the app's archive mid-way; the app is started again all the same. */
+    signal?: AbortSignal;
+  } = {},
+): Promise<string[]> {
   const stacks = await listInstalledStacksFromDb().catch(() => []);
   const dirs: string[] = [];
   for (const stack of stacks) {
     if (stack.status !== "installed") continue;
     const dir = path.join(stack.appDataRoot ?? resolveStoreAppDataRoot(), stack.appId);
     if (!existsSync(dir) || !existsSync(stack.composePath)) continue;
+    if (staging.skip?.(dir)) continue;
+    await staging.check?.();
     await mkdir(target, { recursive: true });
     const options = { composePath: stack.composePath, envPath: path.join(path.dirname(stack.composePath), ".env"), projectName: stack.stackName, cwd: path.dirname(stack.composePath), timeoutMs: 180_000 };
     const running = (await compose(options, ["ps", "-q", "--status", "running"]).catch(() => ({ stdout: "" }))).stdout.trim().length > 0;
     if (running) await compose(options, ["stop"]);
     try {
-      await backup.createPlainArchive(path.join(target, `${stack.appId}.tar`), path.dirname(dir), path.basename(dir));
+      await backup.createPlainArchive(path.join(target, `${stack.appId}.tar`), path.dirname(dir), path.basename(dir), staging.signal);
       await writeFile(path.join(target, `${stack.appId}.path`), dir);
       dirs.push(dir);
     } finally {

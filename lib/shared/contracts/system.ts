@@ -201,13 +201,36 @@ export type SystemSecuritySettings = {
   fail2banBanDurationSeconds: number;
 };
 
+/**
+ * What a backup carries. Every scope has the database, the app stacks, the
+ * store registry and the server's name and clock; they differ in how much of
+ * the data root rides along:
+ * - full: everything a system backup takes (apps' data, machines, the rest of
+ *   the data root), minus `excludedPaths`
+ * - apps: the apps and their data, nothing else from the data root
+ * - settings: no app data and no machines, so it stays small
+ * Your own files (Documents, Media…) are never in a backup, whatever the scope.
+ */
+export const SYSTEM_BACKUP_SCOPE_OPTIONS = ["full", "apps", "settings"] as const;
+export type SystemBackupScope = (typeof SYSTEM_BACKUP_SCOPE_OPTIONS)[number];
+
+export const SYSTEM_BACKUP_MAX_EXCLUDED_PATHS = 50;
+
 export type SystemBackupSettings = {
   enabled: boolean;
   frequency: SystemBackupFrequency;
   dayOfWeek: SystemBackupDayOfWeek;
   time: string;
   retentionCount: number;
+  /** Missing in files saved before 2.1: full. */
+  scope: SystemBackupScope;
+  /** Folders a full backup leaves out, relative to the data root (e.g. "Downloads" or "AppData/jellyfin/cache"). */
+  excludedPaths: string[];
 };
+
+/** PUT /api/v1/system/backups/settings: clients that predate contents send only the schedule, which keeps the stored contents. */
+export type SystemBackupSettingsInput = Omit<SystemBackupSettings, "scope" | "excludedPaths"> &
+  Partial<Pick<SystemBackupSettings, "scope" | "excludedPaths">>;
 
 export type SystemBackupSummary = {
   id: string;
@@ -221,6 +244,55 @@ export type SystemBackupSummary = {
   stacksRootIncluded: boolean;
   storeConfigIncluded: boolean;
   status: "completed" | "failed";
+  /** Manifests written before scopes existed: full. */
+  scope: SystemBackupScope;
+  /** Data-root folders the archive carries, relative to it; null when it carries the whole data root (minus the skipped ones). */
+  dataRootPaths: string[] | null;
+  /** Data-root folders the backup skipped; a restore leaves them as they are. */
+  excludedPaths: string[];
+};
+
+export type SystemBackupRunResult = {
+  status: "completed" | "failed" | "cancelled";
+  finishedAt: string;
+  backupId: string | null;
+  error: string | null;
+};
+
+/** The backup running now, if any, and how the last one ended. */
+export type SystemBackupRunStatus = {
+  running: boolean;
+  /** Identifies the run, so a cancel or a hidden progress card applies to this one only. */
+  runId: string | null;
+  startedAt: string | null;
+  scope: SystemBackupScope | null;
+  /** Bytes of the archive written so far. */
+  bytesWritten: number | null;
+  /** Someone asked to stop it; it stops within a few seconds. */
+  cancelRequested: boolean;
+  lastResult: SystemBackupRunResult | null;
+};
+
+export type SystemBackupRunAcceptedResponse = {
+  accepted: true;
+  runId: string;
+  startedAt: string;
+};
+
+/** A top-level folder of the data root, to choose what a full backup skips. */
+export type SystemBackupFolder = {
+  /** Relative to the data root. */
+  path: string;
+  sizeBytes: number | null;
+  /** Holds the apps' stacks, data or the store registry: skipping it breaks restoring apps. */
+  usedByApps: boolean;
+};
+
+export type SystemBackupFoldersResponse = {
+  dataRoot: string;
+  folders: SystemBackupFolder[];
+  /** False when measuring a folder took too long; the folders still list. */
+  sizesComplete: boolean;
 };
 
 /** Whether an action can work on this host, and if not, why not. */
@@ -233,6 +305,8 @@ export type SystemBackupListResponse = {
   settings: SystemBackupSettings;
   backups: SystemBackupSummary[];
   backupRoot: string;
+  /** Missing from servers older than 2.1. */
+  run?: SystemBackupRunStatus;
   availability: {
     runNow: SystemFeatureAvailability;
     restore: SystemFeatureAvailability;

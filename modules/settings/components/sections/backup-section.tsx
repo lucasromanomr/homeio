@@ -1,6 +1,9 @@
 "use client";
 
 import { OffsiteDialog, useCopyNow, useOffsite } from "@/modules/settings/components/sections/offsite-dialog";
+import { BACKUP_SCOPES, ContentsDialog, describeContents } from "@/modules/settings/components/sections/backup-contents";
+import { formatElapsed } from "@/modules/system/components/backup-run-indicator";
+import { useCancelBackupRun } from "@/modules/system/hooks/useBackupRun";
 
 import {
   AlertDialog,
@@ -159,11 +162,21 @@ export function BackupSection({ backend }: { backend: SettingsBackend }) {
   const backup = backend.backup;
   const [scheduling, setScheduling] = useState(false);
   const [offsiteOpen, setOffsiteOpen] = useState(false);
+  const [editingContents, setEditingContents] = useState(false);
+  const stopRun = useCancelBackupRun();
   const offsite = useOffsite().data ?? null;
   const copyNow = useCopyNow();
   const [picking, setPicking] = useState(false);
-  const [restoreTarget, setRestoreTarget] = useState<{ request: SetupRestoreRequest; createdAt: string } | null>(null);
+  const [restoreTarget, setRestoreTarget] = useState<RestoreTarget | null>(null);
   const backups = [...backup.backups].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const run = backup.run;
+  // A run that failed or was cancelled after the newest backup: said here too.
+  const lastResult = run?.lastResult ?? null;
+  const unhappyEnd =
+    !run?.running && lastResult && lastResult.status !== "completed" && (!backups[0] || Date.parse(lastResult.finishedAt) > Date.parse(backups[0].createdAt))
+      ? lastResult
+      : null;
+  const settings = backup.settings;
   const latest = backups.find((entry) => entry.status === "completed") ?? null;
   const recent = backups.slice(0, NIGHTS);
   const okCount = recent.filter((entry) => entry.status === "completed").length;
@@ -178,6 +191,35 @@ export function BackupSection({ backend }: { backend: SettingsBackend }) {
       {backup.settings.error ? <Notice>{backup.settings.error}</Notice> : null}
       {backup.runNow.error ? <Notice tone="bad">{backup.runNow.error}</Notice> : null}
       {backup.availability?.runNow.available === false ? <Notice tone="info">{backup.availability.runNow.reason}</Notice> : null}
+      {run?.running ? (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl bg-info-soft px-4 py-3 text-sm font-semibold text-info-ink">
+          <span className="min-w-0 flex-1">
+            {run.cancelRequested
+              ? "Stopping the backup: what it wrote so far is removed."
+              : [
+                  "Backing up",
+                  run.scope ? BACKUP_SCOPES[run.scope].label.toLowerCase() : null,
+                  run.startedAt ? `for ${formatElapsed(run.startedAt)}` : null,
+                  run.bytesWritten !== null ? `${formatSize(run.bytesWritten)} written` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+          </span>
+          {!run.cancelRequested ? (
+            <RowButton tone="danger" disabled={stopRun.isCancelling} onClick={() => stopRun.cancel(run.runId)}>
+              {stopRun.isCancelling ? "Stopping…" : "Stop"}
+            </RowButton>
+          ) : null}
+        </div>
+      ) : null}
+      {stopRun.cancelError ? <Notice tone="bad">{stopRun.cancelError}</Notice> : null}
+      {unhappyEnd ? (
+        <Notice tone={unhappyEnd.status === "failed" ? "bad" : "info"}>
+          {unhappyEnd.status === "failed"
+            ? `The last backup failed ${formatWhen(unhappyEnd.finishedAt) ?? ""}: ${unhappyEnd.error ?? "it didn’t finish."}`
+            : `The last backup was cancelled ${formatWhen(unhappyEnd.finishedAt) ?? ""}; nothing it wrote was kept.`}
+        </Notice>
+      ) : null}
       <Hero
         label="Backup and restore"
         icon="backup"
@@ -197,6 +239,7 @@ export function BackupSection({ backend }: { backend: SettingsBackend }) {
           { label: "Size", value: latest ? formatSize(latest.sizeBytes) : "—" },
           { label: "Saved to", value: backup.backupRoot },
           { label: "Schedule", value: backup.settings.enabled ? capitalize(backup.settings.frequency) : "Off" },
+          { label: "Contents", value: describeContents(settings) },
         ]}
         actions={
           <button type="button" className={SECONDARY_BUTTON} onClick={() => setPicking(true)}>
@@ -231,6 +274,16 @@ export function BackupSection({ backend }: { backend: SettingsBackend }) {
               <span>Today</span>
             </div>
           </div>
+        </Card>
+        <Card title="What’s backed up" wide cta={{ label: "Change", onClick: () => setEditingContents(true) }}>
+          <Row icon="backup" label={BACKUP_SCOPES[settings.scope].label} hint={BACKUP_SCOPES[settings.scope].sub} />
+          {settings.scope === "full" ? (
+            <Row
+              icon="files"
+              label="Skipped folders"
+              hint={settings.excludedPaths.length ? settings.excludedPaths.join(", ") : "None: the whole data folder is in each backup, apart from your files."}
+            />
+          ) : null}
         </Card>
         <Card title="Where backups go" wide>
           <Gallery cols={2}>
@@ -270,6 +323,22 @@ export function BackupSection({ backend }: { backend: SettingsBackend }) {
       </CardGrid>
       {offsiteOpen && offsite ? <OffsiteDialog saved={offsite} onOpenChange={setOffsiteOpen} /> : null}
       {scheduling ? <ScheduleDialog backend={backend} onOpenChange={setScheduling} /> : null}
+      {editingContents ? (
+        <ContentsDialog
+          saved={{ scope: settings.scope, excludedPaths: settings.excludedPaths }}
+          onOpenChange={setEditingContents}
+          onSave={(contents) =>
+            backend.actions.saveBackupSettings({
+              enabled: settings.enabled,
+              frequency: settings.frequency,
+              dayOfWeek: settings.dayOfWeek,
+              time: settings.time,
+              retentionCount: settings.retentionCount,
+              ...contents,
+            })
+          }
+        />
+      ) : null}
       {picking ? (
         <RestorePicker
           unavailable={restoreUnavailable}
@@ -286,7 +355,11 @@ export function BackupSection({ backend }: { backend: SettingsBackend }) {
             <AlertDialogTitle>Restore this backup?</AlertDialogTitle>
             <AlertDialogDescription>
               {restoreTarget
-                ? `Everything goes back to ${formatWhen(restoreTarget.createdAt)}: the database, apps and their data are replaced, your files stay as they are, then the server restarts.`
+                ? restoreTarget.scope === "settings"
+                  ? `Settings go back to ${formatWhen(restoreTarget.createdAt)}: the database and how apps are set up are replaced, the apps’ data and your files stay as they are, then the server restarts.`
+                  : `Everything goes back to ${formatWhen(restoreTarget.createdAt)}: the database, apps and their data are replaced${
+                      restoreTarget.skipped ? `, skipped folders and your files stay as they are` : ", your files stay as they are"
+                    }, then the server restarts.`
                 : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -313,17 +386,20 @@ export function BackupSection({ backend }: { backend: SettingsBackend }) {
 export function BackupAction({ backend }: { backend: SettingsBackend }) {
   const backup = backend.backup;
   const unavailable = backup.availability?.runNow.available === false;
+  const running = backup.runNow.isPending || Boolean(backup.run?.running);
   return (
     <button
       type="button"
       className={PRIMARY_BUTTON}
-      disabled={unavailable || backup.runNow.isPending}
+      disabled={unavailable || running}
       onClick={() => void backend.actions.runBackupNow().catch(() => undefined)}
     >
-      {backup.runNow.isPending ? "Backing up…" : "Back up now"}
+      {running ? "Backing up…" : "Back up now"}
     </button>
   );
 }
+
+type RestoreTarget = { request: SetupRestoreRequest; createdAt: string; scope: SystemBackupSummary["scope"] | undefined; skipped: boolean };
 
 /** "Restore…": backups on this server and on any plugged-in USB disk, newest first. */
 function RestorePicker({
@@ -333,7 +409,7 @@ function RestorePicker({
 }: {
   unavailable: string | null;
   onOpenChange: (open: boolean) => void;
-  onPick: (target: { request: SetupRestoreRequest; createdAt: string }) => void;
+  onPick: (target: RestoreTarget) => void;
 }) {
   const sources = useQuery({ queryKey: ["backup-sources"], queryFn: backupSourcesRequest });
   const newest = (list: SystemBackupSummary[]) => [...list].filter((b) => b.status === "completed").sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
@@ -365,8 +441,20 @@ function RestorePicker({
           <div key={group.key} className="flex flex-col">
             <span className="pb-1 text-[13px] font-bold text-fg-2">{group.title}</span>
             {group.backups.slice(0, 8).map((entry) => (
-              <Row key={entry.id} icon="backup" label={capitalize(formatWhen(entry.createdAt) ?? entry.createdAt)} hint={`${formatSize(entry.sizeBytes)} · Homeio ${entry.appVersion}`}>
-                <RowButton disabled={Boolean(unavailable)} onClick={() => onPick({ request: group.request(entry.id), createdAt: entry.createdAt })}>
+              <Row
+                key={entry.id}
+                icon="backup"
+                label={capitalize(formatWhen(entry.createdAt) ?? entry.createdAt)}
+                hint={[formatSize(entry.sizeBytes), entry.scope ? describeContents({ scope: entry.scope, excludedPaths: entry.excludedPaths ?? [] }) : null, `Homeio ${entry.appVersion}`]
+                  .filter(Boolean)
+                  .join(" · ")}
+              >
+                <RowButton
+                  disabled={Boolean(unavailable)}
+                  onClick={() =>
+                    onPick({ request: group.request(entry.id), createdAt: entry.createdAt, scope: entry.scope, skipped: (entry.excludedPaths?.length ?? 0) > 0 })
+                  }
+                >
                   Restore
                 </RowButton>
               </Row>
