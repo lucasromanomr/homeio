@@ -15,6 +15,7 @@ import {
   readDiskCounters,
   totalMegabytesPerSecond,
 } from "@/lib/server/modules/system/disk-activity";
+import { readSmartErrorCounters } from "@/lib/server/modules/system/smart-counters";
 import { createCpuLoadTracker, readCpuTimes } from "@/lib/server/modules/system/cpu-activity";
 import {
   createNetworkRateTracker,
@@ -265,6 +266,7 @@ function summarizeSmartHealth(
           : "Unknown",
       temperatureCelsius,
       powerOnHours,
+      ...readSmartErrorCounters(disk.smartData),
     });
   }
 

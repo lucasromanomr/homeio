@@ -342,4 +342,53 @@ describe("useStatusBarData", () => {
       ).toBeTruthy();
     });
   });
+
+  it("hides disk health alerts, and their unread count, when system alerts are off", async () => {
+    mockUseSystemMetrics.mockReturnValue({
+      data: buildMetrics({ cpuPercent: 20, memoryPercent: 20 }),
+      isError: false,
+    });
+    mockUseInstalledApps.mockReturnValue({ data: [] });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          notifications: [
+            {
+              id: "disk-1",
+              title: "A disk is failing",
+              body: "WDC WD40EFRX (/dev/sdb) reports SMART status \"Predicted Failure\".",
+              kind: "error",
+              category: "hardware",
+              read: false,
+              createdAt: "2026-02-22T23:07:00.000Z",
+            },
+            {
+              id: "app-1",
+              title: "App installed",
+              body: "Immich is installed and running",
+              kind: "success",
+              category: "apps",
+              read: false,
+              createdAt: "2026-02-22T23:06:00.000Z",
+            },
+          ],
+        }),
+      }),
+    );
+    const preferences = mockUseDesktopPreferences().notificationPreferences;
+
+    const shown = renderHook(() => useStatusBarData(), { wrapper: createWrapper(createTestQueryClient()) });
+    await waitFor(() => expect(shown.result.current.unreadCount).toBe(2));
+    expect(shown.result.current.notifications.map((n) => n.title)).toContain("A disk is failing");
+    shown.unmount();
+
+    mockUseDesktopPreferences.mockReturnValue({
+      notificationPreferences: { ...preferences, systemAlertsEnabled: false },
+    });
+    const hidden = renderHook(() => useStatusBarData(), { wrapper: createWrapper(createTestQueryClient()) });
+    await waitFor(() => expect(hidden.result.current.notifications.map((n) => n.title)).toEqual(["App installed"]));
+    expect(hidden.result.current.unreadCount).toBe(1);
+  });
 });
