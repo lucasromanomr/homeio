@@ -179,6 +179,7 @@ Contract: `lib/shared/contracts/scheduled-tasks.ts`.
 | `PUT` | `/api/v1/settings/google-oauth` | Y | Save Google OAuth client credentials |
 | `DELETE` | `/api/v1/settings/google-oauth` | Y | Clear Google OAuth client credentials |
 | `GET` | `/api/v1/system/info` | Y | Server info |
+| `GET` | `/api/v1/system/processes` | Y | Processes with CPU, memory, threads and container (`HostProcessList`) |
 | `GET` | `/api/v1/system/metrics` | Y | Metrics snapshot |
 | `GET` | `/api/v1/system/stream` | Y | SSE metrics stream |
 | `GET` | `/api/v1/system/preferences` | Y | System preferences |

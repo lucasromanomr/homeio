@@ -10,11 +10,17 @@ async function fetchProcesses(): Promise<HostProcessList> {
   return ((await response.json()) as { data: HostProcessList }).data;
 }
 
-/** Polls fast while the System list is on screen, slowly otherwise (only its count shows). */
+/**
+ * Polls every 3 s while the System list is on screen and the browser tab is
+ * in front; otherwise it reads once, for the count on the System button.
+ * Every reading walks /proc on the server, so nothing polls in the background.
+ */
 export function useHostProcesses(visible: boolean) {
   return useQuery({
     queryKey: queryKeys.hostProcesses,
     queryFn: fetchProcesses,
-    refetchInterval: visible ? 5_000 : 30_000,
+    refetchInterval: visible ? 3_000 : false,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: visible,
   });
 }
