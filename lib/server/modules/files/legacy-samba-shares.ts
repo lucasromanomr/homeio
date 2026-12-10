@@ -90,7 +90,10 @@ function relativeToRoot(rootPath: string, absolutePath: string) {
 
 async function reloadSamba() {
   try {
-    await systemd.reloadUnit(SAMBA_UNIT);
+    // Restart, not reload: smbd crashed reloading usershare config.
+    if ((await systemd.isActive(SAMBA_UNIT)) === "active") {
+      await systemd.restart(SAMBA_UNIT);
+    }
   } catch (error) {
     logServerAction({
       level: "warn",
@@ -109,6 +112,17 @@ export type LegacyShareMigration = {
   kept: string[];
   failed: string[];
 };
+
+/** The folder a CasaOS share points at, or null when it is gone. */
+async function findSharedFolder(share: SambaConfSection, rootPath: string): Promise<string | null> {
+  if (share.path && (await isDirectory(share.path))) return share.path;
+  // CasaOS named a share after its folder. When the folder moved to the
+  // top of FILES_ROOT (one server: [torrents] still on
+  // /DATA/Downloads/torrents, files in /DATA/torrents), follow it there.
+  const byName = path.join(rootPath, share.name);
+  if (/^[^/.][^/]*$/.test(share.name) && (await isDirectory(byName))) return byName;
+  return null;
+}
 
 export async function migrateLegacySambaShares(
   confPath: string = CASAOS_SAMBA_CONF,
@@ -133,18 +147,10 @@ export async function migrateLegacySambaShares(
   );
 
   for (const share of shares) {
-    let sharePath = share.path;
-    if (!sharePath || !(await isDirectory(sharePath))) {
-      // CasaOS named a share after its folder. When the folder moved to the
-      // top of FILES_ROOT (one server: [torrents] still on
-      // /DATA/Downloads/torrents, files in /DATA/torrents), follow it there.
-      const byName = path.join(rootPath, share.name);
-      if (/^[^/.][^/]*$/.test(share.name) && (await isDirectory(byName))) {
-        sharePath = byName;
-      } else {
-        result.dropped.push(share.name);
-        continue;
-      }
+    const sharePath = await findSharedFolder(share, rootPath);
+    if (!sharePath) {
+      result.dropped.push(share.name);
+      continue;
     }
     const relativePath = relativeToRoot(rootPath, sharePath);
     // Hidden folders (.Shared, .Trash…) are Home io's own; leave those alone.

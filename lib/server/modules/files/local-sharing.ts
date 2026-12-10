@@ -78,12 +78,18 @@ async function enableUnit(unit: string) {
   await systemd.enable(unit, { now: true });
 }
 
-async function ensureSambaRunning() {
-  // Without homeio.conf a share opens as the guest account and shows its
-  // folders empty; see samba-config.ts for why the app checks it itself.
-  let configChanged = false;
+/**
+ * Installs Home io's Samba settings (see samba-config.ts) and, when they
+ * changed under a running smbd, restarts it. A restart, not a reload: smbd
+ * 4.17 crashed in load_usershare_service (PANIC, signal 6) on
+ * `smbcontrol reload-config` right after the template share appeared.
+ * Runs at startup even when no folder is shared, so shares left by CasaOS
+ * get the same settings.
+ */
+export async function applySambaConfig() {
+  let changed = false;
   try {
-    configChanged = await ensureHomeioSambaConfig();
+    changed = await ensureHomeioSambaConfig();
   } catch (error) {
     logServerAction({
       level: "warn",
@@ -93,14 +99,31 @@ async function ensureSambaRunning() {
       message: "Unable to install Home io's Samba settings",
       error,
     });
+    return;
   }
+  if (!changed) return;
+  if ((await systemd.isActive(SAMBA_UNIT)) !== "active") return;
+  try {
+    await systemd.restart(SAMBA_UNIT);
+  } catch (error) {
+    logServerAction({
+      level: "warn",
+      layer: "service",
+      action: "files.local-share.samba.restart",
+      status: "error",
+      message: "Unable to restart Samba after changing its settings",
+      error,
+    });
+  }
+}
+
+async function ensureSambaRunning() {
+  // Without Home io's settings a share opens as the guest account and shows
+  // its folders empty, or `net usershare add` refuses guest access.
+  await applySambaConfig();
 
   try {
-    const wasActive = (await systemd.isActive(SAMBA_UNIT)) === "active";
     await enableUnit(SAMBA_UNIT);
-    if (wasActive && configChanged) {
-      await systemd.reloadUnit(SAMBA_UNIT);
-    }
   } catch (error) {
     // The usershare command that follows reports the real failure.
     logServerAction({
@@ -957,9 +980,27 @@ export async function removeLocalFolderShare(shareId: string) {
  * Best effort and per share: one folder that was deleted or moved must not
  * keep the others offline.
  */
+/** Where USB drives are mounted, under FILES_ROOT (see usb-storage.ts). */
+const REMOVABLE_ROOT = "Removable";
+
+async function sourceIsMissing(sourcePath: string) {
+  try {
+    const resolved = await resolvePathWithinFilesRoot({
+      inputPath: sourcePath,
+      allowHiddenSegments: false,
+      allowMissingLeaf: true,
+    });
+    await lstat(resolved.absolutePath);
+    return false;
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    return code === "ENOENT" || code === "not_found";
+  }
+}
+
 export async function restoreLocalFolderShares() {
   const records = await listLocalSharesFromDb();
-  const result = { restored: 0, failed: 0 };
+  const result = { restored: 0, failed: 0, removed: 0 };
   if (records.length === 0) return result;
 
   await ensureSambaRunning();
@@ -976,8 +1017,22 @@ export async function restoreLocalFolderShares() {
         result.failed += 1;
         // The folder is gone or no longer shareable: take down whatever is
         // still exported under its name, so nothing stale (or trashed) is
-        // served. The record stays, shown as not shared, for the user to remove.
+        // served.
         await releaseShareExport(record, { tolerateMissing: true }).catch(() => undefined);
+        // A folder that no longer exists will not come back by itself, and its
+        // share only holds the name. Drop it, unless it lives on a removable
+        // drive that may just not be plugged in yet.
+        if (
+          !record.sourcePath.startsWith(`${REMOVABLE_ROOT}/`) &&
+          (await sourceIsMissing(record.sourcePath))
+        ) {
+          try {
+            await deleteLocalShareFromDb(record.id);
+            result.removed += 1;
+          } catch {
+            // Kept; the next start tries again.
+          }
+        }
         logServerAction({
           level: "warn",
           layer: "service",
