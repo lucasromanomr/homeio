@@ -121,6 +121,8 @@ export function MonitorApps({
 }) {
   const [show, setShow] = useState<"apps" | "containers" | "system">("apps");
   const processes = useHostProcesses(show === "system");
+  const [showKernelThreads, setShowKernelThreads] = useState(false);
+  const processCount = processes.data ? processes.data.total - (showKernelThreads ? 0 : processes.data.kernelThreads) : null;
   const [query, setQuery] = useState("");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
@@ -143,7 +145,7 @@ export function MonitorApps({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Filter by name or port"
+            placeholder={show === "system" ? "Filter by name, user, app or PID" : "Filter by name or port"}
             aria-label="Filter"
             className="min-w-0 flex-1 bg-transparent text-sm font-medium text-fg outline-none placeholder:text-fg-3"
           />
@@ -153,7 +155,7 @@ export function MonitorApps({
             [
               ["apps", `Apps · ${rows.apps.length}`],
               ["containers", `Containers · ${rows.containers.length}`],
-              ["system", processes.data ? `System · ${processes.data.total}` : "System"],
+              ["system", processCount !== null ? `System · ${processCount}` : "System"],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -170,7 +172,14 @@ export function MonitorApps({
       </div>
 
       {show === "system" ? (
-        <MonitorProcesses query={query} data={processes.data} error={processes.isError} />
+        <MonitorProcesses
+          query={query}
+          data={processes.data}
+          error={processes.isError}
+          rows={rows}
+          showKernelThreads={showKernelThreads}
+          onShowKernelThreads={setShowKernelThreads}
+        />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-3.5 @4xl/monitor:flex-row">
           <article aria-label={show === "apps" ? "Apps" : "Containers"} className={cn(CARD, "flex min-w-0 flex-1 flex-col px-[18px] py-1")}>
