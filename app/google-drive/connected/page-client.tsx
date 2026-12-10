@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { useEffect } from "react";
 
 type GoogleDriveConnectedClientProps = {
@@ -11,6 +12,7 @@ export default function GoogleDriveConnectedClient({
   error,
   success,
 }: GoogleDriveConnectedClientProps) {
+  const t = useT();
   useEffect(() => {
     if (window.opener) {
       window.opener.postMessage(
@@ -26,14 +28,14 @@ export default function GoogleDriveConnectedClient({
       <div className="text-center">
         {success ? (
           <>
-            <p className="text-lg font-semibold">Google Drive connected!</p>
-            <p className="mt-1 text-sm text-muted-foreground">You can close this window.</p>
+            <p className="text-lg font-semibold">{t("Google Drive connected!")}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t("You can close this window.")}</p>
           </>
         ) : (
           <>
-            <p className="text-lg font-semibold text-destructive">Connection failed</p>
+            <p className="text-lg font-semibold text-destructive">{t("Connection failed")}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {error ?? "Unknown error"}. You can close this window.
+              {error ?? t("Unknown error")}{t(". You can close this window.")}
             </p>
           </>
         )}

@@ -1,3 +1,4 @@
+import { uiLocale } from "@/lib/i18n";
 import type { DesktopLanguageCode, DesktopTimeFormat } from "@/lib/desktop/preferences";
 
 export function hour12FromTimeFormat(timeFormat: DesktopTimeFormat) {
@@ -17,7 +18,7 @@ export function formatClockTime(
 
 /** "14:32" or "02:32 PM" in the browser's own locale: the desktop's clocks. */
 export function formatShortTime(date: Date, timeFormat: DesktopTimeFormat) {
-  return date.toLocaleTimeString(undefined, {
+  return date.toLocaleTimeString(uiLocale(), {
     hour: "2-digit",
     minute: "2-digit",
     hour12: hour12FromTimeFormat(timeFormat),

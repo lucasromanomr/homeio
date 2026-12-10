@@ -1,6 +1,8 @@
 import path from "node:path";
 import { stat } from "node:fs/promises";
 import { cookies } from "next/headers";
+import { t, uiLocale } from "@/lib/i18n";
+import { requestLanguage } from "@/lib/i18n/server";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import {
   findOpenShareLink,
@@ -24,7 +26,7 @@ function Card({ children }: { children: React.ReactNode }) {
       <section className="flex w-full max-w-[640px] flex-col gap-4 rounded-[28px] bg-surface p-6 shadow-[var(--shadow-window)]">
         {children}
         <span className="flex items-center gap-2 self-center text-xs font-semibold text-fg-3">
-          <HomeioIcon name="homeio-box" size={18} /> Shared from a Homeio server
+          <HomeioIcon name="homeio-box" size={18} /> {t("Shared from a Homeio server")}
         </span>
       </section>
     </main>
@@ -34,8 +36,8 @@ function Card({ children }: { children: React.ReactNode }) {
 function Gone() {
   return (
     <Card>
-      <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">This link has stopped working</h1>
-      <p className="text-[15px] font-medium text-fg-2">It may have expired, or the person who shared it stopped sharing. Ask them for a new one.</p>
+      <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{t("This link has stopped working")}</h1>
+      <p className="text-[15px] font-medium text-fg-2">{t("It may have expired, or the person who shared it stopped sharing. Ask them for a new one.")}</p>
     </Card>
   );
 }
@@ -47,6 +49,8 @@ export default async function SharePage({
   params: Promise<{ token: string }>;
   searchParams: Promise<{ error?: string }>;
 }) {
+  // Whoever opens the link may have no Homeio: their browser picks the language.
+  await requestLanguage({ browserFallback: true });
   const { token } = await params;
   const { error } = await searchParams;
   const link = await findOpenShareLink(token);
@@ -60,23 +64,23 @@ export default async function SharePage({
   if (!unlocked) {
     return (
       <Card>
-        <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">“{name}” is protected</h1>
-        <p className="text-[15px] font-medium text-fg-2">Type the password you were given to open it.</p>
+        <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{t("“{name}” is protected", { name })}</h1>
+        <p className="text-[15px] font-medium text-fg-2">{t("Type the password you were given to open it.")}</p>
         <form method="post" action={`/api/public/share/${token}/unlock`} className="flex gap-2.5">
           <input
             type="password"
             name="password"
             required
             autoFocus
-            aria-label="Password"
-            placeholder="Password"
+            aria-label={t("Password")}
+            placeholder={t("Password")}
             className="h-11 min-w-0 flex-1 rounded-[14px] border border-line bg-bg px-3.5 text-[15px] font-semibold outline-none focus:ring-[3px] focus:ring-ring/40"
           />
-          <button type="submit" className={BUTTON}>Open</button>
+          <button type="submit" className={BUTTON}>{t("Open")}</button>
         </form>
         {error ? (
           <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">
-            {error === "wait" ? "Too many tries. Wait a few minutes, then try again." : "That password isn’t right."}
+            {error === "wait" ? t("Too many tries. Wait a few minutes, then try again.") : t("That password isn’t right.")}
           </p>
         ) : null}
       </Card>
@@ -93,7 +97,9 @@ export default async function SharePage({
         <h1 className="truncate text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{name}</h1>
         <span className="text-sm font-semibold text-fg-2">
           {formatFileSize(size)}
-          {link.expiresAt ? ` · link works until ${link.expiresAt.toLocaleDateString("en", { day: "numeric", month: "long" })}` : ""}
+          {link.expiresAt
+            ? ` · ${t("link works until {date}", { date: link.expiresAt.toLocaleDateString(uiLocale(), { day: "numeric", month: "long" }) })}`
+            : ""}
         </span>
       </div>
       {kind.inline === "image" ? (
@@ -105,9 +111,9 @@ export default async function SharePage({
         <audio src={content} controls className="w-full" />
       ) : null}
       {link.allowDownload ? (
-        <a href={`${content}?download=1`} className={BUTTON}>Download</a>
+        <a href={`${content}?download=1`} className={BUTTON}>{t("Download")}</a>
       ) : kind.inline ? null : (
-        <p className="text-[15px] font-medium text-fg-2">The person who shared this file turned downloads off.</p>
+        <p className="text-[15px] font-medium text-fg-2">{t("The person who shared this file turned downloads off.")}</p>
       )}
     </Card>
   );

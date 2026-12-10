@@ -1,19 +1,22 @@
+import { msg } from "@/lib/i18n/core";
+
 export const DESKTOP_PREFERENCES_STORAGE_KEY = "desktop.preferences.v1";
 
 export const DESKTOP_LANGUAGE_OPTIONS = [
   { code: "en-US", label: "English (US)" },
   { code: "en-GB", label: "English (UK)" },
+  { code: "pt-BR", label: "Português (Brasil)" },
+  { code: "pt-PT", label: "Português (Portugal)" },
+  { code: "es-ES", label: "Español" },
+  { code: "fr-FR", label: "Français" },
   { code: "de-DE", label: "Deutsch" },
-  { code: "fr-FR", label: "Francais" },
-  { code: "es-ES", label: "Espanol" },
-  { code: "pt-PT", label: "Portugues" },
 ] as const;
 
 export type DesktopLanguageCode = (typeof DESKTOP_LANGUAGE_OPTIONS)[number]["code"];
 
 export const DESKTOP_TIME_FORMAT_OPTIONS = [
-  { value: "12h", label: "12-hour (AM/PM)" },
-  { value: "24h", label: "24-hour" },
+  { value: "12h", label: msg("12-hour (AM/PM)") },
+  { value: "24h", label: msg("24-hour") },
 ] as const;
 
 export type DesktopTimeFormat = (typeof DESKTOP_TIME_FORMAT_OPTIONS)[number]["value"];

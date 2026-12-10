@@ -1,3 +1,4 @@
+import { t as translateNow } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type ProgressProps = {
@@ -46,11 +47,11 @@ export function Progress({ value, tone = 'accent', size = 'md', className, label
 }
 
 /** A 2.5px ring spinner for a step that is running. */
-export function Spinner({ size = 18, className, label = 'Loading' }: { size?: number; className?: string; label?: string }) {
+export function Spinner({ size = 18, className, label }: { size?: number; className?: string; label?: string }) {
   return (
     <span
       role="status"
-      aria-label={label}
+      aria-label={label ?? translateNow('Loading')}
       className={cn(
         'animate-homeio-spin inline-block shrink-0 rounded-full border-[2.5px] border-current border-t-transparent text-accent-fill',
         className,

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { AppProviders } from "@/components/providers/app-providers";
+import { requestLanguage } from "@/lib/i18n/server";
 import "./globals.css";
 
 // Fonts ship with Homeio (SIL OFL, from Fontsource): a build that fetched them
@@ -52,20 +53,23 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // The UI language is a per-browser preference mirrored into a cookie, so the
+  // first paint is already in it instead of flashing English.
+  const language = await requestLanguage();
   return (
-    <html lang="en" suppressHydrationWarning={true}>
+    <html lang={language} suppressHydrationWarning={true}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
       <body
         className={`${figtree.variable} ${jetbrainsMono.variable} font-sans antialiased`}
       >
-        <AppProviders>{children}</AppProviders>
+        <AppProviders language={language}>{children}</AppProviders>
       </body>
     </html>
   );
