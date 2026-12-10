@@ -3140,4 +3140,5 @@ export const messages: MessageCatalog = {
   "You stay on {version} for now": "Vous restez en {version} pour l’instant",
   "This server runs a beta, which is newer than the latest stable release. Homeio never installs an older version, so no more betas are offered and the next update is the first stable release newer than this one ({stable} or later).": "Ce serveur utilise une bêta, plus récente que la dernière version stable. Homeio n’installe jamais une version plus ancienne : aucune autre bêta n’est proposée et la prochaine mise à jour sera la première version stable plus récente que celle-ci ({stable} ou ultérieure).",
   "From now on only stable releases are offered.": "Désormais, seules les versions stables sont proposées.",
+  "New folder or file": "Nouveau dossier ou fichier",
 };

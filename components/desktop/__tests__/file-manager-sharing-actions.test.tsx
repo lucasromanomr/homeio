@@ -143,6 +143,20 @@ describe("FileManager sharing and actions", () => {
     });
   });
 
+  it("creates a folder from the toolbar's New button, reachable on touch", async () => {
+    await renderFileManager();
+
+    const newButton = screen.getByRole("button", { name: "New" });
+    fireEvent.pointerDown(newButton, { button: 0, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /new folder/i }));
+    fireEvent.change(screen.getByLabelText("Folder name"), { target: { value: "From toolbar" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+
+    await waitFor(() => {
+      expect(mockUseCreateFolder.mock.results[0]?.value?.mutateAsync).toHaveBeenCalledWith({ parentPath: "", name: "From toolbar" });
+    });
+  });
+
   it("copies and pastes using context menu", async () => {
     mockUseFilesDirectory.mockReturnValue(mockDirectory([{ name: "FolderToShare", path: "FolderToShare", type: "folder" }]));
     await renderFileManager();

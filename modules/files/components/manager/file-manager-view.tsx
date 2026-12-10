@@ -391,6 +391,7 @@ export function FileManagerView({
             onToggleIncludeHidden={() => dispatch({ type: "TOGGLE_INCLUDE_HIDDEN" })}
             onToggleSortDir={() => dispatch({ type: "TOGGLE_SORT_DIR" })}
             onUploadInputChange={startUpload}
+            onCreateEntry={(kind) => dispatch({ type: "OPEN_CREATE_ENTRY_DIALOG", kind })}
           />
         </div>
         {almostFull && onDataDisk && !isTrashView ? <DiskFullBanner space={space} onFreeUp={() => setFreeUpOpen(true)} /> : null}

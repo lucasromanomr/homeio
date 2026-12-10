@@ -59,6 +59,7 @@ export {
   FileCode,
   FileCog,
   FileImage,
+  FilePlus,
   FileText,
   FileVideo,
   Film,
