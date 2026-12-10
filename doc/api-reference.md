@@ -80,6 +80,12 @@ Docker stats SSE events: `stats.updated`, `heartbeat`.
 | `GET` | `/api/v1/files/content` | Y | Read file content |
 | `PUT` | `/api/v1/files/content` | Y | Write text file |
 | `GET` | `/api/v1/files/asset` | Y | Stream asset content |
+| `POST` | `/api/v1/files/media/play` | Y | Decide how a video plays; starts an HLS stream when needed |
+| `GET/DELETE` | `/api/v1/files/media/sessions/[id]` | Y | Stream status and heartbeat / stop it (POST also stops, for beacons) |
+| `GET` | `/api/v1/files/media/sessions/[id]/[file]` | Y | Stream playlist and segments |
+| `GET` | `/api/v1/files/media/audio` | Y | A song, converted to AAC when the browser can't decode it |
+| `GET` | `/api/v1/files/media/subtitles` | Y | A subtitle track as WebVTT |
+| `GET` | `/api/v1/files/media/capabilities` | Y | ffmpeg and the video encoder in use |
 | `GET` | `/api/v1/files/download` | Y | Download file |
 | `POST` | `/api/v1/files/upload` | Y | Upload files |
 | `POST` | `/api/v1/files/ops` | Y | Create/rename/paste/info/star operations |
