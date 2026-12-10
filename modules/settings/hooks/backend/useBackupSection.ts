@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { dispatchDesktopNotificationEvent } from "@/lib/desktop/notification-events";
 import type { SetupRestoreRequest } from "@/lib/shared/contracts/onboarding";
-import type { SystemBackupListResponse, SystemBackupSettings } from "@/lib/shared/contracts/system";
+import type { SystemBackupListResponse, SystemBackupSettingsInput } from "@/lib/shared/contracts/system";
 import { queryKeys } from "@/lib/shared/query-keys";
 import { useElevation } from "@/modules/auth/elevation/elevation-provider";
 import {
@@ -43,13 +43,9 @@ export function useBackupSection() {
 
   const backupRunMutation = useMutation({
     mutationFn: runBackupNowRequest,
-    onSuccess: async (data) => {
-      dispatchDesktopNotificationEvent({
-        id: `backup-run-${data.backup.id}`,
-        title: "Backup Completed",
-        message: `Backup ${data.backup.id} finished successfully.`,
-        kind: "backup-report",
-      });
+    // The backup goes on in the background: the desktop's progress card
+    // follows it and reports how it ended.
+    onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.systemBackups });
     },
     onError: (error) => {
@@ -91,6 +87,8 @@ export function useBackupSection() {
       dayOfWeek: "sunday" as const,
       time: "03:00",
       retentionCount: 7,
+      scope: "full" as const,
+      excludedPaths: [] as string[],
     };
 
     return {
@@ -103,6 +101,7 @@ export function useBackupSection() {
       backups: snapshot?.backups ?? [],
       backupRoot: snapshot?.backupRoot ?? DEFAULT_BACKUP_ROOT,
       availability: snapshot?.availability ?? null,
+      run: snapshot?.run ?? null,
       isLoading: backupsQuery.isLoading,
       runNow: {
         isPending: backupRunMutation.isPending,
@@ -127,7 +126,7 @@ export function useBackupSection() {
 
   return {
     backup,
-    saveBackupSettings: async (input: SystemBackupSettings) => {
+    saveBackupSettings: async (input: SystemBackupSettingsInput) => {
       await backupSettingsMutation.mutateAsync(input);
     },
     runBackupNow: async () => {

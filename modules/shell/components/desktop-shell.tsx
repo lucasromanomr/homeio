@@ -45,6 +45,7 @@ import {
   useDesktopTour,
 } from "@/modules/shell/components/desktop-tour";
 import { UpdateReminder } from "@/modules/system/components/update-reminder";
+import { BackupRunIndicator } from "@/modules/system/components/backup-run-indicator";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { resolveWallpaperSrc } from "@/lib/desktop/appearance";
@@ -211,6 +212,8 @@ function DesktopShellInner() {
   const closePanel = useCallback(() => setPanel(null), []);
   const lock = useDesktopLock(currentUser?.locked, closePanel);
   const setLockState = lock.setLockState;
+  // The update reminder and the backup progress card wait for an unlocked, real session.
+  const showDesktopCards = !lock.isLocked && !currentUser?.isDemoMode;
   useDesktopShortcuts(setPanel, setLockState);
   usePowerActionCompletionNotice(rebootRecovery);
   const taskbar = useTaskbarEntries(windows, appWindowTarget?.target ?? null, consoleMachine);
@@ -714,9 +717,11 @@ function DesktopShellInner() {
       />
 
       <UpdateReminder
-        enabled={!lock.isLocked && !currentUser?.isDemoMode}
+        enabled={showDesktopCards}
         onOpenDetails={() => openSettingsSection("updates")}
       />
+
+      <BackupRunIndicator enabled={showDesktopCards} onOpenDetails={() => openSettingsSection("backup")} />
 
       {lock.isLocked && (
         <SignInScreen

@@ -97,12 +97,27 @@ async function targetFolder(config: Stored) {
   return { dir: resolved.absolutePath, label: `${share.share} on ${share.host}` };
 }
 
+/** Half-written encrypted copies (the server went down mid-copy) older than an hour: never a usable backup. */
+async function removeStalePartials(dir: string) {
+  const entries = await readdir(dir).catch(() => [] as string[]);
+  await Promise.all(
+    entries
+      .filter((entry) => /^\.backup-.*\.enc\.part$/.test(entry))
+      .map(async (entry) => {
+        const target = path.join(dir, entry);
+        const info = await stat(target).catch(() => null);
+        if (info && Date.now() - info.mtimeMs > 60 * 60_000) await rm(target, { force: true }).catch(() => undefined);
+      }),
+  );
+}
+
 /** Copies one backup archive; throws on failure (the caller decides how loud). */
 export async function copyBackupOffsite(archivePath: string, force = false) {
   const config = parse(await readSetting("offsiteJson"));
   if (!config.enabled && !force) return null;
   const { dir, label } = await targetFolder(config);
   const name = path.basename(archivePath);
+  await removeStalePartials(dir);
   try {
     if (config.encrypt) {
       const password = openSecret(await readSetting("offsitePasswordSecret"));

@@ -1,4 +1,4 @@
-import type { SystemBackupListResponse } from "@/lib/shared/contracts/system";
+import type { SystemBackupRunAcceptedResponse } from "@/lib/shared/contracts/system";
 
 export type ScheduledRebootConfig = {
   enabled: boolean;
@@ -14,7 +14,5 @@ export type ScheduledRebootConfig = {
   time: string;
 };
 
-export type BackupRunAcceptedResponse = {
-  accepted: boolean;
-  backup: SystemBackupListResponse["backups"][number];
-};
+/** The backup goes on in the background; the backups snapshot's `run` follows it. */
+export type BackupRunAcceptedResponse = SystemBackupRunAcceptedResponse;

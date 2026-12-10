@@ -190,8 +190,10 @@ Contract: `lib/shared/contracts/scheduled-tasks.ts`.
 | `POST` | `/api/v1/system/updates/check` | Y | Check for updates |
 | `POST` | `/api/v1/system/updates/apply` | Y | Apply update |
 | `GET` | `/api/v1/system/backups` | Y | List backups |
-| `POST` | `/api/v1/system/backups/run` | Y | Run backup |
-| `PUT` | `/api/v1/system/backups/settings` | Y | Save backup settings |
+| `POST` | `/api/v1/system/backups/run` | Y | Start a backup in the background (202 with `runId`; 409 while one runs) |
+| `DELETE` | `/api/v1/system/backups/run` | Y | Stop the running backup (`?runId=` to name it); it keeps nothing |
+| `PUT` | `/api/v1/system/backups/settings` | Y | Save the backup schedule and contents (`scope`, `excludedPaths`, both optional) |
+| `GET` | `/api/v1/system/backups/folders` | Y | Top-level data-root folders with sizes, to choose what a backup skips |
 | `POST` | `/api/v1/system/backups/[backupId]/restore` | Y | Restore backup |
 | `GET` | `/api/v1/system/power/capabilities` | Y | Power capabilities |
 | `GET` | `/api/v1/system/power/schedule` | Y | Reboot schedule |
