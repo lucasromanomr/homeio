@@ -53,6 +53,22 @@ const SCREEN_GAP = 12;
  */
 const COMPACT_VIEWPORT_WIDTH = 640;
 const COMPACT_VIEWPORT_HEIGHT = 500;
+/** Up to this width a window opens maximized, whatever the pointer. */
+const MAXIMIZED_VIEWPORT_WIDTH = 900;
+/** On a touch screen, a short side up to this is a phone or a tablet. */
+const TABLET_SHORT_SIDE = 1024;
+
+/**
+ * Whether a window starts maximized: on a phone or tablet held either way,
+ * and on any narrow screen, a floating window only leaves a strip of
+ * desktop around it that is too small to use. It can still be restored.
+ */
+export function opensMaximized(): boolean {
+  if (typeof window === "undefined") return false;
+  if (window.innerWidth < MAXIMIZED_VIEWPORT_WIDTH) return true;
+  const touch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+  return touch && Math.min(window.innerWidth, window.innerHeight) <= TABLET_SHORT_SIDE;
+}
 
 /** Never shrink a window past the point where its own chrome stops working. */
 const MIN_WINDOW_WIDTH = 420;
@@ -157,7 +173,7 @@ export function Window({
 }: WindowProps) {
   const t = useT();
   const [rect, setRect] = useState<Rect | null>(null);
-  const [isMaximized, setIsMaximized] = useState(false);
+  const [isMaximized, setIsMaximized] = useState(opensMaximized);
   const [isCompact, setIsCompact] = useState(false);
   const [isInteracting, setIsInteracting] = useState(false);
   const [leadingSlot, setLeadingSlot] = useState<HTMLElement | null>(null);
