@@ -5,6 +5,7 @@ import { lstat, mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { logServerAction } from "@/lib/server/logging/logger";
 import * as sharing from "@/lib/server/platform/sharing";
+import * as systemd from "@/lib/server/platform/systemd";
 import { isCommandMissing } from "@/lib/server/platform/process";
 import {
   deleteLocalShareFromDb,
@@ -53,6 +54,51 @@ export class LocalSharingError extends Error {
     this.name = "LocalSharingError";
     this.code = options?.code ?? "internal_error";
     this.statusCode = options?.statusCode ?? 500;
+  }
+}
+
+/**
+ * The install script disables `smbd` and `wsdd2` at boot ("let Home io manage
+ * these when needed"), so nothing serves a share after the first reboot unless
+ * this module starts them. `net usershare add` also refuses to resolve
+ * `Everyone` to a SID while `smbd` is down, so sharing a folder fails outright
+ * on a rebooted server.
+ */
+const SAMBA_UNIT = "smbd";
+/** Makes the server show up under "Network" in Windows Explorer. Optional. */
+const DISCOVERY_UNIT = "wsdd2";
+
+async function enableUnit(unit: string) {
+  if ((await systemd.isActive(unit)) === "active") return;
+  await systemd.enable(unit, { now: true });
+}
+
+async function ensureSambaRunning() {
+  try {
+    await enableUnit(SAMBA_UNIT);
+  } catch (error) {
+    // The usershare command that follows reports the real failure.
+    logServerAction({
+      level: "warn",
+      layer: "service",
+      action: "files.local-share.samba.start",
+      status: "error",
+      message: "Unable to start the Samba service for shared folders",
+      error,
+    });
+  }
+
+  try {
+    await enableUnit(DISCOVERY_UNIT);
+  } catch (error) {
+    logServerAction({
+      level: "warn",
+      layer: "service",
+      action: "files.local-share.discovery.start",
+      status: "error",
+      message: "Unable to start Windows network discovery (wsdd2)",
+      error,
+    });
   }
 }
 
@@ -145,6 +191,14 @@ function isUsershareMissingError(error: unknown) {
     text.includes("not found") ||
     text.includes("unknown service") ||
     text.includes("no such file")
+  );
+}
+
+function isSambaDownError(error: unknown) {
+  const text = errorText(error);
+  return (
+    text.includes("smbd is not running") ||
+    text.includes("cannot convert name")
   );
 }
 
@@ -290,6 +344,16 @@ function mapFsError(
   }
 
   const nodeError = error as NodeJS.ErrnoException;
+  if (isSambaDownError(error)) {
+    return new LocalSharingError(
+      "The file sharing service (Samba) is not running on this server",
+      {
+        code: failureCode,
+        statusCode: 503,
+        cause: error,
+      },
+    );
+  }
   if (isCommandUnavailableError(error)) {
     return new LocalSharingError(
       "Required sharing command is unavailable on this server",
@@ -680,6 +744,7 @@ export async function addLocalFolderShare(
       const reserved = await reserveLocalShare(source.relativePath, preferredName);
 
       try {
+        await ensureSambaRunning();
         const exportTarget = await resolveExportPath(reserved.sharedPath);
         await ensureShareMounted(source.absolutePath, exportTarget.absolutePath);
         await ensureUsershareExported(
@@ -804,4 +869,52 @@ export async function removeLocalFolderShare(shareId: string) {
       id: record.id,
     };
   });
+}
+
+/**
+ * Brings every saved share back after a restart.
+ *
+ * Neither half of a share survives a reboot on its own: the bind mount under
+ * `Shared/` is gone, and `smbd` is disabled at boot by the installer. The
+ * usershare definition does survive, so before this a rebooted server listed
+ * the share on the network with an empty folder behind it, or not at all.
+ *
+ * Best effort and per share: one folder that was deleted or moved must not
+ * keep the others offline.
+ */
+export async function restoreLocalFolderShares() {
+  const records = await listLocalSharesFromDb();
+  const result = { restored: 0, failed: 0 };
+  if (records.length === 0) return result;
+
+  await ensureSambaRunning();
+
+  for (const record of records) {
+    await withOperationLock(`share:${record.id}`, async () => {
+      try {
+        const source = await resolveSourcePath(record.sourcePath);
+        const exportTarget = await resolveExportPath(record.sharedPath);
+        await ensureShareMounted(source.absolutePath, exportTarget.absolutePath);
+        await ensureUsershareExported(record.shareName, exportTarget.absolutePath);
+        result.restored += 1;
+      } catch (error) {
+        result.failed += 1;
+        logServerAction({
+          level: "warn",
+          layer: "service",
+          action: "files.local-share.restore",
+          status: "error",
+          message: "Unable to restore a shared folder after restart",
+          meta: {
+            shareId: record.id,
+            sourcePath: record.sourcePath,
+            sharedPath: record.sharedPath,
+          },
+          error,
+        });
+      }
+    });
+  }
+
+  return result;
 }
