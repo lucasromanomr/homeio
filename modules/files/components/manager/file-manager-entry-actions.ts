@@ -407,6 +407,41 @@ export function useFileManagerEntryActions({
       }
     }
 
+    async function copyText(text: string, successMessage: string) {
+      try {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+        else {
+          const el = document.createElement("textarea");
+          el.value = text;
+          el.style.position = "fixed";
+          el.style.opacity = "0";
+          document.body.appendChild(el);
+          el.select();
+          const ok = document.execCommand("copy");
+          document.body.removeChild(el);
+          if (!ok) throw new Error("execCommand failed");
+        }
+        toast.success(successMessage);
+      } catch {
+        toast.error(t("Could not copy automatically"), { description: text });
+      }
+    }
+
+    /**
+     * The address another computer opens a shared folder at: smb://host/name
+     * for a Mac, an iPhone or Linux, \\host\name for Windows Explorer.
+     */
+    async function handleCopyNetworkPath(shareName: string, style: "smb" | "windows") {
+      const networkBase = systemNetworkAddress || systemHostname;
+      if (!networkBase) {
+        toast.error(t("This server has no network address yet"));
+        return;
+      }
+      const address =
+        style === "windows" ? `\\\\${networkBase}\\${shareName}` : `smb://${networkBase}/${shareName}`;
+      await copyText(address, t("Network path copied"));
+    }
+
     async function handleCopyEntryPath(entry: FileEntry) {
       const basePath = filesRootPath ? `${filesRootPath}/${entry.path}` : `/${entry.path}`;
       const networkBase = systemNetworkAddress || systemHostname;
@@ -418,23 +453,7 @@ export function useFileManagerEntryActions({
           : networkBase && entry.path === "Shared"
             ? `smb://${networkBase}`
             : basePath;
-      try {
-        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(fullPath);
-        else {
-          const el = document.createElement("textarea");
-          el.value = fullPath;
-          el.style.position = "fixed";
-          el.style.opacity = "0";
-          document.body.appendChild(el);
-          el.select();
-          const ok = document.execCommand("copy");
-          document.body.removeChild(el);
-          if (!ok) throw new Error("execCommand failed");
-        }
-        toast.success(t("Path copied to clipboard"));
-      } catch {
-        toast.error(t("Could not copy automatically"), { description: fullPath });
-      }
+      await copyText(fullPath, t("Path copied to clipboard"));
     }
 
     async function handleSaveOpenFile() {
@@ -470,6 +489,7 @@ export function useFileManagerEntryActions({
       confirmDeleteForever,
       confirmEmptyTrash,
       handleCopyEntryPath,
+      handleCopyNetworkPath,
       handleDeleteFromTrash,
       handleDownloadEntries,
       handleEmptyTrash,
