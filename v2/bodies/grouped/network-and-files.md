@@ -299,7 +299,7 @@ None of the four changes has a database migration. New state on disk: `/var/lib/
 
 ## Checklist
 
-- [x] `npm run test` passes (1929 tests in 349 files)
+- [x] `npm run test` passes (1931 tests in 349 files)
 - [x] `npm run lint` passes (0 errors; 200 warnings: the 197 already on `v2.0`, plus complexity/length on `VideoPlayer` and on the new `WifiCard`)
 - [x] If UI change — screenshot or description of how to verify included below
 

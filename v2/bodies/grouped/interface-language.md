@@ -47,7 +47,7 @@ Makes the **Language** setting in **Settings › General** change the interface 
 
 ## Checklist
 
-- [x] `npm run test` passes (341 files, 1857 tests; includes the catalog test)
+- [x] `npm run test` passes (341 files, 1859 tests; includes the catalog test)
 - [x] `npm run lint` passes (0 errors; the 197 warnings, from the complexity and function-length rules, are the same ones already on `v2.0`, no new ones); `npx tsc --noEmit` and `npm run build` pass
 - [x] If UI change — screenshot or description of how to verify included below
 
