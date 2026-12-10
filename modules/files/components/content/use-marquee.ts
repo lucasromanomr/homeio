@@ -70,6 +70,11 @@ export function useMarquee<T extends HTMLElement>({
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<T>) => {
       if (!enabled || event.button !== 0) return;
+      // A finger on the background scrolls the list. Rubber-band selection
+      // would grab the first few pixels of that swipe, select whatever the
+      // band crossed and then lose the pointer to the scroll. On touch,
+      // selection comes from a long press instead.
+      if (event.pointerType === "touch") return;
       const target = event.target as HTMLElement;
       // Presses on an item, a control or a field keep their own behaviour.
       // Only matches inside the area count: the window around it is a dialog.
@@ -156,7 +161,8 @@ export function useMarquee<T extends HTMLElement>({
       if (!active || event.pointerId !== active.pointerId) return;
       if (frame.current !== null) window.cancelAnimationFrame(frame.current);
       frame.current = null;
-      if (!active.active) callbacks.current.onBackgroundClick(active.additive);
+      // A cancelled press (the browser took it over) is not a click.
+      if (!active.active && event.type === "pointerup") callbacks.current.onBackgroundClick(active.additive);
       drag.current = null;
       setBand(null);
     }

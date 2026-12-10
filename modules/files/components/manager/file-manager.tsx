@@ -80,6 +80,8 @@ import {
 export function FileManager({ openRequest }: { openRequest?: { nonce: number; path: string[] } | null } = {}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const lastPointerType = useTouchEntryPress(rootRef);
+  /** The selection only holds what a long press picked to show its menu. */
+  const selectedForMenu = useRef(false);
   const statusNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const uploadAbortControllerRef = useRef<AbortController | null>(null);
@@ -338,8 +340,13 @@ export function FileManager({ openRequest }: { openRequest?: { nonce: number; pa
     rootRef.current?.focus({ preventScroll: true });
     // A finger has no double-click: a tap opens, as in any phone's file app,
     // unless items are already being picked (then it adds or removes this one).
+    // The item a long press selected for its menu is not a pick: once the
+    // menu is gone, the next tap opens again.
     const modified = event.ctrlKey || event.metaKey || event.shiftKey;
-    if (lastPointerType.current !== "mouse" && !modified && state.selection.selected.size === 0) {
+    const picking = state.selection.selected.size > 0 && !selectedForMenu.current;
+    selectedForMenu.current = false;
+    if (lastPointerType.current !== "mouse" && !modified && !picking) {
+      if (state.selection.selected.size > 0) dispatch({ type: "CLEAR_SELECTION" });
       navigateTo(entry);
       return;
     }
@@ -467,6 +474,7 @@ export function FileManager({ openRequest }: { openRequest?: { nonce: number; pa
         event.stopPropagation();
         rootRef.current?.focus({ preventScroll: true });
         const selection = contextClickItem(state.selection, entry.path);
+        selectedForMenu.current = lastPointerType.current !== "mouse" && state.selection.selected.size <= 1;
         setSelection(selection);
         const targets = selectedInOrder(selection, order)
           .map((path) => entriesByPath.get(path))
