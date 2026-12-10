@@ -3,6 +3,7 @@ import { networkInterfaces } from "node:os";
 import dbus from "dbus-next";
 import {
   ADDRESS_ROLLBACK_SECONDS,
+  CHANGE_ROLLBACK_SECONDS,
   DBUS_ACTIVE_CONNECTION_IFACE,
   DBUS_IP4_CONFIG_IFACE,
   CONNECT_RATE_LIMIT_PER_MINUTE,
@@ -20,6 +21,7 @@ import {
   WIRED_DEVICE_TYPES,
   DBUS_PATH,
 } from "./config.mjs";
+import { DEFAULT_POLICY_PATH, leavesAnotherWayOut, readPolicy, routeMetricPlan, writePolicy } from "./network-policy.mjs";
 import { HelperServiceError } from "./errors.mjs";
 import { withTimeout } from "./async-utils.mjs";
 
@@ -104,7 +106,40 @@ function withIpv4(settings, fixed) {
   return { ...settings, ipv4 };
 }
 
-function createNetworkService({ log }) {
+/** NetworkManager device states, as the Settings page needs them. */
+function deviceStateName(state) {
+  if (state === DEVICE_STATE_ACTIVATED) return "connected";
+  if (state >= 40 && state < DEVICE_STATE_ACTIVATED) return "connecting";
+  if (state === 30) return "disconnected";
+  return "unavailable";
+}
+
+/** An int64 from DBus (BigInt) or a plain number, as a number; null when absent. */
+function toMetric(value) {
+  const raw = dbusVariantValue(value);
+  if (typeof raw === "bigint") return Number(raw);
+  if (typeof raw === "number") return raw;
+  return null;
+}
+
+/** A copy of an applied connection with the route metric changed, ready for Device.Reapply. */
+function withRouteMetric(settings, metric) {
+  const next = { ...settings };
+  for (const family of ["ipv4", "ipv6"]) {
+    if (!settings[family]) continue;
+    const section = { ...settings[family] };
+    // Legacy keys repeat address-data/route-data and NetworkManager rejects a mismatch.
+    if (section["address-data"]) delete section.addresses;
+    if (section["route-data"]) delete section.routes;
+    section["route-metric"] = new Variant("x", BigInt(metric));
+    next[family] = section;
+  }
+  return next;
+}
+
+const CHECKPOINT_DELETE_NEW_CONNECTIONS = 0x02;
+
+function createNetworkService({ log, policyPath = DEFAULT_POLICY_PATH }) {
   const connectAttempts = new Map();
   let bus = null;
 
@@ -501,16 +536,28 @@ function createNetworkService({ log }) {
     if (!status.connected || !status.iface) {
       throw new HelperServiceError("No active network connection", { code: "invalid_request", statusCode: 409 });
     }
-    const { nm } = await getNmRoot();
+    const { nm, props: nmProps } = await getNmRoot();
+    // With cable and Wi-Fi both up, the address to change is the one on the
+    // connection carrying the traffic, not whichever radio is associated.
+    const primaryActive = String(await getProperty(nmProps, DBUS_IFACE, "PrimaryConnection").catch(() => "/"));
+    let primaryIface = null;
+    if (primaryActive && primaryActive !== "/") {
+      const devicePaths = (await getProperty((await getProxyObject(primaryActive)).getInterface(DBUS_PROPS_IFACE), DBUS_ACTIVE_CONNECTION_IFACE, "Devices").catch(() => [])) ?? [];
+      if (devicePaths[0]) {
+        primaryIface = String(await getProperty((await getProxyObject(devicePaths[0])).getInterface(DBUS_PROPS_IFACE), DBUS_DEVICE_IFACE, "Interface").catch(() => "")) || null;
+      }
+    }
+    const wanted = primaryIface ?? status.iface;
+    const ipv4 = primaryIface ? resolveInterfaceIpv4(primaryIface) : status.ipv4;
     for (const path of await withTimeout(nm.GetDevices())) {
       const object = await getProxyObject(path);
       const props = object.getInterface(DBUS_PROPS_IFACE);
-      if (String(await getProperty(props, DBUS_DEVICE_IFACE, "Interface")) !== status.iface) continue;
+      if (String(await getProperty(props, DBUS_DEVICE_IFACE, "Interface")) !== wanted) continue;
       const activePath = String(await getProperty(props, DBUS_DEVICE_IFACE, "ActiveConnection"));
       const active = (await getProxyObject(activePath)).getInterface(DBUS_PROPS_IFACE);
       const connectionPath = String(await getProperty(active, DBUS_ACTIVE_CONNECTION_IFACE, "Connection"));
       const connection = (await getProxyObject(connectionPath)).getInterface(DBUS_SETTINGS_CONNECTION_IFACE);
-      return { nm, status, devicePath: path, props, connectionPath, connection };
+      return { nm, status: { ...status, iface: wanted, ipv4 }, devicePath: path, props, connectionPath, connection };
     }
     throw new HelperServiceError("The active device went away", { code: "internal_error", statusCode: 500 });
   }
@@ -572,6 +619,329 @@ function createNetworkService({ log }) {
     const { nm } = await getNmRoot();
     await withTimeout(nm.CheckpointDestroy(checkpoint));
     return getIpv4Config();
+  }
+
+
+  // ---------------------------------------------------------------------------
+  // Settings › Network: which connection is the main one, and Wi-Fi.
+  // Every change that could cut the server off waits for the browser to
+  // confirm it (POST /network/confirm). Unconfirmed, it is undone after
+  // CHANGE_ROLLBACK_SECONDS — by the helper, and by a NetworkManager
+  // checkpoint where one applies, in case the helper itself goes away.
+  // ---------------------------------------------------------------------------
+
+  const pendingChanges = new Map();
+
+  function registerPendingChange({ checkpoint = null, revert, keep }) {
+    const token = randomUUID();
+    const timer = setTimeout(async () => {
+      pendingChanges.delete(token);
+      log({ level: "warn", action: "dbus.network.change.revert", status: "info", message: "Change not confirmed in time; undoing it" });
+      try {
+        await revert();
+      } catch (error) {
+        log({ level: "warn", action: "dbus.network.change.revert", status: "error", message: "Undoing the change failed", error });
+      }
+    }, Math.max(1, CHANGE_ROLLBACK_SECONDS - 3) * 1000);
+    timer.unref?.();
+    pendingChanges.set(token, { timer, checkpoint, keep });
+    return { token, rollbackSeconds: CHANGE_ROLLBACK_SECONDS };
+  }
+
+  /** The browser reached the server after the change: keep it. */
+  async function confirmChange({ token }) {
+    const pending = pendingChanges.get(token);
+    if (!pending) {
+      throw new HelperServiceError("That change was already undone or kept", { code: "invalid_request", statusCode: 410 });
+    }
+    clearTimeout(pending.timer);
+    pendingChanges.delete(token);
+    if (pending.checkpoint) {
+      const { nm } = await getNmRoot();
+      await withTimeout(nm.CheckpointDestroy(pending.checkpoint)).catch(() => undefined);
+    }
+    await pending.keep?.();
+    return getNetworkDevices();
+  }
+
+  async function getAppliedConnectionPath(props) {
+    const activePath = String(await getProperty(props, DBUS_DEVICE_IFACE, "ActiveConnection"));
+    if (!activePath || activePath === "/") return { activePath: null, connectionPath: null };
+    const active = (await getProxyObject(activePath)).getInterface(DBUS_PROPS_IFACE);
+    const connectionPath = String(await getProperty(active, DBUS_ACTIVE_CONNECTION_IFACE, "Connection"));
+    return { activePath, connectionPath };
+  }
+
+  /**
+   * The wired and Wi-Fi devices NetworkManager manages, with what Settings
+   * shows for each. Docker bridges, veths and Tailscale are left out: they
+   * are unmanaged or not Ethernet/Wi-Fi.
+   */
+  async function listManagedDevices() {
+    const { nm, props: nmProps } = await getNmRoot();
+    const primaryActive = String(await getProperty(nmProps, DBUS_IFACE, "PrimaryConnection").catch(() => "/"));
+    const devices = [];
+    for (const path of await withTimeout(nm.GetDevices())) {
+      const object = await getProxyObject(path);
+      const props = object.getInterface(DBUS_PROPS_IFACE);
+      const type = Number(await getProperty(props, DBUS_DEVICE_IFACE, "DeviceType"));
+      if (type !== DEVICE_TYPE_WIFI && !WIRED_DEVICE_TYPES.has(type)) continue;
+      const managed = await getProperty(props, DBUS_DEVICE_IFACE, "Managed").catch(() => true);
+      const state = Number(await getProperty(props, DBUS_DEVICE_IFACE, "State"));
+      if (managed === false || state <= 10) continue;
+      const iface = String(await getProperty(props, DBUS_DEVICE_IFACE, "Interface"));
+      const kind = type === DEVICE_TYPE_WIFI ? "wireless" : "wired";
+
+      const { activePath, connectionPath } = await getAppliedConnectionPath(props).catch(() => ({ activePath: null, connectionPath: null }));
+      let connectionId = null;
+      let profileMetric = -1;
+      if (connectionPath && connectionPath !== "/") {
+        const settings = await withTimeout((await getProxyObject(connectionPath)).getInterface(DBUS_SETTINGS_CONNECTION_IFACE).GetSettings()).catch(() => null);
+        connectionId = settings ? String(dbusVariantValue(settings.connection?.id) ?? "") || null : null;
+        profileMetric = settings ? (toMetric(settings.ipv4?.["route-metric"]) ?? -1) : -1;
+      }
+
+      let ipv4 = null;
+      let gateway = null;
+      let metric = null;
+      const ip4Path = String(await getProperty(props, DBUS_DEVICE_IFACE, "Ip4Config").catch(() => "/"));
+      if (state === DEVICE_STATE_ACTIVATED && ip4Path && ip4Path !== "/") {
+        const ip4 = (await getProxyObject(ip4Path)).getInterface(DBUS_PROPS_IFACE);
+        const addresses = (await getProperty(ip4, DBUS_IP4_CONFIG_IFACE, "AddressData").catch(() => [])) ?? [];
+        ipv4 = addresses[0] ? String(dbusVariantValue(addresses[0].address)) : resolveInterfaceIpv4(iface);
+        gateway = String((await getProperty(ip4, DBUS_IP4_CONFIG_IFACE, "Gateway").catch(() => "")) ?? "") || null;
+        const routes = (await getProperty(ip4, DBUS_IP4_CONFIG_IFACE, "RouteData").catch(() => [])) ?? [];
+        const defaultRoute = routes.find((route) => dbusVariantValue(route.dest) === "0.0.0.0" && Number(dbusVariantValue(route.prefix)) === 0);
+        metric = defaultRoute ? toMetric(defaultRoute.metric) : null;
+      }
+
+      let ssid = null;
+      let signalPercent = null;
+      if (kind === "wireless" && state === DEVICE_STATE_ACTIVATED) {
+        const ap = await getAccessPointSnapshot(await getProperty(props, DBUS_WIRELESS_IFACE, "ActiveAccessPoint").catch(() => "/")).catch(() => null);
+        ssid = ap?.ssid ?? null;
+        signalPercent = ap?.signalPercent ?? null;
+      }
+
+      devices.push({
+        path,
+        object,
+        iface,
+        kind,
+        state: deviceStateName(state),
+        connection: connectionId,
+        ssid,
+        signalPercent,
+        ipv4,
+        gateway,
+        metric,
+        profileMetric,
+        primary: Boolean(activePath) && activePath === primaryActive,
+      });
+    }
+    return devices;
+  }
+
+  function publicDevice(device) {
+    const { path: _path, object: _object, profileMetric: _profileMetric, ...rest } = device;
+    return rest;
+  }
+
+  async function listSavedWifi(activeSsids) {
+    const saved = (await listSavedConnections()).filter((connection) => connection.type === "802-11-wireless");
+    const bySsid = new Map();
+    for (const connection of saved) {
+      const ssid = connection.ssid || connection.id;
+      if (!ssid || bySsid.has(ssid)) continue;
+      bySsid.set(ssid, { ssid, active: activeSsids.has(ssid) });
+    }
+    return [...bySsid.values()].sort((left, right) => Number(right.active) - Number(left.active) || left.ssid.localeCompare(right.ssid));
+  }
+
+  /** Everything Settings › Network › Connections shows. */
+  async function getNetworkDevices() {
+    const { props } = await getNmRoot();
+    const devices = await listManagedDevices();
+    const hasWifi = devices.some((device) => device.kind === "wireless");
+    const wifiEnabled = Boolean(await getProperty(props, DBUS_IFACE, "WirelessEnabled").catch(() => false));
+    const wifiHardwareEnabled = Boolean(await getProperty(props, DBUS_IFACE, "WirelessHardwareEnabled").catch(() => true));
+    const activeSsids = new Set(devices.map((device) => device.ssid).filter(Boolean));
+    const policy = await readPolicy(policyPath);
+    return {
+      devices: devices.map(publicDevice),
+      primary: policy.primary,
+      wifi: { present: hasWifi, enabled: wifiEnabled, hardwareEnabled: wifiHardwareEnabled },
+      saved: hasWifi ? await listSavedWifi(activeSsids) : [],
+    };
+  }
+
+  /** Reapply route metrics so `primary` carries the default route; null goes back to NetworkManager's order. */
+  async function applyPrimary(primary, devices) {
+    const connected = (devices ?? (await listManagedDevices())).filter((device) => device.state === "connected");
+    const withApplied = [];
+    for (const device of connected) {
+      const deviceInterface = device.object.getInterface(DBUS_DEVICE_IFACE);
+      const [applied, version] = await withTimeout(deviceInterface.GetAppliedConnection(0));
+      withApplied.push({ ...device, deviceInterface, applied, version, appliedMetric: toMetric(applied.ipv4?.["route-metric"]) ?? -1 });
+    }
+    const plan = routeMetricPlan(withApplied, primary);
+    for (const step of plan) {
+      const device = withApplied.find((entry) => entry.iface === step.iface);
+      await withTimeout(device.deviceInterface.Reapply(withRouteMetric(device.applied, step.metric), device.version, 0), 10_000);
+    }
+    return plan;
+  }
+
+  async function setPrimary({ iface }) {
+    const devices = await listManagedDevices();
+    if (iface) {
+      const target = devices.find((device) => device.iface === iface);
+      if (!target) throw new HelperServiceError("That connection does not exist", { code: "invalid_request", statusCode: 404 });
+      if (target.state !== "connected" || !target.gateway) {
+        throw new HelperServiceError("That connection is not connected to a router, so it cannot be the main one", { code: "invalid_request", statusCode: 409 });
+      }
+    }
+    const { nm } = await getNmRoot();
+    const before = (await readPolicy(policyPath)).primary;
+    const paths = devices.filter((device) => device.state === "connected").map((device) => device.path);
+    const checkpoint = paths.length ? String(await withTimeout(nm.CheckpointCreate(paths, CHANGE_ROLLBACK_SECONDS + 15, 0))) : null;
+    try {
+      await applyPrimary(iface ?? null, devices);
+    } catch (error) {
+      if (checkpoint) await nm.CheckpointRollback(checkpoint).catch(() => undefined);
+      throw new HelperServiceError("NetworkManager refused the change", { code: "internal_error", statusCode: 500, cause: error });
+    }
+    return registerPendingChange({
+      checkpoint,
+      revert: async () => {
+        await applyPrimary(before).catch(async () => {
+          if (checkpoint) await nm.CheckpointRollback(checkpoint);
+        });
+        if (checkpoint) await nm.CheckpointDestroy(checkpoint).catch(() => undefined);
+      },
+      keep: async () => writePolicy({ ...(await readPolicy(policyPath)), primary: iface ?? null }, policyPath),
+    });
+  }
+
+  async function setWirelessEnabled(enabled) {
+    const { props } = await getNmRoot();
+    await withTimeout(props.Set(DBUS_IFACE, "WirelessEnabled", new Variant("b", enabled)));
+  }
+
+  /** Turning Wi-Fi on is always safe; turning it off waits for a confirm and needs another way out. */
+  async function setWifiEnabled({ enabled }) {
+    if (enabled) {
+      await setWirelessEnabled(true);
+      return { token: null, rollbackSeconds: 0 };
+    }
+    const devices = await listManagedDevices();
+    const wifi = devices.filter((device) => device.kind === "wireless").map((device) => device.iface);
+    if (!leavesAnotherWayOut(devices, wifi)) {
+      throw new HelperServiceError("Wi-Fi is this server's only connection, so turning it off would take it off the network", { code: "invalid_request", statusCode: 409 });
+    }
+    await setWirelessEnabled(false);
+    return registerPendingChange({ revert: () => setWirelessEnabled(true) });
+  }
+
+  async function waitForActivation(devicePath, ssid, timeoutMs) {
+    const props = (await getProxyObject(devicePath)).getInterface(DBUS_PROPS_IFACE);
+    const deadline = Date.now() + timeoutMs;
+    let sawProgress = false;
+    while (Date.now() < deadline) {
+      const state = Number(await getProperty(props, DBUS_DEVICE_IFACE, "State"));
+      if (state === DEVICE_STATE_ACTIVATED) {
+        // Still on the old network until the new activation starts.
+        const ap = await getAccessPointSnapshot(await getProperty(props, DBUS_WIRELESS_IFACE, "ActiveAccessPoint")).catch(() => null);
+        if (ap?.ssid === ssid) return true;
+      }
+      if (state >= 40 && state < DEVICE_STATE_ACTIVATED) sawProgress = true;
+      // Back to disconnected (30) or failed (120) after trying: wrong password or no answer.
+      if (sawProgress && (state === 30 || state === 120)) return false;
+      await new Promise((resolve) => setTimeout(resolve, 750));
+    }
+    return false;
+  }
+
+  /**
+   * Join a Wi-Fi network from Settings, under a checkpoint on the Wi-Fi
+   * device: if the server stops answering (it was reached over that Wi-Fi),
+   * the old network comes back by itself and the new profile is removed.
+   */
+  async function connectWifi({ ssid, password }, requestId) {
+    const { nm } = await getNmRoot();
+    const wifiDevices = await getWifiDevices();
+    if (wifiDevices.length === 0) throw new HelperServiceError("No Wi-Fi device found", { code: "network_manager_unavailable", statusCode: 503 });
+    const enabled = Boolean(await getProperty((await getNmRoot()).props, DBUS_IFACE, "WirelessEnabled").catch(() => true));
+    if (!enabled) await setWirelessEnabled(true);
+    const checkpoint = String(
+      await withTimeout(nm.CheckpointCreate(wifiDevices.map((device) => device.path), CHANGE_ROLLBACK_SECONDS + 15, CHECKPOINT_DELETE_NEW_CONNECTIONS)),
+    );
+    try {
+      await connectNetwork({ ssid, password }, requestId);
+      const { device } = await findDeviceForSsid(ssid);
+      if (!(await waitForActivation(device.path, ssid, 25_000))) {
+        throw new HelperServiceError(`Could not join ${ssid}. Check the password.`, { code: "auth_failed", statusCode: 401 });
+      }
+    } catch (error) {
+      await nm.CheckpointRollback(checkpoint).catch(() => undefined);
+      if (error instanceof HelperServiceError) throw error;
+      throw new HelperServiceError("NetworkManager could not join that network", { code: "internal_error", statusCode: 500, cause: error });
+    }
+    return registerPendingChange({
+      checkpoint,
+      revert: async () => {
+        await nm.CheckpointRollback(checkpoint);
+      },
+      // Forgotten before and joined again by hand: stop removing it at boot.
+      keep: async () => {
+        const policy = await readPolicy(policyPath);
+        if (policy.forgottenSsids.includes(ssid)) {
+          await writePolicy({ ...policy, forgottenSsids: policy.forgottenSsids.filter((entry) => entry !== ssid) }, policyPath);
+        }
+      },
+    });
+  }
+
+  /** Remove a saved Wi-Fi network. Refused when it is the server's only way out. */
+  async function forgetWifi({ ssid }) {
+    const devices = await listManagedDevices();
+    const usingIt = devices.filter((device) => device.kind === "wireless" && device.ssid === ssid).map((device) => device.iface);
+    if (usingIt.length && !leavesAnotherWayOut(devices, usingIt)) {
+      throw new HelperServiceError("The server is only online through this Wi-Fi, so forgetting it would take it off the network", { code: "invalid_request", statusCode: 409 });
+    }
+    const saved = (await listSavedConnections()).filter((connection) => connection.type === "802-11-wireless" && (connection.ssid === ssid || connection.id === ssid));
+    let fromNetplan = false;
+    for (const connection of saved) {
+      const object = await getProxyObject(connection.path);
+      const filename = String(await getProperty(object.getInterface(DBUS_PROPS_IFACE), DBUS_SETTINGS_CONNECTION_IFACE, "Filename").catch(() => ""));
+      if (filename.startsWith("/run/")) fromNetplan = true;
+      await withTimeout(object.getInterface(DBUS_SETTINGS_CONNECTION_IFACE).Delete());
+    }
+    if (fromNetplan) {
+      // netplan writes this profile again at boot; the helper removes it again when it starts.
+      const policy = await readPolicy(policyPath);
+      await writePolicy({ ...policy, forgottenSsids: [...policy.forgottenSsids, ssid] }, policyPath);
+    }
+    return getNetworkDevices();
+  }
+
+  /** Put the saved choices back after a boot or a reconnect (netplan profiles forget them). */
+  async function enforcePolicy() {
+    if (pendingChanges.size > 0) return;
+    const policy = await readPolicy(policyPath);
+    if (policy.forgottenSsids.length) {
+      const saved = await listSavedConnections();
+      for (const connection of saved) {
+        if (connection.type !== "802-11-wireless" || !policy.forgottenSsids.includes(connection.ssid || connection.id)) continue;
+        await withTimeout((await getProxyObject(connection.path)).getInterface(DBUS_SETTINGS_CONNECTION_IFACE).Delete()).catch(() => undefined);
+      }
+    }
+    if (policy.primary) {
+      const devices = await listManagedDevices();
+      // Only when the chosen one is actually up: otherwise NetworkManager's order is the way out.
+      const target = devices.find((device) => device.iface === policy.primary);
+      await applyPrimary(target && target.state === "connected" && target.gateway ? policy.primary : null, devices);
+    }
   }
 
   async function emitConnectionChangedEvent(broadcastEvent) {
@@ -649,7 +1019,14 @@ function createNetworkService({ log }) {
 
   return {
     attachDbusEventBridge,
+    confirmChange,
     confirmIpv4,
+    connectWifi,
+    enforcePolicy,
+    forgetWifi,
+    getNetworkDevices,
+    setPrimary,
+    setWifiEnabled,
     connectNetwork,
     disconnectNetwork,
     getIpv4Config,
@@ -659,4 +1036,4 @@ function createNetworkService({ log }) {
   };
 }
 
-export { createNetworkService, decodeSsid, ipv4ToNmUint, nmUintToIpv4, withIpv4 };
+export { createNetworkService, decodeSsid, deviceStateName, ipv4ToNmUint, nmUintToIpv4, withIpv4, withRouteMetric };

@@ -89,3 +89,31 @@ export type FixedAddressRequest = { address: string; prefix: number; gateway: st
 export type DomainTarget = "lan" | "internet";
 export type HomeioDomain = { domain: string; target: DomainTarget; status: "working" | "ok" | "failed"; step: string; expiresAt: string | null; error: string | null };
 export type DomainsState = { domains: HomeioDomain[]; lanAvailable: string | null; internetAvailable: string | null; cloudflare: boolean };
+
+/** Settings › Network › Connections: one wired or Wi-Fi device NetworkManager manages. */
+export type NetworkDeviceState = "connected" | "connecting" | "disconnected" | "unavailable";
+export type NetworkDevice = {
+  iface: string;
+  kind: "wired" | "wireless";
+  state: NetworkDeviceState;
+  /** NetworkManager's profile name, e.g. netplan-eth0. */
+  connection: string | null;
+  ssid: string | null;
+  signalPercent: number | null;
+  ipv4: string | null;
+  gateway: string | null;
+  /** Metric of its default route; the lowest one carries the traffic. */
+  metric: number | null;
+  /** Carries the server's traffic now (NetworkManager's primary connection). */
+  primary: boolean;
+};
+export type SavedWifiNetwork = { ssid: string; active: boolean };
+export type NetworkDevicesState = {
+  devices: NetworkDevice[];
+  /** The interface chosen in Settings as the main one; null lets the system decide (cable first). */
+  primary: string | null;
+  wifi: { present: boolean; enabled: boolean; hardwareEnabled: boolean };
+  saved: SavedWifiNetwork[];
+};
+/** A change that is undone unless POST /api/v1/network/confirm arrives in time; token null when nothing needs confirming. */
+export type PendingNetworkChange = { token: string | null; rollbackSeconds: number };

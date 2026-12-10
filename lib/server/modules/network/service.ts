@@ -11,6 +11,8 @@ import {
 } from "@/lib/server/modules/network/helper-client";
 import { logServerAction, withServerTiming } from "@/lib/server/logging/logger";
 import { getSystemMetricsSnapshot } from "@/lib/server/modules/system/service";
+import { isDemoHost } from "@/lib/server/modules/system/demo-host";
+import { DEMO_WIFI_NETWORKS } from "@/lib/server/modules/network/connections";
 import type {
   ConnectNetworkRequest,
   DisconnectNetworkRequest,
@@ -276,6 +278,7 @@ export async function getWifiNetworks(
       requestId: context?.requestId,
     },
     async () => {
+      if (isDemoHost()) return { data: DEMO_WIFI_NETWORKS, source: "fallback" } satisfies WifiNetworksResult;
       try {
         const data = await scanWifiNetworksFromHelper({
           requestId: context?.requestId,
