@@ -60,6 +60,8 @@ export const ALLOWED_BINARIES = {
   sshd: "checking the SSH configuration Homeio writes before reloading it",
   nginx: "checking and reloading the web server after adding a domain's certificate",
   pg_dump: "database backups",
+  ffprobe: "reading the streams of a video or song before playing it in Files",
+  ffmpeg: "converting videos, songs and subtitles the browser can't play",
   virsh: "virtual machines (Machines), through libvirt",
   "qemu-img": "creating, converting and growing virtual machine disks",
   xz: "unpacking the Home Assistant OS disk image",
@@ -114,6 +116,11 @@ export type RunOptions = {
   loggableArgs?: readonly string[];
   /** Stops the command (SIGTERM) when aborted: a backup the owner cancelled. */
   signal?: AbortSignal;
+  /**
+   * Leave failures out of the log: for probes whose failure is an answer, like
+   * trying a hardware encoder that this machine may not have.
+   */
+  quiet?: boolean;
 };
 
 export type RunResult = {
@@ -265,7 +272,7 @@ export async function run(
     const alreadySaid = missing && reportedMissing.has(binary);
     if (missing) reportedMissing.add(binary);
 
-    if (!alreadySaid) {
+    if (!alreadySaid && !options.quiet) {
       logServerAction({
         level: missing ? "warn" : "error",
         layer: "system",

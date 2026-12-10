@@ -166,6 +166,15 @@ CONF
 # (systeminformation reads SMART through it). Without recommends: those pull
 # in a mail server. In a container there is no raw disk to read and smartd
 # would only fail at every boot, so it is turned off there.
+# Files plays videos and music through ffmpeg/ffprobe (remux or transcode to
+# HLS). install.sh puts it there; an older install may not have it.
+ensure_media_tools() {
+	command_exists ffmpeg && command_exists ffprobe && return 0
+	print_status "Installing ffmpeg (video and music playback)..."
+	apt-get update -qq >/dev/null 2>&1 || true
+	apt-get install -y -qq ffmpeg >/dev/null 2>&1 || print_warn "Could not install ffmpeg; Files will play only what the browser plays by itself."
+}
+
 ensure_disk_health_tool() {
 	if ! command_exists smartctl; then
 		print_status "Installing smartmontools (disk health)..."
@@ -901,6 +910,7 @@ system_only() {
 	ensure_service_shutdown_behavior
 	ensure_security_dependencies
 	ensure_disk_health_tool
+	ensure_media_tools
 	ensure_machines_tools
 	configure_reverse_proxy
 	restart_dbus_helper_service
@@ -936,6 +946,7 @@ main() {
 
 	ensure_security_dependencies
 	ensure_disk_health_tool
+	ensure_media_tools
 	ensure_machines_tools
 	install_go
 	install_dependencies_if_needed

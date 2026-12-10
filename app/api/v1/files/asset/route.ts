@@ -1,7 +1,6 @@
-import { createReadStream } from "node:fs";
-import { Readable } from "node:stream";
 import { type NextRequest, NextResponse } from "next/server";
 import { serverEnv } from "@/lib/server/env";
+import { fileReadableStream, rangedFileResponse } from "@/lib/server/modules/media/file-stream";
 import { requireApiSession } from "@/lib/server/modules/auth/api";
 import {
   createRequestId,
@@ -66,47 +65,18 @@ export async function GET(request: NextRequest) {
           includeHidden: serverEnv.FILES_ALLOW_HIDDEN,
         });
 
-        // For video/audio files, support HTTP Range requests so the browser
-        // can seek without downloading the whole file first.
+        // Video and audio answer Range requests so the browser can seek
+        // without downloading the whole file first.
         if (details.mode === "video" || details.mode === "audio") {
-          const rangeHeader = request.headers.get("range");
-          const { absolutePath } = resolved;
-          const fileSize = details.sizeBytes;
-
-          if (rangeHeader) {
-            const [startStr, endStr] = rangeHeader.replace(/bytes=/, "").split("-");
-            const start = parseInt(startStr, 10);
-            const end = endStr ? parseInt(endStr, 10) : fileSize - 1;
-            const chunkSize = end - start + 1;
-
-            const stream = createReadStream(absolutePath, { start, end });
-            return new NextResponse(Readable.toWeb(stream) as ReadableStream, {
-              status: 206,
-              headers: {
-                "Content-Range": `bytes ${start}-${end}/${fileSize}`,
-                "Accept-Ranges": "bytes",
-                "Content-Length": String(chunkSize),
-                "Content-Type": details.mimeType ?? "application/octet-stream",
-                "Cache-Control": "no-store",
-              },
-            });
-          }
-
-          const stream = createReadStream(absolutePath);
-          return new NextResponse(Readable.toWeb(stream) as ReadableStream, {
-            status: 200,
-            headers: {
-              "Accept-Ranges": "bytes",
-              "Content-Length": String(fileSize),
-              "Content-Type": details.mimeType ?? "application/octet-stream",
-              "Cache-Control": "no-store",
-            },
+          return rangedFileResponse({
+            absolutePath: resolved.absolutePath,
+            size: details.sizeBytes,
+            contentType: details.mimeType ?? "application/octet-stream",
+            rangeHeader: request.headers.get("range"),
           });
         }
 
-        const stream = createReadStream(resolved.absolutePath);
-
-        return new NextResponse(Readable.toWeb(stream) as ReadableStream, {
+        return new NextResponse(fileReadableStream(resolved.absolutePath), {
           status: 200,
           headers: {
             "Cache-Control": "no-store",
