@@ -56,7 +56,8 @@ describe("shared contracts", () => {
               | "start"
               | "stop"
               | "restart"
-              | "check-updates";
+              | "check-updates"
+              | "adopt";
           }
         | null
         | undefined;
@@ -100,7 +101,8 @@ describe("shared contracts", () => {
         | "start"
         | "stop"
         | "restart"
-        | "check-updates";
+        | "check-updates"
+        | "adopt";
       status: "queued" | "running" | "success" | "error";
       progressPercent: number;
     }>();

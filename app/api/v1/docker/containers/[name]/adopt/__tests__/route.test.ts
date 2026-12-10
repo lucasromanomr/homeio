@@ -25,7 +25,7 @@ const post = (name: string) => POST(new Request("http://localhost", { method: "P
 
 describe("POST /api/v1/docker/containers/:name/adopt", () => {
   beforeEach(() => {
-    vi.mocked(startStoreOperation).mockReset().mockResolvedValue({ operationId: "op-1" });
+    vi.mocked(startStoreOperation).mockReset().mockResolvedValue({ operationId: "00000000-0000-4000-8000-000000000001" });
     vi.mocked(findInstalledStackByAppId).mockReset().mockResolvedValue(null);
     vi.mocked(listUnmanagedContainers).mockResolvedValue([
       { name: "portainer", displayName: null, isHomeio: false },
@@ -36,7 +36,7 @@ describe("POST /api/v1/docker/containers/:name/adopt", () => {
   it("starts the takeover and answers with the operation to follow", async () => {
     const response = await post("portainer");
     expect(response.status).toBe(202);
-    expect(await response.json()).toEqual({ appId: "custom-portainer", operationId: "op-1" });
+    expect(await response.json()).toEqual({ appId: "custom-portainer", operationId: "00000000-0000-4000-8000-000000000001" });
     expect(startStoreOperation).toHaveBeenCalledWith({ appId: "custom-portainer", action: "adopt", containerName: "portainer", displayName: "portainer" });
   });
 
