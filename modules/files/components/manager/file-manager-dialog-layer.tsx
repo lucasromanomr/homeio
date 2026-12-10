@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { FileManagerBackgroundContextMenu, FileManagerContextMenu } from "@/modules/files/components/menus/file-manager-overlays";
 import {
   CreateEntryDialog,
@@ -151,6 +152,7 @@ export function FileManagerDialogLayer({
   uploadProgress,
   unzipPending,
 }: FileManagerDialogLayerProps) {
+  const t = useT();
   const [shareLinkEntry, setShareLinkEntry] = useState<FileEntry | null>(null);
 
   return (
@@ -223,9 +225,13 @@ export function FileManagerDialogLayer({
 
       {showEmptyTrashConfirm ? (
         <DeleteForeverDialog
-          title="Empty the Trash?"
-          message={`${trashItemCount} item${trashItemCount === 1 ? " is" : "s are"} deleted for good. This cannot be undone.`}
-          confirmLabel="Empty Trash"
+          title={t("Empty the Trash?")}
+          message={
+            trashItemCount === 1
+              ? t("1 item is deleted for good. This cannot be undone.")
+              : t("{count} items are deleted for good. This cannot be undone.", { count: trashItemCount })
+          }
+          confirmLabel={t("Empty Trash")}
           onCancel={onCancelEmptyTrash}
           onConfirm={onConfirmEmptyTrash}
         />
@@ -235,15 +241,15 @@ export function FileManagerDialogLayer({
         <DeleteForeverDialog
           title={
             confirmDeleteForever.length === 1
-              ? `Delete “${confirmDeleteForever[0].name}” for good?`
-              : `Delete ${confirmDeleteForever.length} items for good?`
+              ? t("Delete “{name}” for good?", { name: confirmDeleteForever[0].name })
+              : t("Delete {length} items for good?", { length: confirmDeleteForever.length })
           }
           message={
             confirmDeleteForever.length === 1
-              ? "It leaves the Trash and cannot be restored."
-              : "They leave the Trash and cannot be restored."
+              ? t("It leaves the Trash and cannot be restored.")
+              : t("They leave the Trash and cannot be restored.")
           }
-          confirmLabel="Delete for good"
+          confirmLabel={t("Delete for good")}
           onCancel={onCancelDeleteForever}
           onConfirm={() => onConfirmDeleteForever(confirmDeleteForever)}
         />

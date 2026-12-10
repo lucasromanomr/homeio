@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { ChevronLeft, ChevronRight } from "@/components/icons/platform-icons";
 import type { StoreAppSummary } from "@/lib/shared/contracts/apps";
@@ -45,6 +46,7 @@ export function CategoryChips({
   active: string | null;
   onPick: (name: string | null) => void;
 }) {
+  const t = useT();
   const chip = (key: string, label: string, icon: React.ReactNode, on: boolean, onClick: () => void) => (
     <button
       key={key}
@@ -61,8 +63,8 @@ export function CategoryChips({
     </button>
   );
   return (
-    <div role="group" aria-label="Categories" className="-mx-1 flex shrink-0 gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-      {chip("all", "All apps", <HomeioIcon name="app-store" size={28} lift />, active === null, () => onPick(null))}
+    <div role="group" aria-label={t("Categories")} className="-mx-1 flex shrink-0 gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+      {chip("all", t("All apps"), <HomeioIcon name="app-store" size={28} lift />, active === null, () => onPick(null))}
       {categories.map((category) =>
         chip(
           category.id,
@@ -79,21 +81,22 @@ export function CategoryChips({
 // A line written for the banner when the app is one we know; the catalogue's
 // tagline otherwise. Keys are app ids squashed to letters and digits.
 const HEADLINES: Record<string, string> = {
-  immich: "Your photos, off the cloud and on your shelf.",
-  paperlessngx: "Every paper you own, one search away.",
-  jellyfin: "Your films and series, on every screen at home.",
-  nextcloud: "Your files, calendar and contacts, on your own server.",
-  homeassistant: "Run the house without anyone else’s cloud.",
-  vaultwarden: "Every password you have, kept at home.",
-  adguardhome: "No more ads, on every device in the house.",
-  navidrome: "Your music collection, streamed anywhere.",
-  audiobookshelf: "Every audiobook and podcast, where you left off.",
+  immich: msg("Your photos, off the cloud and on your shelf."),
+  paperlessngx: msg("Every paper you own, one search away."),
+  jellyfin: msg("Your films and series, on every screen at home."),
+  nextcloud: msg("Your files, calendar and contacts, on your own server."),
+  homeassistant: msg("Run the house without anyone else’s cloud."),
+  vaultwarden: msg("Every password you have, kept at home."),
+  adguardhome: msg("No more ads, on every device in the house."),
+  navidrome: msg("Your music collection, streamed anywhere."),
+  audiobookshelf: msg("Every audiobook and podcast, where you left off."),
 };
 
 const squash = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 export function bannerHeadline(app: Pick<StoreAppSummary, "id" | "name" | "tagline" | "description">) {
-  return HEADLINES[squash(app.id)] ?? HEADLINES[squash(app.name)] ?? app.tagline ?? app.description;
+  const ours = HEADLINES[squash(app.id)] ?? HEADLINES[squash(app.name)];
+  return ours ? translateNow(ours) : (app.tagline ?? app.description);
 }
 
 // Our own photographs behind the banners, one per slot so neighbours differ.
@@ -112,6 +115,7 @@ export function FeaturedCarousel({
   renderAction: (app: StoreAppSummary) => React.ReactNode;
   onShow: (app: StoreAppSummary) => void;
 }) {
+  const t = useT();
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   if (apps.length === 0) return null;
@@ -124,7 +128,7 @@ export function FeaturedCarousel({
   };
 
   return (
-    <section aria-label="Featured" aria-roledescription="carousel" className="flex shrink-0 flex-col gap-3.5">
+    <section aria-label={t("Featured")} aria-roledescription="carousel" className="flex shrink-0 flex-col gap-3.5">
       <div
         ref={track}
         onScroll={(event) => {
@@ -158,7 +162,7 @@ export function FeaturedCarousel({
                   onClick={() => onShow(app)}
                   className="h-11 rounded-full bg-white/15 px-5 text-[15px] font-bold text-white transition-colors hover:bg-white/25"
                 >
-                  See the app
+                  {t("See the app")}
                 </button>
               </div>
             </div>
@@ -166,7 +170,7 @@ export function FeaturedCarousel({
               // eslint-disable-next-line @next/next/no-img-element -- the catalogue's screenshot
               <img
                 src={app.heroImageUrl}
-                alt={`${app.name} screenshot`}
+                alt={t("{name} screenshot", { name: app.name })}
                 className="relative -mb-8 hidden h-[270px] min-w-0 flex-1 self-end rounded-tl-[18px] bg-white object-cover object-left-top shadow-[0_20px_50px_rgba(0,0,0,0.4)] @3xl/store:block"
               />
             ) : null}
@@ -180,7 +184,7 @@ export function FeaturedCarousel({
               <button
                 key={app.id}
                 type="button"
-                aria-label={`Show ${app.name}`}
+                aria-label={t("Show {name}", { name: app.name })}
                 aria-current={at === index ? "true" : undefined}
                 onClick={() => go(at)}
                 className={cn("h-1.5 rounded-full transition-[width,background-color]", at === index ? "w-[22px] bg-fg" : "w-1.5 bg-fg-3")}
@@ -190,7 +194,7 @@ export function FeaturedCarousel({
           <div className="flex gap-2">
             <button
               type="button"
-              aria-label="Previous"
+              aria-label={t("Previous")}
               disabled={index === 0}
               onClick={() => go(index - 1)}
               className="flex size-[38px] items-center justify-center rounded-full bg-window-control text-fg transition-colors hover:bg-pressed disabled:opacity-40"
@@ -199,7 +203,7 @@ export function FeaturedCarousel({
             </button>
             <button
               type="button"
-              aria-label="Next"
+              aria-label={t("Next")}
               disabled={index >= apps.length - 1}
               onClick={() => go(index + 1)}
               className="flex size-[38px] items-center justify-center rounded-full bg-window-control text-fg transition-colors hover:bg-pressed disabled:opacity-40"
@@ -215,12 +219,13 @@ export function FeaturedCarousel({
 
 /** A section title with "See all". */
 export function SectionTitle({ title, onSeeAll }: { title: string; onSeeAll?: () => void }) {
+  const t = useT();
   return (
     <div className="flex items-baseline justify-between gap-3">
       <h2 className="text-[22px] font-extrabold tracking-[-0.01em]">{title}</h2>
       {onSeeAll ? (
         <button type="button" onClick={onSeeAll} className="text-sm font-bold text-link hover:underline">
-          See all
+          {t("See all")}
         </button>
       ) : null}
     </div>
@@ -229,8 +234,9 @@ export function SectionTitle({ title, onSeeAll }: { title: string; onSeeAll?: ()
 
 /** "Popular on Homeio servers": tall cards, a big logo, the name and its category. */
 export function TallCards({ apps, onShow }: { apps: StoreAppSummary[]; onShow: (app: StoreAppSummary) => void }) {
+  const t = useT();
   return (
-    <div role="group" aria-label="Popular apps" className="grid grid-cols-2 gap-3 @2xl/store:grid-cols-4 @5xl/store:grid-cols-7">
+    <div role="group" aria-label={t("Popular apps")} className="grid grid-cols-2 gap-3 @2xl/store:grid-cols-4 @5xl/store:grid-cols-7">
       {apps.map((app) => (
         <button
           key={app.id}
@@ -304,6 +310,7 @@ export function CollectionBanner({
   onBrowse: () => void;
   onShow: (app: StoreAppSummary) => void;
 }) {
+  const t = useT();
   const [left, middle, right] = apps;
   return (
     <section aria-label={`${label}: ${title}`} className="flex shrink-0 flex-col overflow-hidden rounded-[28px] bg-surface shadow-[var(--shadow-hairline)]">
@@ -334,7 +341,7 @@ export function CollectionBanner({
             onClick={onBrowse}
             className="mt-1 flex h-10 w-fit items-center gap-1.5 rounded-full bg-window-control px-[18px] text-sm font-bold transition-colors hover:bg-pressed"
           >
-            Browse {total} apps
+            {t("Browse {total} apps", { total })}
             <ChevronRight className="size-3.5" strokeWidth={2.8} />
           </button>
         </div>

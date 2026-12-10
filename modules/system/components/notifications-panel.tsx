@@ -1,9 +1,11 @@
 "use client";
 
+import { useT, useLanguage } from "@/lib/i18n";
 import { Bell, Trash2, CheckCircle2 } from "@/components/icons/platform-icons";
 import { useNotifications } from "@/modules/system/hooks/useNotifications";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
+import { dateFnsLocale } from "@/lib/i18n/day-picker";
 import { useState } from "react";
 
 const KIND_DOT: Record<string, string> = {
@@ -16,6 +18,8 @@ const KIND_DOT: Record<string, string> = {
 type Filter = "all" | "unread";
 
 export function NotificationsPanel() {
+  const t = useT();
+  const language = useLanguage();
   const { notifications, unreadCount, markAllRead, clearAll } = useNotifications();
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -51,20 +55,20 @@ export function NotificationsPanel() {
           <button
             onClick={() => markAllRead()}
             disabled={unreadCount === 0}
-            title="Mark all read"
+            title={t("Mark all read")}
             className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-background/50 hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <CheckCircle2 className="size-3.5" />
-            Mark all read
+            {t("Mark all read")}
           </button>
           <button
             onClick={() => clearAll()}
             disabled={notifications.length === 0}
-            title="Clear all"
+            title={t("Clear all")}
             className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-background/50 hover:text-status-red disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Trash2 className="size-3.5" />
-            Clear all
+            {t("Clear all")}
           </button>
         </div>
       </div>
@@ -75,7 +79,7 @@ export function NotificationsPanel() {
           <div className="flex flex-col items-center justify-center gap-3 py-20 text-center text-muted-foreground">
             <Bell className="size-10 opacity-20" />
             <p className="text-sm">
-              {filter === "unread" ? "No unread notifications" : "No notifications"}
+              {filter === "unread" ? t("No unread notifications") : t("No notifications")}
             </p>
           </div>
         ) : (
@@ -100,7 +104,7 @@ export function NotificationsPanel() {
                       {n.title}
                     </span>
                     <span className="shrink-0 text-xs text-muted-foreground/60">
-                      {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}
+                      {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true, locale: dateFnsLocale(language) })}
                     </span>
                   </div>
                   <p className="mt-0.5 text-sm text-muted-foreground">{n.body}</p>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg } from "@/lib/i18n";
 import { AppTile } from "@/components/icons/homeio-icon";
 import { Check, Clock } from "@/components/icons/platform-icons";
 import type { StoreAppSummary } from "@/lib/shared/contracts/apps";
@@ -25,7 +26,7 @@ async function startInstall(app: StoreAppSummary) {
     body: "{}",
   });
   const json = (await response.json().catch(() => ({}))) as { operationId?: string; data?: { operationId?: string }; error?: string };
-  if (!response.ok) throw new Error(json.error ?? `${app.name} couldn’t start installing.`);
+  if (!response.ok) throw new Error(json.error ?? translateNow("{name} couldn’t start installing.", { name: app.name }));
   return json.operationId ?? json.data?.operationId ?? null;
 }
 
@@ -46,6 +47,7 @@ export function AppsStep({
   /** Set when step 3 turned on <name>.homeio.me: each picked app can be opened from outside. */
   remoteDomain?: string;
 }) {
+  const t = useT();
   const [apps, setApps] = useState<StoreAppSummary[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -101,7 +103,7 @@ export function AppsStep({
       try {
         next[app.id] = { operationId: await startInstall(app), install: starterInstall(null) };
       } catch (reason) {
-        next[app.id] = { operationId: null, install: { state: "failed", status: errorMessage(reason, "Couldn’t start"), percent: 100 } };
+        next[app.id] = { operationId: null, install: { state: "failed", status: errorMessage(reason, msg("Couldn’t start")), percent: 100 } };
       }
     }
     const outside = exposed.filter((id) => picked.includes(id));
@@ -126,12 +128,12 @@ export function AppsStep({
         <div className={cn("flex flex-col gap-3", RISE_340)}>
           <p role="status" className="flex flex-wrap items-center gap-2.5 text-sm font-bold text-fg-2">
             <span className="font-extrabold text-fg">
-              {done} of {chosen.length} installed
+              {t("{done} of {total} installed", { done, total: chosen.length })}
             </span>
             {chosen.length > SERVER_SLOTS ? (
               <>
                 <span aria-hidden>·</span>
-                <span>Three at a time, the others wait their turn</span>
+                <span>{t("Three at a time, the others wait their turn")}</span>
               </>
             ) : null}
           </p>
@@ -141,7 +143,7 @@ export function AppsStep({
             ))}
           </div>
         </div>
-        <StepFooter next="Continue" onNext={() => void onDone({ apps: chosen.map((app) => app.name) })} />
+        <StepFooter next={t("Continue")} onNext={() => void onDone({ apps: chosen.map((app) => app.name) })} />
       </>
     );
   }
@@ -150,9 +152,9 @@ export function AppsStep({
     <>
       <div className={cn("flex flex-col gap-3", RISE_340)}>
         {apps === null ? (
-          <p className="text-sm font-semibold text-fg-2">Opening the App Store…</p>
+          <p className="text-sm font-semibold text-fg-2">{t("Opening the App Store…")}</p>
         ) : apps.length === 0 ? (
-          <p className="text-sm font-semibold text-fg-2">The App Store isn’t ready yet. Skip this: it’s on the taskbar once setup is done.</p>
+          <p className="text-sm font-semibold text-fg-2">{t("The App Store isn’t ready yet. Skip this: it’s on the taskbar once setup is done.")}</p>
         ) : (
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {apps.map((app) => (
@@ -171,7 +173,7 @@ export function AppsStep({
         {remoteDomain && picked.length ? (
           <div className="flex flex-col gap-1.5">
             <span className="text-sm font-bold">
-              Open from outside <span className="font-semibold text-fg-2">· off until you turn it on, always behind your sign-in</span>
+              {t("Open from outside")} <span className="font-semibold text-fg-2">{t("· off until you turn it on, always behind your sign-in")}</span>
             </span>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {(apps ?? [])
@@ -189,7 +191,7 @@ export function AppsStep({
                         type="button"
                         role="switch"
                         aria-checked={on}
-                        aria-label={`Open ${app.name} from outside`}
+                        aria-label={t("Open {name} from outside", { name: app.name })}
                         onClick={() => setExposed((current) => (on ? current.filter((id) => id !== app.id) : [...current, app.id]))}
                         className={cn("flex h-[26px] w-11 shrink-0 rounded-full p-[3px]", on ? "justify-end bg-accent-fill" : "justify-start bg-line-strong")}
                       >
@@ -204,7 +206,7 @@ export function AppsStep({
         {error ? <StepError>{error}</StepError> : null}
       </div>
       <StepFooter
-        next={picked.length ? `Install ${picked.length} ${picked.length === 1 ? "app" : "apps"}` : "Continue"}
+        next={picked.length === 0 ? t("Continue") : picked.length === 1 ? t("Install 1 app") : t("Install {count} apps", { count: picked.length })}
         onNext={() => void install()}
         busy={busy}
         onBack={onBack}
@@ -217,14 +219,15 @@ export function AppsStep({
 type Frequency = "daily" | "weekly" | "manual";
 
 const FREQUENCIES: { id: Frequency; label: string; detail: string }[] = [
-  { id: "daily", label: "Every night", detail: "At 03:00" },
-  { id: "weekly", label: "Every week", detail: "Sunday at 03:00" },
-  { id: "manual", label: "By hand", detail: "Only when I ask" },
+  { id: "daily", label: msg("Every night"), detail: msg("At 03:00") },
+  { id: "weekly", label: msg("Every week"), detail: msg("Sunday at 03:00") },
+  { id: "manual", label: msg("By hand"), detail: msg("Only when I ask") },
 ];
 
 const KEEP = 7;
 
 export function BackupStep({ onBack, onDone }: { onBack: () => void; onDone: (answers: FirstRunAnswers) => Promise<void> }) {
+  const t = useT();
   const [frequency, setFrequency] = useState<Frequency>("daily");
   const [root, setRoot] = useState<string | null>(null);
   // The Docker image has no pg_dump or systemd: a schedule there could never run.
@@ -251,7 +254,7 @@ export function BackupStep({ onBack, onDone }: { onBack: () => void; onDone: (an
     setError(null);
     try {
       if (!canBackUp) {
-        await onDone({ backup: "By hand" });
+        await onDone({ backup: msg("By hand") });
         return;
       }
       await saveBackupSettingsRequest({
@@ -262,23 +265,23 @@ export function BackupStep({ onBack, onDone }: { onBack: () => void; onDone: (an
         retentionCount: KEEP,
       });
       const choice = FREQUENCIES.find((entry) => entry.id === frequency)!;
-      await onDone({ backup: frequency === "manual" ? "By hand" : `${choice.label}, keep ${KEEP}` });
+      await onDone({ backup: frequency === "manual" ? msg("By hand") : translateNow("{frequency}, keep {count}", { frequency: translateNow(choice.label), count: KEEP }) });
     } catch (reason) {
-      setError(errorMessage(reason, "The backup schedule couldn’t be saved."));
+      setError(errorMessage(reason, msg("The backup schedule couldn’t be saved.")));
       setBusy(false);
     }
   }
 
   const facts = [
-    { k: "Keep", v: `Last ${KEEP} backups` },
-    { k: "Runs", v: frequency === "manual" ? "When you ask" : "At 03:00" },
-    { k: "Saved to", v: root ?? "—" },
+    { k: t("Keep"), v: t("Last {count} backups", { count: KEEP }) },
+    { k: t("Runs"), v: frequency === "manual" ? t("When you ask") : t("At 03:00") },
+    { k: t("Saved to"), v: root ?? "—" },
   ];
 
   return (
     <>
       <div className={cn("flex flex-col gap-3.5", RISE_340)}>
-        <div role="radiogroup" aria-label="How often" className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div role="radiogroup" aria-label={t("How often")} className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {FREQUENCIES.map((entry) => (
             <button
               key={entry.id}
@@ -306,7 +309,7 @@ export function BackupStep({ onBack, onDone }: { onBack: () => void; onDone: (an
         </div>
         {error ? <StepError>{error}</StepError> : null}
       </div>
-      <StepFooter next="Finish" onNext={() => void finish()} busy={busy} onBack={onBack} />
+      <StepFooter next={t("Finish")} onNext={() => void finish()} busy={busy} onBack={onBack} />
     </>
   );
 }
@@ -320,17 +323,18 @@ export function DoneArt() {
 }
 
 export function DoneStep({ answers, onOpen }: { answers: FirstRunAnswers; onOpen: () => void }) {
+  const t = useT();
   // After a reload the name is no longer in memory; the session still has it.
   const { data: user } = useCurrentUser();
-  const name = answers.username ?? user?.username ?? "Your account";
+  const name = answers.username ?? user?.username ?? t("Your account");
   const twoFactor = answers.twoFactor ?? user?.twoFactor?.enabled ?? false;
   const rows = [
-    { k: "Account", v: `${name}${twoFactor ? " · two-factor on" : ""}` },
-    { k: "Time zone", v: answers.timezone ?? "Unchanged" },
-    { k: "App data", v: answers.storage ?? "Unchanged" },
-    { k: "Remote access", v: answers.remote ?? "Home only" },
-    { k: "Phone", v: answers.phone ? "Pairing code shown" : "Not yet" },
-    { k: "Backups", v: answers.backup ?? "By hand" },
+    { k: t("Account"), v: twoFactor ? t("{name} · two-factor on", { name }) : name },
+    { k: t("Time zone"), v: answers.timezone ?? t("Unchanged") },
+    { k: t("App data"), v: answers.storage ? t(answers.storage) : t("Unchanged") },
+    { k: t("Remote access"), v: t(answers.remote ?? msg("Home only")) },
+    { k: t("Phone"), v: answers.phone ? t("Pairing code shown") : t("Not yet") },
+    { k: t("Backups"), v: t(answers.backup ?? msg("By hand")) },
   ];
   return (
     <>
@@ -342,16 +346,17 @@ export function DoneStep({ answers, onOpen }: { answers: FirstRunAnswers; onOpen
           </span>
         ))}
       </div>
-      <StepFooter next="Open my desktop" onNext={onOpen} />
+      <StepFooter next={t("Open my desktop")} onNext={onOpen} />
     </>
   );
 }
 
 export function doneLead(answers: FirstRunAnswers) {
   const apps = answers.apps ?? [];
-  if (apps.length === 0) return "Everything here can be changed later in Settings.";
-  const names = apps.length === 1 ? apps[0] : `${apps.slice(0, -1).join(", ")} and ${apps.at(-1)}`;
-  return `${names} ${apps.length === 1 ? "is" : "are"} still installing; ${apps.length === 1 ? "it appears" : "they appear"} in your apps when done.`;
+  if (apps.length === 0) return translateNow("Everything here can be changed later in Settings.");
+  if (apps.length === 1) return translateNow("{name} is still installing; it appears in your apps when done.", { name: apps[0] });
+  const names = translateNow("{names} and {last}", { names: apps.slice(0, -1).join(", "), last: apps.at(-1) });
+  return translateNow("{names} are still installing; they appear in your apps when done.", { names });
 }
 
 /** One card of the "Installing your apps" view; unpicked apps fade back. */

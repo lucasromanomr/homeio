@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { composeLineTone, type ComposeReading } from "@/modules/apps/components/store/custom-app-model";
 import { useRef } from "react";
@@ -27,6 +28,7 @@ export function ComposeEditor({
   reading: ComposeReading;
   onChange: (value: string) => void;
 }) {
+  const t = useT();
   const fileRef = useRef<HTMLInputElement>(null);
   const backRef = useRef<HTMLDivElement>(null);
   const lines = value.split("\n");
@@ -53,7 +55,9 @@ export function ComposeEditor({
           />
           <span className="truncate">
             {reading.ok
-              ? `Valid · ${reading.serviceCount} ${reading.serviceCount === 1 ? "service" : "services"}`
+              ? reading.serviceCount === 1
+                ? t("Valid · 1 service")
+                : t("Valid · {count} services", { count: reading.serviceCount })
               : reading.error}
           </span>
         </span>
@@ -62,7 +66,7 @@ export function ComposeEditor({
           onClick={() => fileRef.current?.click()}
           className="h-[30px] shrink-0 rounded-full bg-surface-2 px-3 text-[12.5px] font-extrabold hover:bg-surface-3"
         >
-          Upload file
+          {t("Upload file")}
         </button>
         <input
           ref={fileRef}
@@ -88,7 +92,7 @@ export function ComposeEditor({
           </pre>
         </div>
         <textarea
-          aria-label="Compose file"
+          aria-label={t("Compose file")}
           value={value}
           spellCheck={false}
           autoCapitalize="off"

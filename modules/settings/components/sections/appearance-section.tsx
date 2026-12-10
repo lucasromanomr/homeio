@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg } from "@/lib/i18n";
 import { wallpaperThumbSrc, type AccentColorOption, type AppearanceSettings, type DesktopTheme, type WallpaperOption } from "@/lib/desktop/appearance";
 import { Plus } from "@/components/icons/platform-icons";
 import { useCustomWallpapers } from "@/hooks/useCustomWallpapers";
@@ -9,9 +10,9 @@ import { useRef } from "react";
 import { toast } from "sonner";
 
 const THEMES: { value: DesktopTheme; label: string; src: string; card: string }[] = [
-  { value: "light", label: "Light", src: "/images/wallpaper-light.jpg", card: "rgba(255, 255, 255, 0.86)" },
-  { value: "dark", label: "Dark", src: "/images/wallpaper-dark.jpg", card: "rgba(28, 29, 35, 0.9)" },
-  { value: "system", label: "Automatic", src: "/images/wallpaper-light.jpg", card: "rgba(120, 124, 135, 0.8)" },
+  { value: "light", label: msg("Light"), src: "/images/wallpaper-light.jpg", card: "rgba(255, 255, 255, 0.86)" },
+  { value: "dark", label: msg("Dark"), src: "/images/wallpaper-dark.jpg", card: "rgba(28, 29, 35, 0.9)" },
+  { value: "system", label: msg("Automatic"), src: "/images/wallpaper-light.jpg", card: "rgba(120, 124, 135, 0.8)" },
 ];
 
 const SELECTED = "outline-3 outline-offset-2 outline-accent-fill";
@@ -41,6 +42,7 @@ export function AppearanceSection({
   accentOptions: AccentColorOption[];
   onAppearanceChange: (patch: Partial<AppearanceSettings>) => void;
 }) {
+  const t = useT();
   // Photos uploaded here or from the desktop's right-click menu, newest first.
   const custom = useCustomWallpapers();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -48,18 +50,18 @@ export function AppearanceSection({
     try {
       onAppearanceChange({ wallpaper: await custom.upload.mutateAsync(file) });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn’t use that photo");
+      toast.error(error instanceof Error ? error.message : t("Couldn’t use that photo"));
     }
   }
   const uploaded: WallpaperOption[] = custom.wallpapers.map((src, index, all) => ({
     id: src,
-    name: `Your photo ${all.length - index}`,
+    name: t("Your photo {number}", { number: all.length - index }),
     src,
   }));
   return (
     <CardGrid>
-      <Card title="Theme" wide>
-        <div role="radiogroup" aria-label="Theme" className="grid grid-cols-1 gap-3.5 pt-0.5 pb-2.5 @2xl/settings:grid-cols-3">
+      <Card title={t("Theme")} wide>
+        <div role="radiogroup" aria-label={t("Theme")} className="grid grid-cols-1 gap-3.5 pt-0.5 pb-2.5 @2xl/settings:grid-cols-3">
           {THEMES.map((theme) => {
             const checked = appearance.theme === theme.value;
             return (
@@ -74,18 +76,18 @@ export function AppearanceSection({
                 <span className={cn("relative block h-[118px] overflow-hidden rounded-2xl", checked && SELECTED)}>
                   <ThemePreview src={theme.src} card={theme.card} />
                 </span>
-                <span className={cn("text-[15px]", checked ? "font-extrabold" : "font-semibold")}>{theme.label}</span>
+                <span className={cn("text-[15px]", checked ? "font-extrabold" : "font-semibold")}>{t(theme.label)}</span>
               </button>
             );
           })}
         </div>
       </Card>
 
-      <Card title="Wallpaper and colour" wide>
+      <Card title={t("Wallpaper and colour")} wide>
         <div className="flex flex-wrap gap-x-7 gap-y-4 pt-0.5 pb-2.5">
           {/* A 16rem basis lets Accent colour wrap below in a narrow window instead of covering it. */}
           <div className="flex min-w-0 flex-1 basis-64 flex-col gap-2.5">
-            <span className="text-[13px] font-bold text-fg-2">Wallpaper</span>
+            <span className="text-[13px] font-bold text-fg-2">{t("Wallpaper")}</span>
             <div className="-m-1 flex flex-wrap gap-2.5 p-1">
               {[...uploaded, ...wallpaperOptions].map((wallpaper) => {
                 const pressed = appearance.wallpaper === wallpaper.src;
@@ -112,13 +114,13 @@ export function AppearanceSection({
               })}
               <button
                 type="button"
-                aria-label="Your own photo"
-                title="Your own photo: JPEG, PNG, WebP or AVIF up to 10 MB"
+                aria-label={t("Your own photo")}
+                title={t("Your own photo: JPEG, PNG, WebP or AVIF up to 10 MB")}
                 disabled={custom.upload.isPending}
                 onClick={() => fileRef.current?.click()}
                 className="flex h-[60px] w-[92px] shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-line-strong text-link disabled:opacity-60"
               >
-                {custom.upload.isPending ? <span className="text-[12px] font-bold">Uploading…</span> : <Plus className="size-[22px]" strokeWidth={2.4} />}
+                {custom.upload.isPending ? <span className="text-[12px] font-bold">{t("Uploading…")}</span> : <Plus className="size-[22px]" strokeWidth={2.4} />}
               </button>
               <input
                 ref={fileRef}
@@ -134,8 +136,8 @@ export function AppearanceSection({
             </div>
           </div>
           <div className="flex flex-col gap-2.5">
-            <span className="text-[13px] font-bold text-fg-2">Accent colour</span>
-            <div role="radiogroup" aria-label="Accent colour" className="flex h-[60px] items-center gap-2.5 px-1">
+            <span className="text-[13px] font-bold text-fg-2">{t("Accent colour")}</span>
+            <div role="radiogroup" aria-label={t("Accent colour")} className="flex h-[60px] items-center gap-2.5 px-1">
               {accentOptions.map((accent) => {
                 const checked = appearance.accentColor === accent.value;
                 return (
@@ -143,7 +145,7 @@ export function AppearanceSection({
                     key={accent.name}
                     type="button"
                     role="radio"
-                    aria-label={accent.name}
+                    aria-label={t(accent.name)}
                     aria-checked={checked}
                     onClick={() => onAppearanceChange({ accentColor: accent.value })}
                     className={cn("size-8 shrink-0 rounded-full", checked && "outline-3 outline-offset-3 outline-accent-fill")}
@@ -156,24 +158,24 @@ export function AppearanceSection({
         </div>
       </Card>
 
-      <Card title="Taskbar and desktop" wide>
-        <Row icon="monitor" label="Widgets on the desktop" hint="Storage, system, apps, backup and network">
+      <Card title={t("Taskbar and desktop")} wide>
+        <Row icon="monitor" label={t("Widgets on the desktop")} hint={t("Storage, system, apps, backup and network")}>
           <RowSwitch
-            label="Widgets on the desktop"
+            label={t("Widgets on the desktop")}
             checked={appearance.widgetsEnabled}
             onChange={(widgetsEnabled) => onAppearanceChange({ widgetsEnabled })}
           />
         </Row>
-        <Row icon="apps" label="Apps on the desktop" hint="Your installed apps as icons, like a tablet. Replaces the Apps widget">
+        <Row icon="apps" label={t("Apps on the desktop")} hint={t("Your installed apps as icons, like a tablet. Replaces the Apps widget")}>
           <RowSwitch
-            label="Apps on the desktop"
+            label={t("Apps on the desktop")}
             checked={appearance.desktopAppsEnabled}
             onChange={(desktopAppsEnabled) => onAppearanceChange({ desktopAppsEnabled })}
           />
         </Row>
-        <Row icon="appearance" label="Reduce transparency and motion" hint="Solid surfaces, no animations">
+        <Row icon="appearance" label={t("Reduce transparency and motion")} hint={t("Solid surfaces, no animations")}>
           <RowSwitch
-            label="Reduce transparency and motion"
+            label={t("Reduce transparency and motion")}
             checked={!appearance.animationsEnabled}
             onChange={(reduce) => onAppearanceChange({ animationsEnabled: !reduce })}
           />

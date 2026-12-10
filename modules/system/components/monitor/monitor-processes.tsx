@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg, withNodes } from "@/lib/i18n";
 import { AppTile, HomeioIcon } from "@/components/icons/homeio-icon";
 import { ArrowDown, ArrowUp } from "@/components/icons/platform-icons";
 import { Switch } from "@/components/ui/switch";
@@ -29,13 +30,13 @@ const WIDE_ONLY = "hidden @2xl/monitor:block";
 const ROW_LIMIT = 200;
 
 const HEADERS: { key: ProcessSortKey; label: string; wideOnly?: boolean }[] = [
-  { key: "name", label: "Process" },
-  { key: "state", label: "State", wideOnly: true },
-  { key: "cpu", label: "CPU" },
-  { key: "memory", label: "Memory" },
-  { key: "threads", label: "Threads", wideOnly: true },
-  { key: "user", label: "User", wideOnly: true },
-  { key: "pid", label: "PID", wideOnly: true },
+  { key: "name", label: msg("Process") },
+  { key: "state", label: msg("State"), wideOnly: true },
+  { key: "cpu", label: msg("CPU") },
+  { key: "memory", label: msg("Memory") },
+  { key: "threads", label: msg("Threads"), wideOnly: true },
+  { key: "user", label: msg("User"), wideOnly: true },
+  { key: "pid", label: msg("PID"), wideOnly: true },
 ];
 
 function ProcessLogo({ owner, size }: { owner: ProcessOwner | null; size: number }) {
@@ -46,17 +47,18 @@ function ProcessLogo({ owner, size }: { owner: ProcessOwner | null; size: number
 }
 
 function Details({ process, owner }: { process: HostProcess; owner: ProcessOwner | null }) {
+  const t = useT();
   const facts = [
-    { k: "PID", v: String(process.pid) },
-    { k: "Parent PID", v: process.ppid === null ? null : String(process.ppid) },
-    { k: "App", v: owner ? (owner.label === owner.containerName ? null : owner.label) : null },
-    { k: "Container", v: owner?.containerName ?? null },
-    { k: "User", v: process.user },
-    { k: "State", v: stateLabel(process.state) },
-    { k: "CPU", v: formatCpu(process.cpu) },
-    { k: "Memory", v: formatMemory(process.memoryBytes) },
-    { k: "Threads", v: process.threads === null ? null : String(process.threads) },
-    { k: "Started", v: formatStarted(process.startedAt) },
+    { k: t("PID"), v: String(process.pid) },
+    { k: t("Parent PID"), v: process.ppid === null ? null : String(process.ppid) },
+    { k: t("App"), v: owner ? (owner.label === owner.containerName ? null : owner.label) : null },
+    { k: t("Container"), v: owner?.containerName ?? null },
+    { k: t("User"), v: process.user },
+    { k: t("State"), v: stateLabel(process.state) },
+    { k: t("CPU"), v: formatCpu(process.cpu) },
+    { k: t("Memory"), v: formatMemory(process.memoryBytes) },
+    { k: t("Threads"), v: process.threads === null ? null : String(process.threads) },
+    { k: t("Started"), v: formatStarted(process.startedAt) },
   ].filter((fact): fact is { k: string; v: string } => Boolean(fact.v));
 
   return (
@@ -69,7 +71,11 @@ function Details({ process, owner }: { process: HostProcess; owner: ProcessOwner
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-[19px] font-extrabold">{process.name}</span>
           <span className="truncate text-[13px] font-bold text-fg-2">
-            {process.kernelThread ? "Kernel thread" : owner ? `Process ${process.pid} in ${owner.label}` : `Process ${process.pid}`}
+            {process.kernelThread
+              ? t("Kernel thread")
+              : owner
+                ? t("Process {pid} in {name}", { pid: process.pid, name: owner.label })
+                : t("Process {pid}", { pid: process.pid })}
           </span>
         </span>
       </div>
@@ -103,25 +109,42 @@ function Total({ label, value, sub }: { label: string; value: string; sub: strin
 }
 
 function Totals({ data }: { data: HostProcessList }) {
+  const t = useT();
   const busiest = data.processes.find((process) => !process.kernelThread) ?? null;
   const memoryShare = data.memoryTotalBytes > 0 ? (data.memoryBytes / data.memoryTotalBytes) * 100 : null;
   const userProcesses = data.total - data.kernelThreads;
   return (
-    <div aria-label="Totals" role="group" className="grid shrink-0 grid-cols-2 gap-3 @4xl/monitor:grid-cols-4">
+    <div aria-label={t("Totals")} role="group" className="grid shrink-0 grid-cols-2 gap-3 @4xl/monitor:grid-cols-4">
       <Total
-        label="Processes"
+        label={t("Processes")}
         value={String(userProcesses)}
-        sub={[`${data.running} running`, data.threads !== null ? `${data.threads} threads` : null, data.kernelThreads ? `${data.kernelThreads} kernel threads` : null]
+        sub={[
+          t("{count} running", { count: data.running }),
+          data.threads !== null ? t("{count} threads", { count: data.threads }) : null,
+          data.kernelThreads ? t("{count} kernel threads", { count: data.kernelThreads }) : null,
+        ]
           .filter(Boolean)
           .join(" · ")}
       />
-      <Total label="CPU" value={formatCpu(data.cpu)} sub={`All processes · ${data.cpuCount} ${data.cpuCount === 1 ? "core" : "cores"}`} />
       <Total
-        label="Memory"
-        value={formatMemory(data.memoryBytes)}
-        sub={memoryShare === null ? "Resident memory" : `${memoryShare.toFixed(0)}% of ${formatMemory(data.memoryTotalBytes)}`}
+        label={t("CPU")}
+        value={formatCpu(data.cpu)}
+        sub={data.cpuCount === 1 ? t("All processes · 1 core") : t("All processes · {count} cores", { count: data.cpuCount })}
       />
-      <Total label="Busiest" value={busiest?.name ?? "—"} sub={busiest ? `${formatCpu(busiest.cpu)} CPU · PID ${busiest.pid}` : "Nothing running"} />
+      <Total
+        label={t("Memory")}
+        value={formatMemory(data.memoryBytes)}
+        sub={
+          memoryShare === null
+            ? t("Resident memory")
+            : t("{percent}% of {total}", { percent: memoryShare.toFixed(0), total: formatMemory(data.memoryTotalBytes) })
+        }
+      />
+      <Total
+        label={t("Busiest")}
+        value={busiest?.name ?? "—"}
+        sub={busiest ? t("{cpu} CPU · PID {pid}", { cpu: formatCpu(busiest.cpu), pid: busiest.pid }) : t("Nothing running")}
+      />
     </div>
   );
 }
@@ -142,6 +165,7 @@ export function MonitorProcesses({
   showKernelThreads: boolean;
   onShowKernelThreads: (show: boolean) => void;
 }) {
+  const t = useT();
   const [selectedPid, setSelectedPid] = useState<number | null>(null);
   const [sort, setSort] = useState<{ key: ProcessSortKey; direction: SortDirection }>({ key: "cpu", direction: "desc" });
   const [showAll, setShowAll] = useState(false);
@@ -164,7 +188,7 @@ export function MonitorProcesses({
     <>
       {data ? <Totals data={data} /> : null}
       <div className="flex min-h-0 flex-1 flex-col gap-3.5 @4xl/monitor:flex-row">
-        <article aria-label="System" className={cn(CARD, "flex min-h-[320px] min-w-0 flex-1 flex-col px-[18px] py-1")}>
+        <article aria-label={t("System")} className={cn(CARD, "flex min-h-[320px] min-w-0 flex-1 flex-col px-[18px] py-1")}>
           <div className={cn("grid h-[42px] shrink-0 items-center border-b border-line text-[13px] font-bold text-fg-2", COLUMNS)}>
             {HEADERS.map((header) => {
               const active = sort.key === header.key;
@@ -173,11 +197,17 @@ export function MonitorProcesses({
                   <button
                     type="button"
                     aria-pressed={active}
-                    aria-label={`Sort by ${header.label}${active ? (sort.direction === "asc" ? ", ascending" : ", descending") : ""}`}
+                    aria-label={
+                      active
+                        ? sort.direction === "asc"
+                          ? t("Sort by {column}, ascending", { column: t(header.label) })
+                          : t("Sort by {column}, descending", { column: t(header.label) })
+                        : t("Sort by {column}", { column: t(header.label) })
+                    }
                     onClick={() => sortBy(header.key)}
                     className={cn("inline-flex items-center gap-1 rounded-md hover:text-fg", active && "text-fg")}
                   >
-                    {header.label}
+                    {t(header.label)}
                     {active ? (
                       sort.direction === "asc" ? (
                         <ArrowUp aria-hidden className="size-3.5" strokeWidth={2.6} />
@@ -192,13 +222,14 @@ export function MonitorProcesses({
           </div>
           {data?.containerOnly ? (
             <p className="mt-2 rounded-2xl bg-surface-2 px-3.5 py-2.5 text-[13px] font-semibold text-fg-2">
-              Homeio runs in Docker here, so only its own processes are visible. Run it with <code className="font-mono">pid: host</code> to
-              see every process on the server.
+              {withNodes(t("Homeio runs in Docker here, so only its own processes are visible. Run it with {setting} to see every process on the server."), {
+                setting: <code className="font-mono">pid: host</code>,
+              })}
             </p>
           ) : null}
           {filtered.length === 0 ? (
             <p className="py-8 text-center text-sm font-semibold text-fg-2">
-              {error ? "Couldn’t read the processes." : !data ? "Reading processes…" : "Nothing matches that filter."}
+              {error ? t("Couldn’t read the processes.") : !data ? t("Reading processes…") : t("Nothing matches that filter.")}
             </p>
           ) : (
             <div className="-mx-2.5 flex min-h-0 flex-1 flex-col overflow-y-auto py-1">
@@ -232,15 +263,15 @@ export function MonitorProcesses({
               })}
               {filtered.length > visible.length ? (
                 <button type="button" onClick={() => setShowAll(true)} className="mx-auto my-2 h-9 rounded-full bg-surface-2 px-4 text-[13px] font-bold hover:bg-surface-3">
-                  Show all {filtered.length} processes
+                  {t("Show all {count} processes", { count: filtered.length })}
                 </button>
               ) : null}
             </div>
           )}
           {data && data.kernelThreads > 0 ? (
             <label className="flex shrink-0 items-center justify-end gap-2.5 border-t border-line py-2 text-[13px] font-bold text-fg-2">
-              Show kernel threads
-              <Switch checked={showKernelThreads} onCheckedChange={onShowKernelThreads} aria-label="Show kernel threads" />
+              {t("Show kernel threads")}
+              <Switch checked={showKernelThreads} onCheckedChange={onShowKernelThreads} aria-label={t("Show kernel threads")} />
             </label>
           ) : null}
         </article>

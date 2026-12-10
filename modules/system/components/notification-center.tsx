@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, uiLocale } from "@/lib/i18n";
 import { AppTile, HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { Bell, Music, Pause, Play, Power, SkipBack, SkipForward, X } from "@/components/icons/platform-icons";
@@ -58,6 +59,7 @@ const TITLE_ICONS: [RegExp, HomeioIconName][] = [
 const iconFor = (title: string) => TITLE_ICONS.find(([pattern]) => pattern.test(title))?.[1] ?? "system";
 
 function useTiles(): Tile[] {
+  const t = useT();
   const { data: remote } = useRemoteAccess();
   const { data: tailscale } = useTailscaleStatus();
   const { data: security } = useSecurityState();
@@ -68,47 +70,49 @@ function useTiles(): Tile[] {
 
   return [
     {
-      label: "Remote access",
-      detail: !remote?.enabled ? "Off" : remote.connected ? (remote.domain ?? "Connected") : "Not connected",
+      label: t("Remote access"),
+      detail: !remote?.enabled ? t("Off") : remote.connected ? (remote.domain ?? t("Connected")) : t("Not connected"),
       icon: "language",
       on: Boolean(remote?.enabled && remote.connected),
       section: "network",
     },
     {
-      label: "Tailscale",
-      detail: tailscale?.connected ? "Connected" : tailscale?.installed ? "Not connected" : "Off",
+      label: t("Tailscale"),
+      detail: tailscale?.connected ? t("Connected") : tailscale?.installed ? t("Not connected") : t("Off"),
       icon: "tailscale",
       on: Boolean(tailscale?.connected),
       section: "integrations",
     },
     {
-      label: "Firewall",
-      detail: security?.firewallEnabled ? "Active" : "Off",
+      label: t("Firewall"),
+      detail: security?.firewallEnabled ? t("Active") : t("Off"),
       icon: "firewall",
       on: Boolean(security?.firewallEnabled),
       section: "security",
     },
     {
-      label: "Backups",
+      label: t("Backups"),
       detail: next
-        ? `${next.toDateString() === new Date().toDateString() ? "Tonight" : next.toLocaleDateString(undefined, { weekday: "short" })} ${next.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`
-        : "Off",
+        ? `${next.toDateString() === new Date().toDateString() ? t("Tonight") : next.toLocaleDateString(uiLocale(), { weekday: "short" })} ${next.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })}`
+        : t("Off"),
       icon: "backup",
       on: Boolean(next),
       section: "backup",
     },
     {
-      label: "Updates",
+      label: t("Updates"),
       detail: updates?.updateAvailable
-        ? `${updates.latestVersion ?? "New version"} ready`
-        : "Up to date",
+        ? updates.latestVersion
+          ? t("{version} ready", { version: updates.latestVersion })
+          : t("New version ready")
+        : t("Up to date"),
       icon: "update",
       on: Boolean(updates?.updateAvailable),
       section: "updates",
     },
     {
-      label: "Do not disturb",
-      detail: doNotDisturb.enabled ? "On" : "Off",
+      label: t("Do not disturb"),
+      detail: doNotDisturb.enabled ? t("On") : t("Off"),
       icon: "do-not-disturb",
       on: doNotDisturb.enabled,
       onToggle: () => doNotDisturb.setEnabled(!doNotDisturb.enabled),
@@ -118,12 +122,13 @@ function useTiles(): Tile[] {
 
 /** The music from Files, still playing after its window closed. */
 function NowPlayingCard() {
+  const t = useT();
   const player = useNowPlaying();
   const song = current(player);
   if (!song) return null;
   const control = "flex size-9 items-center justify-center rounded-full text-fg hover:bg-hover [&_svg]:size-[18px]";
   return (
-    <article aria-label="Now playing" className="flex items-center gap-3 rounded-[22px] bg-surface p-3 shadow-[var(--shadow-hairline)]">
+    <article aria-label={t("Now playing")} className="flex items-center gap-3 rounded-[22px] bg-surface p-3 shadow-[var(--shadow-hairline)]">
       {player.coverUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- a file on this server.
         <img src={player.coverUrl} alt="" className="size-[46px] shrink-0 rounded-[14px] object-cover" />
@@ -136,21 +141,21 @@ function NowPlayingCard() {
         <span className="truncate text-[15px] font-extrabold">{song.name.replace(/\.[^.]+$/, "")}</span>
         <span className="truncate text-[12.5px] font-semibold text-fg-2">{player.folderLabel}</span>
       </span>
-      <button type="button" aria-label="Previous" className={control} onClick={() => nowPlaying.previous()}>
+      <button type="button" aria-label={t("Previous")} className={control} onClick={() => nowPlaying.previous()}>
         <SkipBack className="fill-current" />
       </button>
       <button
         type="button"
-        aria-label={player.playing ? "Pause" : "Play"}
+        aria-label={player.playing ? t("Pause") : t("Play")}
         className="flex size-10 items-center justify-center rounded-full bg-accent-fill text-white"
         onClick={() => nowPlaying.toggle()}
       >
         {player.playing ? <Pause className="size-[18px] fill-current" /> : <Play className="ml-0.5 size-[18px] fill-current" />}
       </button>
-      <button type="button" aria-label="Next" className={control} onClick={() => nowPlaying.next()}>
+      <button type="button" aria-label={t("Next")} className={control} onClick={() => nowPlaying.next()}>
         <SkipForward className="fill-current" />
       </button>
-      <button type="button" aria-label="Stop the music" className={control} onClick={() => nowPlaying.stop()}>
+      <button type="button" aria-label={t("Stop the music")} className={control} onClick={() => nowPlaying.stop()}>
         <X />
       </button>
     </article>
@@ -158,6 +163,7 @@ function NowPlayingCard() {
 }
 
 export function NotificationCenter({ className, feed, onOpenSettings, state = "open" }: NotificationCenterProps) {
+  const t = useT();
   const { notifications, unreadCount, markAllRead, clearNotifications } = feed;
   const tiles = useTiles();
   const { data: apps } = useInstalledApps();
@@ -181,7 +187,7 @@ export function NotificationCenter({ className, feed, onOpenSettings, state = "o
   return (
     <section
       role="dialog"
-      aria-label="Notifications and quick settings"
+      aria-label={t("Notifications and quick settings")}
       data-state={state}
       className={cn(
         "homeio-anim-pop glass-panel flex w-[420px] flex-col gap-[18px] overflow-hidden rounded-[30px] p-[22px] text-fg",
@@ -191,15 +197,15 @@ export function NotificationCenter({ className, feed, onOpenSettings, state = "o
       <header className="flex items-end gap-3">
         <span className="flex flex-1 flex-col">
           <span className="text-[46px] leading-none font-extrabold tracking-[-0.03em] tabular-nums">
-            {now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+            {now.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })}
           </span>
           <span className="mt-1.5 text-[15px] font-semibold text-fg-2">
-            {now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
+            {now.toLocaleDateString(uiLocale(), { weekday: "long", day: "numeric", month: "long" })}
           </span>
         </span>
         <button
           type="button"
-          aria-label="Settings"
+          aria-label={t("Settings")}
           className="flex size-11 items-center justify-center rounded-full bg-surface shadow-[var(--shadow-hairline)] hover:bg-surface-2"
           onClick={() => onOpenSettings()}
         >
@@ -207,7 +213,7 @@ export function NotificationCenter({ className, feed, onOpenSettings, state = "o
         </button>
         <button
           type="button"
-          aria-label="Power options"
+          aria-label={t("Power options")}
           className="flex size-11 items-center justify-center rounded-full bg-surface text-fg shadow-[var(--shadow-hairline)] hover:bg-surface-2"
           onClick={() => onOpenSettings("power")}
         >
@@ -239,10 +245,10 @@ export function NotificationCenter({ className, feed, onOpenSettings, state = "o
       <NowPlayingCard />
 
       <div className="mt-0.5 flex items-baseline justify-between">
-        <h2 className="text-[17px] font-extrabold">Notifications</h2>
+        <h2 className="text-[17px] font-extrabold">{t("Notifications")}</h2>
         {notifications.length > 0 ? (
           <button type="button" className="text-sm font-bold text-link hover:text-[var(--link-hover)]" onClick={clearNotifications}>
-            Clear all
+            {t("Clear all")}
           </button>
         ) : null}
       </div>
@@ -253,8 +259,8 @@ export function NotificationCenter({ className, feed, onOpenSettings, state = "o
             <span className="animate-homeio-float flex size-14 items-center justify-center rounded-[18px] bg-surface text-fg-2 shadow-[var(--shadow-hairline)]">
               <Bell className="size-6" />
             </span>
-            <span className="text-[15px] font-extrabold">You are all caught up</span>
-            <span className="text-sm font-medium text-fg-2">New alerts from your apps and server land here.</span>
+            <span className="text-[15px] font-extrabold">{t("You are all caught up")}</span>
+            <span className="text-sm font-medium text-fg-2">{t("New alerts from your apps and server land here.")}</span>
           </div>
         ) : (
           notifications.map((item) => (
@@ -265,10 +271,10 @@ export function NotificationCenter({ className, feed, onOpenSettings, state = "o
               {logoFor(item.message) ? <AppTile src={logoFor(item.message)} size={42} /> : <HomeioIcon name={iconFor(item.title)} size={42} />}
               <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
                 <div className="flex justify-between gap-2">
-                  <span className="truncate text-[15px] font-extrabold">{item.title}</span>
+                  <span className="truncate text-[15px] font-extrabold">{t(item.title)}</span>
                   <span className="shrink-0 text-xs font-semibold text-fg-3">{item.time}</span>
                 </div>
-                <span className="text-sm font-medium text-fg-2">{item.message}</span>
+                <span className="text-sm font-medium text-fg-2">{t(item.message, item.messageVars)}</span>
               </div>
             </article>
           ))

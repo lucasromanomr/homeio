@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import { reloadBrowserWindow } from "@/lib/desktop/browser-reload";
 import {
   clearPersistedPowerActionState,
@@ -25,30 +26,30 @@ type UpdateRecoveryScreenProps = {
 function getUpdateRecoveryCopy(phase: UpdateRecoveryPhase, fatalError: string | null) {
   if (phase === "failed") {
     return {
-      title: "Homeio update could not start",
+      title: translateNow("Homeio update could not start"),
       body:
         fatalError ??
-        "The update request failed before the service restart began. Return to Homeio and try again.",
+        translateNow("The update request failed before the service restart began. Return to Homeio and try again."),
     };
   }
 
   if (phase === "reconnecting") {
     return {
-      title: "Reconnecting to Homeio...",
-      body: "The update completed and Homeio is coming back. This page will refresh automatically when the new build is ready.",
+      title: translateNow("Reconnecting to Homeio..."),
+      body: translateNow("The update completed and Homeio is coming back. This page will refresh automatically when the new build is ready."),
     };
   }
 
   if (phase === "waiting") {
     return {
-      title: "Applying Homeio update...",
-      body: "The updater is rebuilding and restarting Homeio now. This page will reconnect automatically when the updated service is available again.",
+      title: translateNow("Applying Homeio update..."),
+      body: translateNow("The updater is rebuilding and restarting Homeio now. This page will reconnect automatically when the updated service is available again."),
     };
   }
 
   return {
-    title: "Starting Homeio update...",
-    body: "Preparing the updater now. This page will stay in recovery mode until Homeio finishes restarting.",
+    title: translateNow("Starting Homeio update..."),
+    body: translateNow("Preparing the updater now. This page will stay in recovery mode until Homeio finishes restarting."),
   };
 }
 
@@ -56,6 +57,7 @@ export function UpdateRecoveryScreen({
   manageRecovery = true,
   phaseOverride,
 }: UpdateRecoveryScreenProps) {
+  const t = useT();
   const router = useRouter();
   const [phase, setPhase] = useState<UpdateRecoveryPhase>("starting");
   const [fatalError, setFatalError] = useState<string | null>(null);
@@ -182,7 +184,7 @@ export function UpdateRecoveryScreen({
             onClick={() => router.replace("/")}
             className="inline-flex h-11 items-center rounded-full bg-accent-fill px-[22px] text-[15px] font-extrabold text-white transition-colors hover:bg-accent-hover"
           >
-            Return to Homeio
+            {t("Return to Homeio")}
           </button>
         ) : null
       }

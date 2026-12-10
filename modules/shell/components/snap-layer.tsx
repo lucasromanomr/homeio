@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
   SNAP_GAP,
@@ -20,6 +21,7 @@ import { useRef } from "react";
 // the "Split" board. Sits above the windows, below the taskbar.
 
 export function SnapLayer({ isVisible }: { isVisible: (id: string) => boolean }) {
+  const t = useT();
   const snap = useSnapState();
   const dividerDrag = useRef<number | null>(null);
   const pair = splitPair(snap.snapped, isVisible);
@@ -38,7 +40,7 @@ export function SnapLayer({ isVisible }: { isVisible: (id: string) => boolean })
           })()}
         >
           <span className="flex h-10 items-center rounded-full bg-accent-fill px-[18px] text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(26,102,224,0.4)]">
-            Release to snap {snap.drag?.title} here
+            {t("Release to snap {title} here", { title: snap.drag?.title })}
           </span>
         </div>
       ) : null}
@@ -46,10 +48,10 @@ export function SnapLayer({ isVisible }: { isVisible: (id: string) => boolean })
       {snap.drag ? (
         <div
           role="group"
-          aria-label="Snap layouts"
+          aria-label={t("Snap layouts")}
           className="animate-homeio-in absolute top-4 left-1/2 z-[210] flex -translate-x-1/2 items-center gap-2.5 rounded-[22px] bg-surface px-3 py-2.5 shadow-[var(--shadow-window)]"
         >
-          <span className="px-1 text-xs font-extrabold text-fg-2">Snap</span>
+          <span className="px-1 text-xs font-extrabold text-fg-2">{t("Snap")}</span>
           {SNAP_LAYOUT_ORDER.map((layout) => {
             const { columns, rows } = SNAP_LAYOUTS[layout];
             const active = target?.layout === layout;
@@ -85,7 +87,7 @@ export function SnapLayer({ isVisible }: { isVisible: (id: string) => boolean })
         <span
           role="separator"
           aria-orientation="vertical"
-          aria-label="Drag to resize both windows"
+          aria-label={t("Drag to resize both windows")}
           aria-valuenow={Math.round(snap.ratio * 100)}
           tabIndex={0}
           className="absolute z-[200] h-16 w-1.5 cursor-ew-resize touch-none rounded-full bg-white/85 shadow-[0_2px_8px_rgba(0,0,0,0.25)] after:absolute after:-inset-x-2 after:inset-y-0"

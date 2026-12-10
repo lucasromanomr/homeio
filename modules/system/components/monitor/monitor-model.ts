@@ -1,3 +1,4 @@
+import { t as translateNow, msg, uiLocale } from "@/lib/i18n";
 import { findAppForContainer } from "@/lib/client/monitor-utils";
 import { parseDockerStatusLine, summarizeContainers, toContainerHealth } from "@/lib/shared/app-condition";
 import type { InstalledApp, StoreAppSummary } from "@/lib/shared/contracts/apps";
@@ -7,10 +8,10 @@ import { appStatusView, type AppStatusView } from "@/modules/apps/lib/app-status
 export type MonitorTab = "overview" | "apps" | "network" | "disks";
 
 export const MONITOR_TABS: { id: MonitorTab; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "apps", label: "Apps" },
-  { id: "network", label: "Network" },
-  { id: "disks", label: "Disks" },
+  { id: "overview", label: msg("Overview") },
+  { id: "apps", label: msg("Apps") },
+  { id: "network", label: msg("Network") },
+  { id: "disks", label: msg("Disks") },
 ];
 
 export type MonitorRow = {
@@ -38,10 +39,32 @@ export function upFor(statusLine: string | null | undefined) {
   if (!statusLine) return null;
   const match = /^Up\s+(.+?)(?:\s+\(.*\))?$/i.exec(statusLine.trim());
   if (!match) return null;
-  return match[1]!
-    .replace(/^About an? /i, "1 ")
-    .replace(/^Less than a second$/i, "a moment")
-    .replace(/^(\d+) seconds?$/i, "$1 s");
+  const value = match[1]!.replace(/^About an? /i, "1 ");
+  if (/^Less than a second$/i.test(value)) return translateNow("a moment");
+  const parts = /^(\d+) (second|minute|hour|day|week|month|year)s?$/i.exec(value);
+  if (!parts) return value;
+  return durationLabel(Number(parts[1]), parts[2]!.toLowerCase());
+}
+
+/** Docker's "3 days" in the UI language. */
+function durationLabel(count: number, unit: string) {
+  const one = count === 1;
+  switch (unit) {
+    case "second":
+      return translateNow("{count} s", { count });
+    case "minute":
+      return one ? translateNow("1 minute") : translateNow("{count} minutes", { count });
+    case "hour":
+      return one ? translateNow("1 hour") : translateNow("{count} hours", { count });
+    case "day":
+      return one ? translateNow("1 day") : translateNow("{count} days", { count });
+    case "week":
+      return one ? translateNow("1 week") : translateNow("{count} weeks", { count });
+    case "month":
+      return one ? translateNow("1 month") : translateNow("{count} months", { count });
+    default:
+      return one ? translateNow("1 year") : translateNow("{count} years", { count });
+  }
 }
 
 function containerStatus(container: ContainerStats): AppStatusView {
@@ -76,7 +99,7 @@ export function buildMonitorRows(input: {
     const summary = summaryById.get(app.id) ?? null;
     const main = containers.find((container) => container.name === app.containerName) ?? containers[0] ?? null;
     let status = appStatusView(app);
-    if (status.tone === "ok" && summary?.updateAvailable) status = { ...status, tone: "info", label: "Update ready" };
+    if (status.tone === "ok" && summary?.updateAvailable) status = { ...status, tone: "info", label: translateNow("Update ready") };
     return {
       key: `app:${app.id}`,
       kind: "app",
@@ -122,12 +145,12 @@ export function buildMonitorRows(input: {
 
 /** The title of the Overview: fine, or what isn't. */
 export function healthTitle(input: { attention: MonitorRow[]; storagePercent: number | null; memoryPercent?: number | null; daemonDown: boolean }) {
-  if (input.daemonDown) return "Docker isn’t answering";
-  if (input.attention.length === 1) return `${input.attention[0]!.name} needs attention`;
-  if (input.attention.length > 1) return `${input.attention.length} apps need attention`;
-  if (input.storagePercent !== null && input.storagePercent >= 90) return "Storage is almost full";
-  if (input.memoryPercent != null && input.memoryPercent >= 95) return "Memory is almost full";
-  return "Everything’s fine";
+  if (input.daemonDown) return translateNow("Docker isn’t answering");
+  if (input.attention.length === 1) return translateNow("{name} needs attention", { name: input.attention[0]!.name });
+  if (input.attention.length > 1) return translateNow("{count} apps need attention", { count: input.attention.length });
+  if (input.storagePercent !== null && input.storagePercent >= 90) return translateNow("Storage is almost full");
+  if (input.memoryPercent != null && input.memoryPercent >= 95) return translateNow("Memory is almost full");
+  return translateNow("Everything’s fine");
 }
 
 export function formatRate(bytesPerSecond: number) {
@@ -145,15 +168,15 @@ export function formatMemory(bytes: number) {
 export function formatWhen(iso: string, now = new Date()) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  const time = date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+  const time = date.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit", hour12: false });
   const days = Math.round(
     (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
       new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()) /
       86_400_000,
   );
-  if (days === 0) return `today at ${time}`;
-  if (days === 1) return `yesterday at ${time}`;
-  return `${date.toLocaleDateString(undefined, { day: "numeric", month: "short" })} at ${time}`;
+  if (days === 0) return translateNow("today at {time}", { time });
+  if (days === 1) return translateNow("yesterday at {time}", { time });
+  return translateNow("{date} at {time}", { date: date.toLocaleDateString(uiLocale(), { day: "numeric", month: "short" }), time });
 }
 
 /** "3 days 9 h", "5 h 12 min", "8 min". */
@@ -161,7 +184,13 @@ export function formatUptime(seconds: number) {
   const days = Math.floor(seconds / 86_400);
   const hours = Math.floor((seconds % 86_400) / 3_600);
   const minutes = Math.floor((seconds % 3_600) / 60);
-  if (days > 0) return `${days} ${days === 1 ? "day" : "days"}${hours ? ` ${hours} h` : ""}`;
-  if (hours > 0) return `${hours} h${minutes ? ` ${minutes} min` : ""}`;
-  return `${minutes} min`;
+  if (days > 0) {
+    const dayText = days === 1 ? translateNow("1 day") : translateNow("{count} days", { count: days });
+    return hours ? `${dayText} ${translateNow("{count} h", { count: hours })}` : dayText;
+  }
+  if (hours > 0) {
+    const hourText = translateNow("{count} h", { count: hours });
+    return minutes ? `${hourText} ${translateNow("{count} min", { count: minutes })}` : hourText;
+  }
+  return translateNow("{count} min", { count: minutes });
 }

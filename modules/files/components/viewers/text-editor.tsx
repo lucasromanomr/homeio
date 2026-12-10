@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { Loader2 } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
 import { MonacoEditorPane } from "@/modules/files/components/content/file-manager-editor-pane";
@@ -36,7 +37,8 @@ export function TextEditor({
   onChange,
   onSave,
 }: TextEditorProps) {
-  const status = saving ? "Saving…" : hasUnsavedChanges ? "Not saved" : "Saved";
+  const t = useT();
+  const status = saving ? t("Saving…") : hasUnsavedChanges ? t("Not saved") : t("Saved");
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3.5 rounded-[22px] bg-bg p-[22px]">
       <div className="flex shrink-0 items-center gap-2.5">
@@ -58,10 +60,10 @@ export function TextEditor({
           type="button"
           onClick={onSave}
           disabled={!canSave}
-          title="Save (Ctrl/⌘ S)"
+          title={t("Save (Ctrl/⌘ S)")}
           className="h-10 shrink-0 rounded-full bg-accent-fill px-4 text-sm font-extrabold text-white transition-[filter,opacity] hover:brightness-110 disabled:bg-surface-2 disabled:text-fg-3"
         >
-          Save
+          {t("Save")}
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-hidden rounded-[20px] bg-surface shadow-[var(--shadow-hairline)]">

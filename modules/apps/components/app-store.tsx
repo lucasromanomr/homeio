@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg } from "@/lib/i18n";
 import { isElevationCancelled } from "@/modules/auth/elevation/elevation-error";
 import { ChevronLeft, Plus, Search, X } from "@/components/icons/platform-icons";
 import { useQueryClient } from "@tanstack/react-query";
@@ -48,29 +49,29 @@ const LIST_COUNT = 9;
 // theme a category can fill, shown when the catalogue has enough apps for it.
 const COLLECTION = {
   category: "Media",
-  title: "Your films, music and books, at home.",
-  text: "Stream what you own to every screen in the house, and away from it, without a subscription.",
+  title: msg("Your films, music and books, at home."),
+  text: msg("Stream what you own to every screen in the house, and away from it, without a subscription."),
 };
 const LIST_PAGE_SIZE = 40;
 
 function viewTitle(view: StoreView) {
   switch (view.kind) {
     case "installed":
-      return "Installed";
+      return translateNow("Installed");
     case "updates":
-      return "Updates";
+      return translateNow("Updates");
     case "category":
       return view.name;
     default:
-      return "All apps";
+      return translateNow("All apps");
   }
 }
 
 function emptyListText(view: StoreView | "search") {
-  if (view === "search") return "No app matches that search.";
-  if (view.kind === "installed") return "Nothing installed yet. Apps you install appear here.";
-  if (view.kind === "updates") return "Every app is up to date.";
-  return "No apps here yet.";
+  if (view === "search") return translateNow("No app matches that search.");
+  if (view.kind === "installed") return translateNow("Nothing installed yet. Apps you install appear here.");
+  if (view.kind === "updates") return translateNow("Every app is up to date.");
+  return translateNow("No apps here yet.");
 }
 
 export function AppStore({
@@ -80,6 +81,7 @@ export function AppStore({
   launchRequest?: { nonce: number; search?: string; appId?: string } | null;
   onOpenNetworkSettings?: () => void;
 }) {
+  const t = useT();
   const [view, setView] = useState<StoreView>({ kind: "discover" });
   const [search, setSearch] = useState("");
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
@@ -121,7 +123,7 @@ export function AppStore({
           (installed): StoreAppSummary => ({
             id: installed.id,
             name: installed.name,
-            tagline: "Installed from a source you no longer use",
+            tagline: t("Installed from a source you no longer use"),
             description: "",
             platform: "",
             categories: [],
@@ -133,11 +135,11 @@ export function AppStore({
             webUiPort: installed.webUiPort ?? null,
             updateAvailable: false,
             sourceId: "",
-            sourceName: "No longer in your sources",
+            sourceName: translateNow("No longer in your sources"),
             sourceKind: "remote",
           }),
         ),
-    [appById, installedQuery.data],
+    [appById, installedQuery.data, t],
   );
   const sources = sourcesQuery.data ?? catalog?.sources ?? [];
   const updates = useMemo(() => apps.filter((app) => app.status === "installed" && app.updateAvailable), [apps]);
@@ -272,7 +274,7 @@ export function AppStore({
   /** Get and Install open the app page, where the install shows its steps. */
   function getApp(app: StoreAppSummary) {
     showApp(app.id);
-    void run(() => installApp({ appId: app.id, webUiPort: app.webUiPort ?? undefined }), "The install didn’t start.");
+    void run(() => installApp({ appId: app.id, webUiPort: app.webUiPort ?? undefined }), t("The install didn’t start."));
   }
 
   async function retryCatalog() {
@@ -286,11 +288,11 @@ export function AppStore({
   }
 
   function retryOnPort(app: StoreAppSummary, port: number) {
-    void run(() => installApp({ appId: app.id, webUiPort: port }), "The install didn’t start.");
+    void run(() => installApp({ appId: app.id, webUiPort: port }), t("The install didn’t start."));
   }
 
   function update(app: StoreAppSummary) {
-    void run(() => updateApp({ appId: app.id }), "The update didn’t start.");
+    void run(() => updateApp({ appId: app.id }), t("The update didn’t start."));
   }
 
   async function removeCustomApp(app: StoreAppSummary) {
@@ -300,7 +302,7 @@ export function AppStore({
       const response = await fetch(`/api/v1/store/custom-apps/${encodeURIComponent(app.id)}`, { method: "DELETE" });
       if (!response.ok) {
         const json = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(json.error ?? `Couldn’t remove the app (${response.status})`);
+        throw new Error(json.error ?? t("Couldn’t remove the app ({status})", { status: response.status }));
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.storeCatalog }),
@@ -308,7 +310,7 @@ export function AppStore({
       ]);
       setSelectedAppId(null);
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Couldn’t remove the app.");
+      setActionError(error instanceof Error ? error.message : t("Couldn’t remove the app."));
     } finally {
       setRemovingCustom(false);
     }
@@ -323,7 +325,7 @@ export function AppStore({
       setUninstallTarget(null);
     } catch (error) {
       // Closing the password prompt is a "no", not a failure.
-      if (!isElevationCancelled(error)) setUninstallError(error instanceof Error ? error.message : "The uninstall didn’t start.");
+      if (!isElevationCancelled(error)) setUninstallError(error instanceof Error ? error.message : t("The uninstall didn’t start."));
     } finally {
       setUninstallPending(false);
     }
@@ -351,7 +353,11 @@ export function AppStore({
       const backButton = (
         <button
           type="button"
-          aria-label={`Back to ${searching ? "the results" : view.kind === "discover" ? "Discover" : viewTitle(view)}`}
+          aria-label={
+            searching
+              ? t("Back to the results")
+              : t("Back to {page}", { page: view.kind === "discover" ? t("Discover") : viewTitle(view) })
+          }
           onClick={() => setSelectedAppId(null)}
           className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-window-control text-fg transition-colors hover:bg-pressed"
         >
@@ -404,7 +410,7 @@ export function AppStore({
         <CatalogOffline
           sources={sources}
           installed={installedQuery.data ?? []}
-          serverName={metrics?.hostname ?? "this server"}
+          serverName={metrics?.hostname ?? t("this server")}
           retrying={retrying}
           onRetry={() => void retryCatalog()}
           onOpenNetworkSettings={onOpenNetworkSettings}
@@ -436,7 +442,7 @@ export function AppStore({
                   onClick={() => getApp(app)}
                   className="h-11 rounded-full bg-white px-6 text-[15px] font-extrabold text-[#111318] transition-colors hover:bg-white/90"
                 >
-                  Get
+                  {t("Get")}
                 </button>
               ) : (
                 actionFor(app)
@@ -444,19 +450,19 @@ export function AppStore({
             }
           />
           {popular.length > 0 ? (
-            <section aria-label="Popular on Homeio servers" className="flex shrink-0 flex-col gap-3">
-              <SectionTitle title="Popular on Homeio servers" onSeeAll={() => navigate({ kind: "all" })} />
+            <section aria-label={t("Popular on Homeio servers")} className="flex shrink-0 flex-col gap-3">
+              <SectionTitle title={t("Popular on Homeio servers")} onSeeAll={() => navigate({ kind: "all" })} />
               <TallCards apps={popular} onShow={show} />
             </section>
           ) : null}
           {listed.length > 0 ? (
-            <ListPanel title="Recommended" apps={listed} renderAction={actionFor} onShow={show} onSeeAll={() => navigate({ kind: "all" })} />
+            <ListPanel title={t("Recommended")} apps={listed} renderAction={actionFor} onShow={show} onSeeAll={() => navigate({ kind: "all" })} />
           ) : null}
           {collection.length >= 3 ? (
             <CollectionBanner
-              label="Collection"
-              title={COLLECTION.title}
-              text={COLLECTION.text}
+              label={t("Collection")}
+              title={t(COLLECTION.title)}
+              text={t(COLLECTION.text)}
               apps={collection.slice(0, 6)}
               total={collection.length}
               onBrowse={() => navigate({ kind: "category", name: COLLECTION.category })}
@@ -472,14 +478,14 @@ export function AppStore({
       <div className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto p-[22px]">
         {!searching && (view.kind === "all" || view.kind === "category") ? chips : null}
         <StorePageHeader
-          title={searching ? `Results for “${search.trim()}”` : viewTitle(view)}
-          subtitle={listApps.length === 1 ? "1 app" : `${listApps.length} apps`}
+          title={searching ? t("Results for “{search}”", { search: search.trim() }) : viewTitle(view)}
+          subtitle={listApps.length === 1 ? t("1 app") : t("{count} apps", { count: listApps.length })}
         />
         {actionError ? <ErrorLine message={actionError} /> : null}
         {listApps.length === 0 ? (
           <p className="py-10 text-center text-[15px] font-semibold text-fg-2">{emptyListText(searching ? "search" : view)}</p>
         ) : (
-          <StoreAppGrid label={searching ? "Search results" : viewTitle(view)}>{shownApps.map(card)}</StoreAppGrid>
+          <StoreAppGrid label={searching ? t("Search results") : viewTitle(view)}>{shownApps.map(card)}</StoreAppGrid>
         )}
         {listApps.length > shownApps.length ? (
           <button
@@ -487,7 +493,7 @@ export function AppStore({
             onClick={() => setVisibleCount((count) => count + LIST_PAGE_SIZE)}
             className="h-11 self-center rounded-full bg-surface-2 px-5 text-[15px] font-bold hover:bg-surface-3"
           >
-            Show more apps
+            {t("Show more apps")}
           </button>
         ) : null}
       </div>
@@ -503,10 +509,10 @@ export function AppStore({
   }
 
   const tabs: { view: StoreView; label: string; count?: number; news?: boolean }[] = [
-    { view: { kind: "discover" }, label: "Discover" },
-    { view: { kind: "installed" }, label: "Installed", count: installedQuery.data?.length ?? 0 },
-    { view: { kind: "updates" }, label: "Updates", count: updates.length, news: true },
-    { view: { kind: "sources" }, label: "Sources" },
+    { view: { kind: "discover" }, label: t("Discover") },
+    { view: { kind: "installed" }, label: t("Installed"), count: installedQuery.data?.length ?? 0 },
+    { view: { kind: "updates" }, label: t("Updates"), count: updates.length, news: true },
+    { view: { kind: "sources" }, label: t("Sources") },
   ];
   // From the refreshed boards: the places as tabs in the title bar, as in
   // Monitor, with search and Custom app on their right. No side column.
@@ -514,7 +520,7 @@ export function AppStore({
     <div className={cn("@container/storebar w-full min-w-0", selectedAppId && "invisible")}>
     <div className="flex w-full min-w-0 items-center gap-2">
       <span className="hidden flex-1 @4xl/storebar:block" />
-      <nav aria-label="App Store sections" className="flex shrink-0 gap-0.5 rounded-[22px] bg-window-control p-1">
+      <nav aria-label={t("App Store sections")} className="flex shrink-0 gap-0.5 rounded-[22px] bg-window-control p-1">
         {tabs.map((tab) => {
           const active = !searching && isSameView(view, tab.view);
           return (
@@ -559,12 +565,12 @@ export function AppStore({
                 setSearch("");
               }
             }}
-            placeholder={apps.length > 0 ? `Search ${apps.length} apps` : "Search apps"}
-            aria-label="Search apps"
+            placeholder={apps.length > 0 ? t("Search {length} apps", { length: apps.length }) : t("Search apps")}
+            aria-label={t("Search apps")}
             className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-fg outline-none placeholder:text-fg-3 [&::-webkit-search-cancel-button]:hidden"
           />
           {search ? (
-            <button type="button" aria-label="Clear the search" onClick={() => setSearch("")} className="text-fg-3 hover:text-fg">
+            <button type="button" aria-label={t("Clear the search")} onClick={() => setSearch("")} className="text-fg-3 hover:text-fg">
               <X className="size-4" />
             </button>
           ) : null}
@@ -579,7 +585,7 @@ export function AppStore({
           )}
         >
           <Plus className="size-3.5" strokeWidth={2.6} />
-          <span className="hidden @2xl/storebar:inline">Custom app</span>
+          <span className="hidden @2xl/storebar:inline">{t("Custom app")}</span>
         </button>
         <span className="mx-0.5 h-[22px] w-px bg-line" />
       </div>

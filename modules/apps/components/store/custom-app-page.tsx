@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { Loader2 } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
@@ -32,9 +33,9 @@ import {
 import { useMemo, useState } from "react";
 
 const MODES: { id: CustomAppMode; label: string; d: string }[] = [
-  { id: "compose", label: "Docker Compose", d: "M8 4l-4 8 4 8M16 4l4 8-4 8" },
-  { id: "run", label: "docker run", d: "M4 5h16v14H4zM8 10l3 2-3 2" },
-  { id: "form", label: "Form", d: "M4 6h16M4 12h16M4 18h10" },
+  { id: "compose", label: msg("Docker Compose"), d: "M8 4l-4 8 4 8M16 4l4 8-4 8" },
+  { id: "run", label: msg("docker run"), d: "M4 5h16v14H4zM8 10l3 2-3 2" },
+  { id: "form", label: msg("Form"), d: "M4 6h16M4 12h16M4 18h10" },
 ];
 
 const CARD = "flex flex-col gap-2.5 rounded-[22px] bg-surface px-[18px] py-4 shadow-[var(--shadow-hairline)]";
@@ -66,6 +67,7 @@ export function CustomAppPage({
   /** The install started; the store shows its steps on the app page. */
   onStarted: (appId: string) => void;
 }) {
+  const t = useT();
   const { installCustomApp } = useSharedStoreActions();
   const [mode, setMode] = useState<CustomAppMode>("compose");
   const [composeDraft, setComposeDraft] = useState(STARTER_COMPOSE);
@@ -125,13 +127,13 @@ export function CustomAppPage({
       if (failure instanceof ComposeRisksError) setRisks(failure.risks);
       else if (failure instanceof ComposeConflictsError)
         setError(failure.conflicts.map((conflict) => conflict.detail).join(" · "));
-      else setError(failure instanceof Error ? failure.message : "The install didn’t start.");
+      else setError(failure instanceof Error ? failure.message : t("The install didn’t start."));
     } finally {
       setBusy(false);
     }
   }
 
-  const installLabel = busy ? "Starting…" : `Install ${name || "app"}`;
+  const installLabel = busy ? t("Starting…") : name ? t("Install {name}", { name }) : t("Install app");
   const installButton = (
     <button type="button" onClick={() => void install()} disabled={!canInstall} className={PRIMARY}>
       {busy ? <Loader2 className="size-4 animate-spin" /> : null}
@@ -154,10 +156,10 @@ export function CustomAppPage({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-[22px]">
       <StorePageHeader
-        title="Add a custom app"
-        subtitle="Any Docker image, even if it is not in a store"
+        title={t("Add a custom app")}
+        subtitle={t("Any Docker image, even if it is not in a store")}
       >
-        <div role="tablist" aria-label="Start from" className="flex shrink-0 gap-0.5 rounded-[22px] bg-surface-2 p-1">
+        <div role="tablist" aria-label={t("Start from")} className="flex shrink-0 gap-0.5 rounded-[22px] bg-surface-2 p-1">
           {MODES.map((item) => {
             const selected = item.id === mode;
             return (
@@ -185,12 +187,12 @@ export function CustomAppPage({
       {mode === "compose" ? (
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 @3xl/store:grid-cols-[1.3fr_1fr]">
           <ComposeEditor value={composeDraft} reading={composeReading} onChange={setComposeDraft} />
-          <section aria-label="What Homeio found" className={CARD}>
-            <h2 className="text-base font-extrabold">What Homeio found</h2>
+          <section aria-label={t("What Homeio found")} className={CARD}>
+            <h2 className="text-base font-extrabold">{t("What Homeio found")}</h2>
             <div className="flex items-center gap-3">
               <HomeioIcon name="apps" size={52} />
               <label className="flex min-w-0 flex-1 flex-col gap-1 text-[12.5px] font-bold">
-                App name
+                {t("App name")}
                 <input
                   className={cn(FIELD, "h-10 text-[15px] font-bold")}
                   value={typedName ?? suggested}
@@ -210,7 +212,7 @@ export function CustomAppPage({
               </dl>
             ) : (
               <p className="border-t border-line pt-3 text-[13px] font-semibold text-fg-2">
-                Fix the file and Homeio shows here what it will run.
+                {t("Fix the file and Homeio shows here what it will run.")}
               </p>
             )}
             <span className="flex-1" />
@@ -222,9 +224,9 @@ export function CustomAppPage({
 
       {mode === "run" ? (
         <>
-          <section aria-label="docker run command" className="flex shrink-0 flex-col gap-2.5 rounded-[22px] bg-[#15161B] px-[18px] py-4">
+          <section aria-label={t("docker run command")} className="flex shrink-0 flex-col gap-2.5 rounded-[22px] bg-[#15161B] px-[18px] py-4">
             <span className="flex items-center justify-between gap-3 text-sm font-extrabold text-[#F2F3F5]">
-              Paste a docker run command
+              {t("Paste a docker run command")}
               <span
                 role="status"
                 className={cn(
@@ -232,11 +234,11 @@ export function CustomAppPage({
                   runReading.ok ? "bg-[rgba(34,197,94,0.16)] text-[#5FD38D]" : "bg-[rgba(229,72,77,0.18)] text-[#FF8A8A]",
                 )}
               >
-                {runReading.ok ? "Converted" : runReading.error}
+                {runReading.ok ? t("Converted") : runReading.error}
               </span>
             </span>
             <textarea
-              aria-label="docker run command"
+              aria-label={t("docker run command")}
               value={runCommand}
               spellCheck={false}
               autoCapitalize="off"
@@ -248,32 +250,32 @@ export function CustomAppPage({
           </section>
           {runReading.ok ? (
             <div className="grid grid-cols-1 items-start gap-3 @3xl/store:grid-cols-3">
-              <section aria-label="App" className={CARD}>
-                <h2 className="text-base font-extrabold">App</h2>
+              <section aria-label={t("App")} className={CARD}>
+                <h2 className="text-base font-extrabold">{t("App")}</h2>
                 <label className="flex min-w-0 flex-col gap-[5px] text-[12.5px] font-bold text-fg-2">
-                  Name
+                  {t("Name")}
                   <input
                     className={cn(FIELD, "h-[42px] rounded-[12px] text-[13.5px]")}
                     value={typedName ?? suggested}
                     onChange={(event) => setTypedName(event.target.value)}
                   />
                 </label>
-                <ReadOnlyField label="Image" value={splitImage(runReading.reading.state.dockerImage).name} mono />
-                <ReadOnlyField label="Tag" value={splitImage(runReading.reading.state.dockerImage).tag} mono />
+                <ReadOnlyField label={t("Image")} value={splitImage(runReading.reading.state.dockerImage).name} mono />
+                <ReadOnlyField label={t("Tag")} value={splitImage(runReading.reading.state.dockerImage).tag} mono />
               </section>
-              <section aria-label="Network" className={CARD}>
-                <h2 className="text-base font-extrabold">Network</h2>
-                <ReadOnlyField label="Web page port on Homeio" value={runReading.reading.state.ports[0]?.host || "None"} mono />
-                <ReadOnlyField label="Port in the container" value={runReading.reading.state.ports[0]?.container || "None"} mono />
-                <ReadOnlyField label="Restart" value={restartLabel(runReading.reading.state.restartPolicy)} />
+              <section aria-label={t("Network")} className={CARD}>
+                <h2 className="text-base font-extrabold">{t("Network")}</h2>
+                <ReadOnlyField label={t("Web page port on Homeio")} value={runReading.reading.state.ports[0]?.host || "None"} mono />
+                <ReadOnlyField label={t("Port in the container")} value={runReading.reading.state.ports[0]?.container || "None"} mono />
+                <ReadOnlyField label={t("Restart")} value={restartLabel(runReading.reading.state.restartPolicy)} />
               </section>
-              <section aria-label="Variables and folders" className={CARD}>
-                <h2 className="text-base font-extrabold">Variables and folders</h2>
+              <section aria-label={t("Variables and folders")} className={CARD}>
+                <h2 className="text-base font-extrabold">{t("Variables and folders")}</h2>
                 {runReading.reading.state.envVars.map((row) => (
-                  <ReadOnlyField key={row.id} label={row.key} value={row.value || "No value"} mono />
+                  <ReadOnlyField key={row.id} label={row.key} value={row.value || t("No value")} mono />
                 ))}
                 <ReadOnlyField
-                  label="Folders"
+                  label={t("Folders")}
                   value={
                     runReading.reading.state.volumes.length > 0
                       ? runReading.reading.state.volumes.map((volume) => `${volume.host} → ${volume.container}`).join(", ")
@@ -286,10 +288,10 @@ export function CustomAppPage({
           {feedback}
           <div className="flex shrink-0 flex-wrap items-center gap-3 rounded-[22px] bg-surface py-3 pr-3.5 pl-[18px] shadow-[var(--shadow-hairline)]">
             <span className="min-w-0 flex-1 text-sm font-semibold text-fg-2">
-              Homeio turned your command into settings you can edit later. Nothing runs until you install.
+              {t("Homeio turned your command into settings you can edit later. Nothing runs until you install.")}
             </span>
             <button type="button" onClick={showRunAsCompose} disabled={!runReading.ok} className={SECONDARY}>
-              Show as compose
+              {t("Show as compose")}
             </button>
             {installButton}
           </div>
@@ -301,7 +303,7 @@ export function CustomAppPage({
           {formState ? (
             <>
               <label className="flex max-w-[420px] flex-col gap-[5px] text-[13px] font-bold">
-                App name
+                {t("App name")}
                 <input className={FIELD} value={typedName ?? suggested} onChange={(event) => setTypedName(event.target.value)} />
               </label>
               <ComposeForm
@@ -314,16 +316,16 @@ export function CustomAppPage({
             </>
           ) : (
             <p className="rounded-[16px] bg-warn-soft px-4 py-3 text-sm font-semibold text-warn-ink">
-              The compose file can’t be read, so there is nothing to show as a form. Fix it under Docker Compose first.
+              {t("The compose file can’t be read, so there is nothing to show as a form. Fix it under Docker Compose first.")}
             </p>
           )}
           {feedback}
           <div className="flex shrink-0 flex-wrap items-center gap-3 rounded-[22px] bg-surface py-3 pr-3.5 pl-[18px] shadow-[var(--shadow-hairline)]">
             <span className="min-w-0 flex-1 text-sm font-semibold text-fg-2">
-              Homeio writes the compose file from this form. Nothing runs until you install.
+              {t("Homeio writes the compose file from this form. Nothing runs until you install.")}
             </span>
             <button type="button" onClick={() => switchMode("compose")} className={SECONDARY}>
-              Show as compose
+              {t("Show as compose")}
             </button>
             {installButton}
           </div>

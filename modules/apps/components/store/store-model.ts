@@ -1,3 +1,4 @@
+import { t as translateNow } from "@/lib/i18n";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import type { InstalledApp, StoreAppSummary, StoreCatalogSource } from "@/lib/shared/contracts/apps";
 import { isStoreOperationActiveStatus } from "@/lib/shared/store-operations";
@@ -100,23 +101,23 @@ export function matchesSearch(app: StoreAppSummary, query: string) {
 }
 
 export function sourceTag(source: Pick<StoreCatalogSource, "kind">) {
-  return source.kind === "official" ? "Official" : "Community";
+  return source.kind === "official" ? translateNow("Official") : translateNow("Community");
 }
 
 export function formatSynced(source: Pick<StoreCatalogSource, "enabled" | "status" | "lastSyncedAt">, now = new Date()) {
-  if (!source.enabled) return "Paused";
-  if (source.status === "syncing") return "Syncing…";
-  if (source.status === "error") return "Couldn’t sync";
+  if (!source.enabled) return translateNow("Paused");
+  if (source.status === "syncing") return translateNow("Syncing…");
+  if (source.status === "error") return translateNow("Couldn’t sync");
   // The bundled catalogue carries the epoch: the server doesn't know when it was fetched.
   const synced = source.lastSyncedAt ? new Date(source.lastSyncedAt).getTime() : 0;
-  if (!synced) return source.status === "ready" ? "Ready" : "Not synced yet";
+  if (!synced) return source.status === "ready" ? translateNow("Ready") : translateNow("Not synced yet");
   const minutes = Math.max(0, Math.round((now.getTime() - synced) / 60_000));
-  if (minutes < 1) return "Synced just now";
-  if (minutes < 60) return `Synced ${minutes} min ago`;
+  if (minutes < 1) return translateNow("Synced just now");
+  if (minutes < 60) return translateNow("Synced {count} min ago", { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `Synced ${hours} h ago`;
+  if (hours < 24) return translateNow("Synced {count} h ago", { count: hours });
   const days = Math.round(hours / 24);
-  return days === 1 ? "Synced yesterday" : `Synced ${days} days ago`;
+  return days === 1 ? translateNow("Synced yesterday") : translateNow("Synced {count} days ago", { count: days });
 }
 
 export type InstallStep = {
@@ -145,17 +146,17 @@ export function installSteps(operation: Pick<AppOperationState, "step" | "progre
   // Pulling runs from 15% to 80% of the whole operation.
   const pulled = Math.min(100, Math.max(0, Math.round(((operation.progressPercent - 15) / 65) * 100)));
   const steps: Omit<InstallStep, "state">[] = [
-    { label: "Prepared the settings", detail: "Ports, folders and variables" },
+    { label: translateNow("Prepared the settings"), detail: translateNow("Ports, folders and variables") },
     {
-      label: "Downloading images",
-      detail: current === "pull-images" ? `${pulled}% downloaded` : "From the image registry",
+      label: translateNow("Downloading images"),
+      detail: current === "pull-images" ? translateNow("{pulled}% downloaded", { pulled }) : translateNow("From the image registry"),
     },
-    { label: "Starting the containers", detail: "docker compose up" },
-    { label: `Starting ${appName}`, detail: "Then you can open it" },
+    { label: translateNow("Starting the containers"), detail: "docker compose up" },
+    { label: translateNow("Starting {appName}", { appName }), detail: translateNow("Then you can open it") },
   ];
   return steps.map((step, index) => ({
     ...step,
-    label: index === 0 && currentIndex === 0 ? "Preparing the settings" : step.label,
+    label: index === 0 && currentIndex === 0 ? translateNow("Preparing the settings") : step.label,
     state: index < currentIndex ? "done" : index === currentIndex ? "now" : "later",
   }));
 }
@@ -166,12 +167,17 @@ export type FailedStep = { label: string; detail: string; failed: boolean };
 export function failedSteps(failedAt: string | undefined, appName: string, why: string): FailedStep[] {
   const index = STEP_ORDER.indexOf(STEP_ALIASES[failedAt ?? ""] ?? "render");
   const steps = [
-    { label: "Prepared the settings", detail: "Ports, folders and variables" },
-    { label: "Downloaded images", detail: "From the image registry" },
-    { label: "Started the containers", detail: "docker compose up" },
-    { label: `Starting ${appName}`, detail: why },
+    { label: translateNow("Prepared the settings"), detail: translateNow("Ports, folders and variables") },
+    { label: translateNow("Downloaded images"), detail: translateNow("From the image registry") },
+    { label: translateNow("Started the containers"), detail: "docker compose up" },
+    { label: translateNow("Starting {appName}", { appName }), detail: why },
   ];
-  const failing = ["Preparing the settings", "Downloading images", "Starting the containers", `Starting ${appName}`];
+  const failing = [
+    translateNow("Preparing the settings"),
+    translateNow("Downloading images"),
+    translateNow("Starting the containers"),
+    translateNow("Starting {appName}", { appName }),
+  ];
   return steps.slice(0, index + 1).map((step, at) =>
     at === index ? { label: failing[at], detail: why, failed: true } : { ...step, failed: false },
   );

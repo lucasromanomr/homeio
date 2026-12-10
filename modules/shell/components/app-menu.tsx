@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import {
   Download,
   ExternalLink,
@@ -48,6 +49,7 @@ export function useAppMenu({
   /** Runs before a window opens, e.g. to close the launcher. */
   beforeOpen?: () => void;
 }) {
+  const t = useT();
   const [customizing, setCustomizing] = useState<AppItem | null>(null);
   const containerAction = useContainerAction();
   const controller = useAppGridController({
@@ -72,10 +74,10 @@ export function useAppMenu({
       toast.promise(
         runBackupNowRequest().then(() => queryClient.invalidateQueries({ queryKey: queryKeys.systemBackups })),
         {
-          loading: "Starting a backup of the server…",
+          loading: t("Starting a backup of the server…"),
           // It goes on in the background; the progress card follows it.
-          success: `Backing up the server, ${app.name} included`,
-          error: (error: unknown) => (error instanceof Error ? error.message : "The backup didn’t start."),
+          success: t("Backing up the server, {name} included", { name: app.name }),
+          error: (error: unknown) => (error instanceof Error ? error.message : t("The backup didn’t start.")),
         },
       );
       return;
@@ -150,6 +152,7 @@ export function AppMenuContent({
   pinned: boolean;
   onAction: (action: AppMenuAction) => void;
 }) {
+  const t = useT();
   const managed = app.status !== "unmanaged";
   const running = managed
     ? app.status === "running" || app.status === "partial"
@@ -158,15 +161,15 @@ export function AppMenuContent({
   const lifecycle = (
     <>
       <ContextMenuItem disabled={busy} onSelect={() => onAction("restart")}>
-        <RotateCcw /> Restart
+        <RotateCcw /> {t("Restart")}
       </ContextMenuItem>
       {running ? (
         <ContextMenuItem disabled={busy} onSelect={() => onAction("stop")}>
-          <Square /> Stop
+          <Square /> {t("Stop")}
         </ContextMenuItem>
       ) : (
         <ContextMenuItem disabled={busy} onSelect={() => onAction("start")}>
-          <Play /> Start
+          <Play /> {t("Start")}
         </ContextMenuItem>
       )}
     </>
@@ -179,14 +182,14 @@ export function AppMenuContent({
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[15px] font-extrabold">{app.name}</span>
           <span className="truncate text-[12.5px] font-semibold text-fg-2">
-            {managed ? (address ? `${label} · ${address}` : label) : `${label} · not deployed by Homeio`}
+            {managed ? (address ? `${label} · ${address}` : label) : t("{label} · not deployed by Homeio", { label })}
           </span>
         </span>
         <StatusDot tone={tone} pulse={tone === "ok"} />
       </div>
       <ContextMenuItem disabled={!hasUrl} onSelect={() => onAction("open")}>
-        <ExternalLink /> Open
-        <ContextMenuShortcut>Enter</ContextMenuShortcut>
+        <ExternalLink /> {t("Open")}
+        <ContextMenuShortcut>{t("Enter")}</ContextMenuShortcut>
       </ContextMenuItem>
       {managed ? (
         <>
@@ -194,55 +197,55 @@ export function AppMenuContent({
           {lifecycle}
           {app.updateAvailable ? (
             <ContextMenuItem disabled={busy} onSelect={() => onAction("update-now")}>
-              <Download /> Update
+              <Download /> {t("Update")}
               <span className="ml-auto flex h-[22px] items-center rounded-full bg-accent-soft px-2 text-[11.5px] font-extrabold text-accent-ink">
-                New
+                {t("New")}
               </span>
             </ContextMenuItem>
           ) : null}
           <ContextMenuSeparator />
           <ContextMenuItem onSelect={() => onAction("settings")}>
-            <Settings2 /> Settings…
+            <Settings2 /> {t("Settings…")}
           </ContextMenuItem>
           <ContextMenuItem onSelect={() => onAction("network")}>
-            <Globe /> Network and access…
+            <Globe /> {t("Network and access…")}
           </ContextMenuItem>
           <ContextMenuItem disabled={!app.containerName} onSelect={() => onAction("logs")}>
-            <ScrollText /> Logs
+            <ScrollText /> {t("Logs")}
           </ContextMenuItem>
           <ContextMenuItem disabled={!app.containerName} onSelect={() => onAction("terminal")}>
-            <TerminalSquare /> Terminal
+            <TerminalSquare /> {t("Terminal")}
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem onSelect={() => onAction("backup")}>
-            <HardDriveUpload /> Back up now
+            <HardDriveUpload /> {t("Back up now")}
           </ContextMenuItem>
           <ContextMenuItem onSelect={() => onAction("pin")}>
-            {pinned ? <PinOff /> : <Pin />} {pinned ? "Unpin from taskbar" : "Pin to taskbar"}
+            {pinned ? <PinOff /> : <Pin />} {pinned ? t("Unpin from taskbar") : t("Pin to taskbar")}
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem variant="destructive" disabled={busy} onSelect={() => onAction("remove")}>
-            <Trash2 /> Uninstall…
+            <Trash2 /> {t("Uninstall…")}
           </ContextMenuItem>
         </>
       ) : (
         // "Right-click a container Homeio did not deploy" on the canvas.
         <>
           <ContextMenuItem onSelect={() => onAction("customize")}>
-            <Pencil /> Name, icon and link…
+            <Pencil /> {t("Name, icon and link…")}
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem disabled={!app.containerName} onSelect={() => onAction("logs")}>
-            <ScrollText /> Live logs
+            <ScrollText /> {t("Live logs")}
           </ContextMenuItem>
           <ContextMenuItem disabled={!app.containerName} onSelect={() => onAction("terminal")}>
-            <TerminalSquare /> Open a terminal inside
+            <TerminalSquare /> {t("Open a terminal inside")}
           </ContextMenuItem>
           {/* Homeio's own container and database stay up: stopping them would stop this page. */}
           {app.isHomeio ? null : lifecycle}
           <ContextMenuSeparator />
           <p className="px-2.5 pt-1 pb-2 text-[12.5px] leading-snug font-semibold text-fg-2">
-            Started outside Homeio, so its settings, updates and uninstall stay with whoever runs it.
+            {t("Started outside Homeio, so its settings, updates and uninstall stay with whoever runs it.")}
           </p>
         </>
       )}

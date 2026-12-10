@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg, t as translateNow } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { Check, Home } from "@/components/icons/platform-icons";
 import { HOMEIO_WALLPAPER, resolveWallpaperSrc } from "@/lib/desktop/appearance";
@@ -31,6 +32,8 @@ import { TimeStep } from "@/modules/onboarding/components/first-run/time-step";
 import { ExposeStep, UpgradeDoneStep, UpgradeWelcomeStep } from "@/modules/onboarding/components/first-run/upgrade-steps";
 import { StepError, sendJson } from "@/modules/onboarding/components/first-run/wizard-parts";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useDesktopPreferences } from "@/hooks/useDesktopPreferences";
+import { DESKTOP_LANGUAGE_OPTIONS, isDesktopLanguageCode } from "@/lib/desktop/preferences";
 import { fetchSystemBackupsRequest } from "@/modules/settings/hooks/backend/api";
 import localFont from "next/font/local";
 import { useCallback, useEffect, useState } from "react";
@@ -56,6 +59,7 @@ export type FirstRunProps = {
 
 /** The handwritten Welcome: the word is drawn, then filled; any key or click goes on. */
 function Intro({ onContinue }: { onContinue: () => void }) {
+  const t = useT();
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -68,14 +72,14 @@ function Intro({ onContinue }: { onContinue: () => void }) {
   return (
     <button
       type="button"
-      aria-label="Welcome to Homeio. Press any key or click to begin"
+      aria-label={t("Welcome to Homeio. Press any key or click to begin")}
       onClick={onContinue}
       className="absolute inset-0 flex cursor-default flex-col items-center justify-center gap-1.5 bg-[var(--wizard-veil)] text-white backdrop-blur-[18px] backdrop-saturate-[140%]"
     >
       <svg
         viewBox="0 0 1200 300"
         role="img"
-        aria-label="Welcome"
+        aria-label={t("Welcome")}
         className={cn("w-[min(1200px,94vw)] overflow-visible drop-shadow-[0_6px_30px_rgba(0,0,0,0.25)]", "animate-[homeio-hand-reveal_2.6s_0.3s_cubic-bezier(0.4,0,0.2,1)_both]")}
       >
         <text
@@ -85,10 +89,10 @@ function Intro({ onContinue }: { onContinue: () => void }) {
           className={cn(handwriting.className, "animate-[homeio-hand-draw_2.8s_0.3s_cubic-bezier(0.4,0,0.2,1)_forwards,homeio-hand-fill_0.9s_2.6s_ease_forwards]")}
           style={{ fontSize: 230, fill: "#FFFFFF", fillOpacity: 0, stroke: "#FFFFFF", strokeWidth: 3, strokeLinejoin: "round", strokeDasharray: 1600, strokeDashoffset: 1600 }}
         >
-          Welcome
+          {t("Welcome")}
         </text>
       </svg>
-      <span className={cn("text-[44px] font-extrabold tracking-[-0.03em] [text-shadow:0_4px_24px_rgba(0,0,0,0.25)]", "animate-[homeio-wiz-rise_700ms_3s_cubic-bezier(0.2,0.8,0.2,1)_both]")}>to Homeio</span>
+      <span className={cn("text-[44px] font-extrabold tracking-[-0.03em] [text-shadow:0_4px_24px_rgba(0,0,0,0.25)]", "animate-[homeio-wiz-rise_700ms_3s_cubic-bezier(0.2,0.8,0.2,1)_both]")}>{t("to Homeio")}</span>
       <span className={cn("mt-2.5 text-lg font-semibold opacity-85", "animate-[homeio-wiz-rise_700ms_3.4s_cubic-bezier(0.2,0.8,0.2,1)_both]")}>
         Bienvenue · <bdi>مرحبا</bdi> · Welcome
       </span>
@@ -98,17 +102,43 @@ function Intro({ onContinue }: { onContinue: () => void }) {
           "animate-[homeio-wiz-rise_600ms_4s_both,homeio-intro-hint_2.4s_4.6s_ease-in-out_infinite]",
         )}
       >
-        Press any key or click to begin
+        {t("Press any key or click to begin")}
       </span>
     </button>
   );
 }
 
+/** The language of the wizard, and of the desktop after it. */
+function LanguagePill() {
+  const t = useT();
+  const { preferences, setLanguage } = useDesktopPreferences();
+  return (
+    <label className={cn(PILL, "gap-2 pr-4 pl-2.5 text-sm font-bold")}>
+      <HomeioIcon name="language" size={24} />
+      <select
+        aria-label={t("Language")}
+        value={preferences.language}
+        onChange={(event) => {
+          if (isDesktopLanguageCode(event.target.value)) setLanguage(event.target.value);
+        }}
+        className="cursor-pointer appearance-none bg-transparent font-bold outline-none"
+      >
+        {DESKTOP_LANGUAGE_OPTIONS.map((option) => (
+          <option key={option.code} value={option.code}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** A neighbour on the track: what was done, or what comes next. */
 function Peek({ step, side, answers, upgrade }: { step: TrackStep; side: "prev" | "next"; answers: FirstRunAnswers; upgrade: boolean }) {
+  const t = useT();
   const peek = peekFor(step, upgrade);
-  const summary = side === "prev" ? summaryFor(step, answers) : peek.upcoming;
-  const skipped = summary === "Skipped";
+  const summary = side === "prev" ? summaryFor(step, answers) : t(peek.upcoming);
+  const skipped = summary === t("Skipped");
   return (
     <div
       aria-hidden
@@ -120,22 +150,23 @@ function Peek({ step, side, answers, upgrade }: { step: TrackStep; side: "prev" 
     >
       <HomeioIcon name={peek.icon} size={72} />
       {side === "prev" && skipped ? (
-        <span className="flex h-7 items-center rounded-full bg-surface-2 px-3 text-[13px] font-extrabold text-fg-2">Skipped</span>
+        <span className="flex h-7 items-center rounded-full bg-surface-2 px-3 text-[13px] font-extrabold text-fg-2">{t("Skipped")}</span>
       ) : side === "prev" ? (
         <span className="flex h-7 items-center gap-1.5 rounded-full bg-ok-soft px-3 text-[13px] font-extrabold text-ok-ink">
           <Check className="size-3" strokeWidth={3.6} />
-          {step === "welcome" ? "Read" : "Done"}
+          {step === "welcome" ? t("Read") : t("Done")}
         </span>
       ) : (
-        <span className="flex h-7 items-center rounded-full bg-info-soft px-3 text-[13px] font-extrabold text-info-ink">Next</span>
+        <span className="flex h-7 items-center rounded-full bg-info-soft px-3 text-[13px] font-extrabold text-info-ink">{t("Next")}</span>
       )}
-      <span className="max-w-[230px] text-[26px] leading-[1.1] font-extrabold tracking-[-0.02em]">{peek.title}</span>
-      <span className="max-w-[230px] text-[15px] font-semibold text-fg-2">{skipped ? "You can do this later in Settings" : summary}</span>
+      <span className="max-w-[230px] text-[26px] leading-[1.1] font-extrabold tracking-[-0.02em]">{t(peek.title)}</span>
+      <span className="max-w-[230px] text-[15px] font-semibold text-fg-2">{skipped ? t("You can do this later in Settings") : summary}</span>
     </div>
   );
 }
 
 export function FirstRun({ hostname, version, wallpaper, telemetryNote, resume, onFinished }: FirstRunProps) {
+  const t = useT();
   // A 1.x install after updating: only what 1.x never had (boards CUpg_*).
   const upgrade = resume?.status === "upgrade";
   const [step, setStep] = useState<FirstRunStep>(upgrade ? "welcome" : resume ? stepForServer(resume.step) : "intro");
@@ -183,7 +214,7 @@ export function FirstRun({ hostname, version, wallpaper, telemetryNote, resume, 
       if (upgrade) return;
       const number = serverStepFor(to);
       if (number === null) return;
-      await sendJson("/api/v1/setup/step", "POST", { step: number, ...saved }, "Setup couldn’t save this step.");
+      await sendJson("/api/v1/setup/step", "POST", { step: number, ...saved }, msg("Setup couldn’t save this step."));
     },
     [upgrade],
   );
@@ -194,14 +225,14 @@ export function FirstRun({ hostname, version, wallpaper, telemetryNote, resume, 
       const to = nextStep(step, stepsFor({ ...answers, ...patch }));
       if (!to || to === "signin") return;
       try {
-        if (to === "done") await sendJson("/api/v1/setup/complete", "POST", {}, "Setup couldn’t finish.");
+        if (to === "done") await sendJson("/api/v1/setup/complete", "POST", {}, msg("Setup couldn’t finish."));
         else await record(to, saved);
         if (patch) setAnswers((current) => ({ ...current, ...patch }));
         move(to, "forward");
       } catch (reason) {
         // Staying put: moving on past a step the server didn't record would
         // lose the answer on a reload.
-        setError(reason instanceof Error ? reason.message : "Setup couldn’t save this step.");
+        setError(reason instanceof Error ? reason.message : translateNow("Setup couldn’t save this step."));
       }
     },
     [move, record, step, stepsFor, answers],
@@ -225,10 +256,10 @@ export function FirstRun({ hostname, version, wallpaper, telemetryNote, resume, 
   /** "Later, in Settings": the flow is done for good, each step stays in Settings. */
   const later = useCallback(async () => {
     try {
-      await sendJson("/api/v1/setup/complete", "POST", {}, "Setup couldn’t finish.");
+      await sendJson("/api/v1/setup/complete", "POST", {}, msg("Setup couldn’t finish."));
       open();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Setup couldn’t finish.");
+      setError(reason instanceof Error ? reason.message : translateNow("Setup couldn’t finish."));
     }
   }, [open]);
 
@@ -302,14 +333,11 @@ export function FirstRun({ hostname, version, wallpaper, telemetryNote, resume, 
               <span className="flex size-8 items-center justify-center rounded-[10px] bg-[#1A66E0] text-white">
                 <Home className="size-[17px]" strokeWidth={2.4} />
               </span>
-              <span className="max-w-[40vw] truncate">{upgrade ? "Homeio 2.0" : `Set up ${hostname}`}</span>
+              <span className="max-w-[40vw] truncate">{upgrade ? t("Homeio 2.0") : t("Set up {hostname}", { hostname })}</span>
             </span>
             <span className="flex-1" />
             <span className={cn(PILL, "hidden px-4 text-sm font-bold text-fg-2 sm:flex")}>{copy.eta}</span>
-            <span className={cn(PILL, "gap-2 pr-4 pl-2.5 text-sm font-bold")} aria-label="Language: English">
-              <HomeioIcon name="language" size={24} />
-              English
-            </span>
+            <LanguagePill />
           </header>
 
           <div
@@ -336,7 +364,7 @@ export function FirstRun({ hostname, version, wallpaper, telemetryNote, resume, 
                 <span className="text-sm font-extrabold text-info-ink">{copy.kicker}</span>
                 <h1 className="text-[32px] leading-[1.1] font-extrabold tracking-[-0.02em]">{copy.title}</h1>
                 {copy.lead || step === "done" ? (
-                  <p className="max-w-[600px] text-base leading-normal font-medium text-fg-2">{step === "done" ? (upgrade ? "Everything else is where you left it. Change any of this later in Settings." : doneLead(answers)) : copy.lead}</p>
+                  <p className="max-w-[600px] text-base leading-normal font-medium text-fg-2">{step === "done" ? (upgrade ? t("Everything else is where you left it. Change any of this later in Settings.") : doneLead(answers)) : copy.lead}</p>
                 ) : null}
               </div>
               {body}
@@ -347,12 +375,12 @@ export function FirstRun({ hostname, version, wallpaper, telemetryNote, resume, 
 
           {n >= 0 ? (
             <div className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-3 sm:bottom-10">
-              <ol aria-label="Setup progress" className="flex items-center gap-2">
+              <ol aria-label={t("Setup progress")} className="flex items-center gap-2">
                 {numbered.map((id, index) => (
                   <li
                     key={id}
                     aria-current={index === n ? "step" : undefined}
-                    aria-label={peekFor(id, upgrade).title}
+                    aria-label={t(peekFor(id, upgrade).title)}
                     className={cn(
                       "h-2 rounded-full",
                       index === n ? "w-[30px] bg-white animate-[homeio-wiz-dot_500ms_300ms_cubic-bezier(0.2,0.8,0.2,1)_both]" : "w-2",
@@ -362,7 +390,7 @@ export function FirstRun({ hostname, version, wallpaper, telemetryNote, resume, 
                 ))}
               </ol>
               <span className="text-sm font-bold text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.45)]">
-                Step {n + 1} of {numbered.length} · {peekFor(numbered[n], upgrade).title}
+                {t("Step {step} of {total} · {title}", { step: n + 1, total: numbered.length, title: t(peekFor(numbered[n], upgrade).title) })}
               </span>
             </div>
           ) : null}

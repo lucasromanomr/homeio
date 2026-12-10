@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/shared/query-keys";
 import { CurrentUserError, useCurrentUser } from "@/hooks/useCurrentUser";
@@ -105,6 +106,7 @@ export function DesktopShell() {
 }
 
 function DesktopShellInner() {
+  const t = useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const {
@@ -212,13 +214,13 @@ function DesktopShellInner() {
     clearPersistedPowerActionCompletion(window.localStorage);
 
     if (completion.action === "update") {
-      toast.success("Homeio update completed.");
+      toast.success(translateNow("Homeio update completed."));
       return;
     }
 
     if (completion.tone === "error" || completion.tone === "warning") {
-      const title = completion.tone === "error" ? "Restore Failed" : "Restore Outcome Unknown";
-      const message = completion.message ?? "The system action did not complete.";
+      const title = completion.tone === "error" ? translateNow("Restore Failed") : translateNow("Restore Outcome Unknown");
+      const message = completion.message ?? translateNow("The system action did not complete.");
       // Kept on screen until dismissed, and in the notification centre after:
       // this is the one place the person learns their machine is not in the
       // state they asked for.
@@ -235,7 +237,7 @@ function DesktopShellInner() {
       return;
     }
 
-    toast.success(completion.message ?? "System action completed.");
+    toast.success(completion.message ?? translateNow("System action completed."));
   }, [rebootRecovery.isActive, rebootRecovery.isHydrated]);
 
   useEffect(() => {
@@ -318,7 +320,7 @@ function DesktopShellInner() {
   const openTool = useCallback(
     (id: DesktopWindowId) => {
       if (id === "terminal" && currentUser?.isDemoMode) {
-        toast.info("Terminal is disabled in demo mode.");
+        toast.info(translateNow("Terminal is disabled in demo mode."));
         return;
       }
       const spec = DESKTOP_WINDOWS_BY_ID.get(id);
@@ -327,8 +329,8 @@ function DesktopShellInner() {
         rememberAction({
           key: `window:${id}`,
           kind: "window",
-          title: `Open ${spec.title}`,
-          subtitle: spec.commandSubtitle,
+          title: translateNow("Open {title}", { title: translateNow(spec.title) }),
+          subtitle: translateNow(spec.commandSubtitle),
           windowId: id,
         });
       }
@@ -347,8 +349,8 @@ function DesktopShellInner() {
         rememberAction({
           key: `settings:${section.id}`,
           kind: "settings-section",
-          title: section.label,
-          subtitle: "Settings section",
+          title: translateNow(section.label),
+          subtitle: translateNow("Settings section"),
           sectionId: section.id,
         });
       }
@@ -382,8 +384,8 @@ function DesktopShellInner() {
           ? `app-store:app:${input.appId}`
           : `app-store:search:${input.search.trim().toLowerCase()}`,
         kind: "app-store-search",
-        title: input.appId ? input.search : `Search "${input.search}"`,
-        subtitle: "App Store app result",
+        title: input.appId ? input.search : translateNow("Search \"{search}\"", { search: input.search }),
+        subtitle: translateNow("App Store app result"),
         search: input.search,
         appId: input.appId,
       });
@@ -508,7 +510,7 @@ function DesktopShellInner() {
         const json = (await response.json().catch(() => ({}))) as {
           error?: string;
         };
-        throw new Error(json.error ?? "That password didn't work.");
+        throw new Error(json.error ?? translateNow("That password didn't work."));
       }
       // The cached user still says locked; refetch so it cannot lock the desktop again.
       void queryClient.invalidateQueries({ queryKey: queryKeys.currentUser });
@@ -528,7 +530,7 @@ function DesktopShellInner() {
           : undefined;
       return {
         id,
-        title: id === "app" && appWindowTarget ? appWindowTarget.target.appName : id === "machine-console" && consoleMachine ? consoleMachine.name : spec.title,
+        title: id === "app" && appWindowTarget ? appWindowTarget.target.appName : id === "machine-console" && consoleMachine ? consoleMachine.name : translateNow(spec.title),
         icon: spec.icon,
         logoUrl: app?.logoUrl ?? null,
         running: windows.order.includes(id) && !windows.closing.includes(id),
@@ -719,7 +721,7 @@ function DesktopShellInner() {
       {currentUser?.isDemoMode && (
         <div className="absolute top-6 left-6 z-50 flex items-center gap-2 rounded-full bg-glass-strong px-3.5 py-2 text-sm font-bold shadow-[var(--shadow-card)] backdrop-blur-xl">
           <span className="size-2 rounded-full bg-accent-fill" />
-          Demo <span className="font-semibold text-fg-2">· read-only</span>
+          {t("Demo")} <span className="font-semibold text-fg-2">{t("· read-only")}</span>
         </div>
       )}
 
@@ -783,7 +785,7 @@ function DesktopShellInner() {
           <Window
             key={spec.id}
             id={spec.id}
-            title={body.title ?? spec.title}
+            title={body.title ?? t(spec.title)}
             icon={spec.icon}
             state={
               windows.closing.includes(spec.id)

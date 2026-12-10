@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg } from "@/lib/i18n";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 /**
@@ -19,26 +20,26 @@ const STOPS: Stop[] = [
   {
     id: "apps",
     selector: "[data-tour='launcher']",
-    title: "Everything running, in one place",
-    body: "All your apps open from here, or press the Super key anywhere. Containers Homeio did not install show up too.",
+    title: msg("Everything running, in one place"),
+    body: msg("All your apps open from here, or press the Super key anywhere. Containers Homeio did not install show up too."),
   },
   {
     id: "app-store",
     selector: "[aria-label='App Store']",
-    title: "Install from the store",
-    body: "A catalog of ready-to-run apps, plus any CasaOS-compatible store you point Homeio at. Or paste your own compose file.",
+    title: msg("Install from the store"),
+    body: msg("A catalog of ready-to-run apps, plus any CasaOS-compatible store you point Homeio at. Or paste your own compose file."),
   },
   {
     id: "files",
     selector: "[aria-label='Files']",
-    title: "Your files, not someone else's",
-    body: "Browse, upload and share what is on the server. Network shares and Google Drive plug in here too.",
+    title: msg("Your files, not someone else's"),
+    body: msg("Browse, upload and share what is on the server. Network shares and Google Drive plug in here too."),
   },
   {
     id: "settings",
     selector: "[aria-label='Settings']",
-    title: "The rest lives in Settings",
-    body: "Remote access, backups, scheduled tasks and your account. Anything setup skipped is waiting there.",
+    title: msg("The rest lives in Settings"),
+    body: msg("Remote access, backups, scheduled tasks and your account. Anything setup skipped is waiting there."),
   },
 ];
 
@@ -84,6 +85,7 @@ export function useDesktopTour({
 }
 
 export function DesktopTour({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const bubbleRef = useRef<HTMLDivElement | null>(null);
@@ -179,7 +181,7 @@ export function DesktopTour({ open, onClose }: { open: boolean; onClose: () => v
       {/* Dim everything but the anchor. Clicking away leaves, like any overlay. */}
       <button
         type="button"
-        aria-label="Close tour"
+        aria-label={t("Close tour")}
         onClick={finish}
         className="absolute inset-0 cursor-default"
       />
@@ -209,8 +211,8 @@ export function DesktopTour({ open, onClose }: { open: boolean; onClose: () => v
             : { top: "50%", left: "50%", transform: "translate(-50%, -50%)" }
         }
       >
-        <p className="text-base font-extrabold">{stop.title}</p>
-        <p className="mt-1 text-sm leading-relaxed font-medium text-fg-2">{stop.body}</p>
+        <p className="text-base font-extrabold">{t(stop.title)}</p>
+        <p className="mt-1 text-sm leading-relaxed font-medium text-fg-2">{t(stop.body)}</p>
 
         <div className="mt-4 flex items-center justify-between gap-3">
           <div className="flex gap-1.5" aria-hidden="true">
@@ -232,14 +234,14 @@ export function DesktopTour({ open, onClose }: { open: boolean; onClose: () => v
               onClick={finish}
               className="cursor-pointer text-sm font-bold text-fg-2 hover:text-fg"
             >
-              Skip
+              {t("Skip")}
             </button>
             <button
               type="button"
               onClick={() => (isLast ? finish() : setIndex(index + 1))}
               className="h-[34px] cursor-pointer rounded-full bg-accent-fill px-4 text-[13px] font-extrabold text-white hover:bg-accent-hover"
             >
-              {isLast ? "Done" : "Next"}
+              {isLast ? t("Done") : t("Next")}
             </button>
           </div>
         </div>

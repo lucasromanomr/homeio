@@ -1,3 +1,4 @@
+import { msg, t as translateNow } from "@/lib/i18n";
 import { createElement, type ReactNode } from "react";
 import { HardDrive, Usb } from "@/components/icons/platform-icons";
 import { OsIcon } from "@/components/icons/OsIcon";
@@ -36,14 +37,14 @@ function createKoraIcon(src: string, fallback: ReactNode) {
 /** The places of the canvas ("This server"), in its order. */
 export const sidebarSections: FileManagerSidebarSection[] = [
   {
-    title: "This server",
+    title: msg("This server"),
     items: [
-      { name: "Data", icon: placeIcon("folder-data"), path: [] },
-      { name: "Media", icon: placeIcon("folder-media"), path: ["Media"] },
-      { name: "Pictures", icon: placeIcon("folder-pictures"), path: ["Pictures"] },
-      { name: "Documents", icon: placeIcon("folder-documents"), path: ["Documents"] },
-      { name: "Downloads", icon: placeIcon("folder-downloads"), path: ["Downloads"] },
-      { name: "Backups", icon: placeIcon("folder-backups"), path: ["Backups"] },
+      { name: msg("Data"), icon: placeIcon("folder-data"), path: [] },
+      { name: msg("Media"), icon: placeIcon("folder-media"), path: ["Media"] },
+      { name: msg("Pictures"), icon: placeIcon("folder-pictures"), path: ["Pictures"] },
+      { name: msg("Documents"), icon: placeIcon("folder-documents"), path: ["Documents"] },
+      { name: msg("Downloads"), icon: placeIcon("folder-downloads"), path: ["Downloads"] },
+      { name: msg("Backups"), icon: placeIcon("folder-backups"), path: ["Backups"] },
     ],
   },
 ];
@@ -156,7 +157,7 @@ export function getStorageSummary(
   const free = storage.availableBytes ?? Math.max(storage.totalBytes - storage.usedBytes, 0);
   return {
     percent: clampPercent(storage.usedPercent),
-    text: `${formatStorageValue(free)} free of ${formatStorageValue(storage.totalBytes)}`,
+    text: translateNow("{storageValue} free of {storageValue2}", { storageValue: formatStorageValue(free), storageValue2: formatStorageValue(storage.totalBytes) }),
     freeBytes: free,
     totalBytes: storage.totalBytes,
   };
@@ -266,7 +267,7 @@ export function getClipboardDisplayName(
   if (!clipboardState) return null;
   return clipboardState.names.length === 1
     ? clipboardState.names[0]
-    : `${clipboardState.names.length} items`;
+    : translateNow("{count} items", { count: clipboardState.names.length });
 }
 
 export function getCurrentPathForDisplay(currentPath: string[]) {
@@ -275,7 +276,7 @@ export function getCurrentPathForDisplay(currentPath: string[]) {
 
 export function validateEntryName(name: string): string | null {
   if (name.includes("/") || name.includes("\0")) {
-    return 'Name cannot contain "/" or null characters';
+    return translateNow('Name cannot contain "/" or null characters');
   }
   return null;
 }

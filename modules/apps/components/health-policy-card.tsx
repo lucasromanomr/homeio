@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg, t as translateNow } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import {
   APP_HEALTH_DEFAULTS,
@@ -15,11 +16,11 @@ type HealthPolicyCardProps = {
 };
 
 const STATE_LABELS: Record<AppHealth["state"], string> = {
-  unknown: "Not observed yet",
-  healthy: "Healthy",
-  restarting: "Restarting",
-  unhealthy: "Unhealthy",
-  stopped_by_policy: "Stopped after repeated crashes",
+  unknown: msg("Not observed yet"),
+  healthy: msg("Healthy"),
+  restarting: msg("Restarting"),
+  unhealthy: msg("Unhealthy"),
+  stopped_by_policy: msg("Stopped after repeated crashes"),
 };
 
 const STATE_TONES: Record<AppHealth["state"], string> = {
@@ -33,6 +34,7 @@ const STATE_TONES: Record<AppHealth["state"], string> = {
 const MUTE_HOURS = 24;
 
 export function HealthPolicyCard({ appId }: HealthPolicyCardProps) {
+  const t = useT();
   const [health, setHealth] = useState<AppHealth | null>(null);
   const [policy, setPolicy] = useState<RestartPolicy>(APP_HEALTH_DEFAULTS.policy);
   // Annotated: APP_HEALTH_DEFAULTS is `as const`, so inference would pin these
@@ -59,7 +61,7 @@ export function HealthPolicyCard({ appId }: HealthPolicyCardProps) {
         setMaxRestarts(json.data.maxRestarts);
         setWindowMinutes(json.data.windowMinutes);
       } catch {
-        if (!cancelled) setError("Could not read the restart policy for this app.");
+        if (!cancelled) setError(translateNow("Could not read the restart policy for this app."));
       }
     }
 
@@ -85,7 +87,7 @@ export function HealthPolicyCard({ appId }: HealthPolicyCardProps) {
       setHealth(json.data);
       setSavedAt(Date.now());
     } catch {
-      setError("Could not save the restart policy.");
+      setError(t("Could not save the restart policy."));
     } finally {
       setIsSaving(false);
     }
@@ -95,18 +97,18 @@ export function HealthPolicyCard({ appId }: HealthPolicyCardProps) {
   const state = health?.state ?? "unknown";
 
   return (
-    <section aria-label="Health and recovery" className="flex flex-col gap-3 rounded-[22px] bg-surface px-[18px] py-4 shadow-[var(--shadow-hairline)]">
+    <section aria-label={t("Health and recovery")} className="flex flex-col gap-3 rounded-[22px] bg-surface px-[18px] py-4 shadow-[var(--shadow-hairline)]">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-base font-extrabold">Health and recovery</h2>
+        <h2 className="text-base font-extrabold">{t("Health and recovery")}</h2>
         <span className="flex items-center gap-1.5">
           <span aria-hidden="true" className={`size-2 rounded-full ${STATE_TONES[state]}`} />
-          <span className="text-[13px] font-bold text-fg-2">{STATE_LABELS[state]}</span>
+          <span className="text-[13px] font-bold text-fg-2">{t(STATE_LABELS[state])}</span>
         </span>
       </div>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="restart-policy" className="text-[13px] font-bold">
-          Restart policy
+          {t("Restart policy")}
         </label>
         <select
           id="restart-policy"
@@ -130,7 +132,7 @@ export function HealthPolicyCard({ appId }: HealthPolicyCardProps) {
         <div className="flex gap-2">
           <div className="flex flex-1 flex-col gap-1.5">
             <label htmlFor="max-restarts" className="text-[13px] font-bold">
-              Give up after
+              {t("Give up after")}
             </label>
             <input
               id="max-restarts"
@@ -144,7 +146,7 @@ export function HealthPolicyCard({ appId }: HealthPolicyCardProps) {
           </div>
           <div className="flex flex-1 flex-col gap-1.5">
             <label htmlFor="window-minutes" className="text-[13px] font-bold">
-              restarts within (min)
+              {t("restarts within (min)")}
             </label>
             <input
               id="window-minutes"
@@ -161,8 +163,9 @@ export function HealthPolicyCard({ appId }: HealthPolicyCardProps) {
 
       {health && health.restartCount > 0 && (
         <p className="text-[13px] font-semibold text-fg-2">
-          {health.restartCount} restart{health.restartCount === 1 ? "" : "s"} counted in the
-          current window.
+          {health.restartCount === 1
+            ? t("1 restart counted in the current window.")
+            : t("{count} restarts counted in the current window.", { count: health.restartCount })}
         </p>
       )}
 
@@ -179,7 +182,7 @@ export function HealthPolicyCard({ appId }: HealthPolicyCardProps) {
           disabled={isSaving}
           className="h-10 cursor-pointer rounded-full bg-accent-fill px-4 text-sm font-extrabold text-white transition-[filter] hover:brightness-110 disabled:opacity-60"
         >
-          {isSaving ? "Saving…" : "Save policy"}
+          {isSaving ? t("Saving…") : t("Save policy")}
         </button>
 
         <button
@@ -195,11 +198,11 @@ export function HealthPolicyCard({ appId }: HealthPolicyCardProps) {
           className="h-10 cursor-pointer rounded-full bg-surface-2 px-4 text-sm font-bold text-fg transition-colors hover:bg-surface-3 disabled:opacity-60"
         >
           {/* Debugging an app means wanting the watchdog to stop interfering. */}
-          {isMuted ? "Resume auto-heal" : `Mute for ${MUTE_HOURS} h`}
+          {isMuted ? t("Resume auto-heal") : t("Mute for {MUTE_HOURS} h", { MUTE_HOURS })}
         </button>
 
         {savedAt !== null && !isSaving && !error && (
-          <span className="text-[13px] font-bold text-ok-ink">Saved</span>
+          <span className="text-[13px] font-bold text-ok-ink">{t("Saved")}</span>
         )}
       </div>
     </section>

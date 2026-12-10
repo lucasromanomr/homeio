@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CloudflareTunnelAppExposure, CloudflareTunnelExposureSaveRequest } from "@/lib/shared/contracts/cloudflare-tunnel";
 import { queryKeys } from "@/lib/shared/query-keys";
@@ -12,7 +13,7 @@ import { apiJson } from "@/modules/settings/components/sections/settings-api";
 async function fetchExposures(): Promise<CloudflareTunnelAppExposure[]> {
   const response = await fetch("/api/v1/settings/cloudflare-tunnel/exposures", { cache: "no-store" });
   const json = (await response.json().catch(() => ({}))) as { data?: CloudflareTunnelAppExposure[]; error?: string };
-  if (!response.ok || !json.data) throw new Error(json.error ?? "Couldn’t read the public addresses");
+  if (!response.ok || !json.data) throw new Error(json.error ?? translateNow("Couldn’t read the public addresses"));
   return json.data;
 }
 
@@ -23,7 +24,7 @@ async function saveExposure(payload: CloudflareTunnelExposureSaveRequest) {
     body: JSON.stringify(payload),
   });
   const json = (await response.json().catch(() => ({}))) as { data?: CloudflareTunnelAppExposure; error?: string };
-  if (!response.ok || !json.data) throw new Error(json.error ?? "Couldn’t change the public address");
+  if (!response.ok || !json.data) throw new Error(json.error ?? translateNow("Couldn’t change the public address"));
   return json.data;
 }
 
@@ -55,6 +56,7 @@ export type AppRoute = {
  * public address have a switch; the other two show what is true.
  */
 export function useAppAccess(app: { appId: string; port: number | null; localUrl: string | null }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const tailscale = useTailscaleStatus();
   const tunnel = useTunnelState();
@@ -85,56 +87,56 @@ export function useAppAccess(app: { appId: string; port: number | null; localUrl
   const routes: AppRoute[] = [
     {
       id: "remote",
-      name: "Remote access",
-      who: "From anywhere · homeio.me",
+      name: t("Remote access"),
+      who: t("From anywhere · homeio.me"),
       url: remoteApp?.enabled ? `https://${remoteApp.host}` : null,
       on: Boolean(remote?.enabled && remoteApp?.enabled),
       canToggle: Boolean(remote?.enabled && remoteApp),
       note: !remote?.enabled
-        ? "Turn on Remote access in Settings"
+        ? t("Turn on Remote access in Settings")
         : !remoteApp
-          ? "This app has no web page"
+          ? t("This app has no web page")
           : !remote.connected
-            ? "Remote access isn’t connected"
+            ? t("Remote access isn’t connected")
             : remoteApp.enabled
-              ? "Behind your Homeio sign-in"
-              : "Off",
+              ? t("Behind your Homeio sign-in")
+              : t("Off"),
       noteTone: !remote?.enabled || !remoteApp || !remote.connected ? "warn" : remoteApp.enabled ? "ok" : "muted",
     },
     {
       id: "home",
-      name: "Home network",
-      who: "Anyone on your Wi-Fi",
+      name: t("Home network"),
+      who: t("Anyone on your Wi-Fi"),
       url: app.localUrl,
       on: Boolean(app.port),
       canToggle: false,
-      note: app.port ? `Port ${app.port} open on the LAN` : "This app has no web page",
+      note: app.port ? t("Port {port} open on the LAN", { port: app.port }) : t("This app has no web page"),
       noteTone: app.port ? "muted" : "warn",
     },
     {
       id: "tailscale",
       name: "Tailscale",
-      who: "Only your devices",
+      who: t("Only your devices"),
       url: tailscaleOn && app.port ? `http://${tailnetHost}:${app.port}` : null,
       on: tailscaleOn && Boolean(app.port),
       canToggle: false,
-      note: tailscaleOn ? `On your tailnet as ${tailscale.data?.hostname ?? tailnetHost}` : "Turn on Tailscale in Settings",
+      note: tailscaleOn ? t("On your tailnet as {name}", { name: tailscale.data?.hostname ?? tailnetHost }) : t("Turn on Tailscale in Settings"),
       noteTone: tailscaleOn ? "muted" : "warn",
     },
     {
       id: "public",
-      name: "Public address",
-      who: "From anywhere on the internet",
+      name: t("Public address"),
+      who: t("From anywhere on the internet"),
       url: exposure?.publicUrl ?? null,
       on: Boolean(exposure?.exposed),
       canToggle: tunnelReady && Boolean(exposure) && app.port !== null,
       note: !tunnel.enabled
-        ? "Set up the Cloudflare tunnel in Settings"
+        ? t("Set up the Cloudflare tunnel in Settings")
         : !tunnel.running
-          ? "The Cloudflare tunnel isn’t running"
+          ? t("The Cloudflare tunnel isn’t running")
           : exposure?.exposed
-            ? "Through the Cloudflare tunnel"
-            : "Off",
+            ? t("Through the Cloudflare tunnel")
+            : t("Off"),
       noteTone: !tunnelReady ? "warn" : exposure?.exposed ? "ok" : "muted",
     },
   ];

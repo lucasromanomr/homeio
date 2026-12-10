@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { Music, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/modules/files/components/file-manager-presenters";
@@ -32,8 +33,9 @@ function titleOf(name: string) {
 }
 
 function Equalizer() {
+  const t = useT();
   return (
-    <span aria-label="Playing" className="flex h-3.5 w-[18px] items-end gap-0.5">
+    <span aria-label={t("Playing")} className="flex h-3.5 w-[18px] items-end gap-0.5">
       {[0, 0.2, 0.4, 0.1].map((delay) => (
         <span key={delay} className="animate-homeio-eq h-3.5 w-[3px] rounded-[1px] bg-accent-fill" style={{ animationDelay: `${delay}s` }} />
       ))}
@@ -69,6 +71,7 @@ function RoundButton({
 }
 
 export function MusicPlayer({ entry, assetUrl, siblings, folderLabel, onOpen }: FileViewerProps) {
+  const t = useT();
   const player = useNowPlaying();
   const songs = siblingsOfKind(siblings, AUDIO_EXTS);
   const folderName = folderLabel.split(" › ").pop() ?? folderLabel;
@@ -134,7 +137,7 @@ export function MusicPlayer({ entry, assetUrl, siblings, folderLabel, onOpen }: 
         </div>
         <div className="flex flex-col gap-1.5">
           <Scrubber
-            label="Song position"
+            label={t("Song position")}
             value={time}
             max={duration}
             tone="accent"
@@ -146,25 +149,25 @@ export function MusicPlayer({ entry, assetUrl, siblings, folderLabel, onOpen }: 
           </div>
         </div>
         <div className="flex items-center justify-center gap-3.5">
-          <RoundButton label="Shuffle" active={shuffle} onClick={() => nowPlaying.setShuffle(!shuffle)}>
+          <RoundButton label={t("Shuffle")} active={shuffle} onClick={() => nowPlaying.setShuffle(!shuffle)}>
             <Shuffle />
           </RoundButton>
-          <RoundButton label="Previous" onClick={() => nowPlaying.previous()}>
+          <RoundButton label={t("Previous")} onClick={() => nowPlaying.previous()}>
             <SkipBack className="fill-current" />
           </RoundButton>
           <button
             type="button"
-            aria-label={playing ? "Pause" : "Play"}
+            aria-label={playing ? t("Pause") : t("Play")}
             onClick={toggle}
             className="flex size-16 items-center justify-center rounded-full bg-accent-fill text-white shadow-[0_10px_24px_rgba(26,102,224,0.4)] transition-transform active:scale-95"
           >
             {playing ? <Pause className="size-6 fill-current" /> : <Play className="ml-1 size-6 fill-current" />}
           </button>
-          <RoundButton label="Next" onClick={() => nowPlaying.next()}>
+          <RoundButton label={t("Next")} onClick={() => nowPlaying.next()}>
             <SkipForward className="fill-current" />
           </RoundButton>
           <RoundButton
-            label={repeat === "one" ? "Repeat this song" : repeat === "all" ? "Repeat all" : "Repeat"}
+            label={repeat === "one" ? t("Repeat this song") : repeat === "all" ? t("Repeat all") : t("Repeat")}
             active={repeat !== "off"}
             onClick={() => nowPlaying.setRepeat(repeat === "off" ? "all" : repeat === "all" ? "one" : "off")}
           >
@@ -172,7 +175,7 @@ export function MusicPlayer({ entry, assetUrl, siblings, folderLabel, onOpen }: 
           </RoundButton>
         </div>
         {player.failed === entry.path ? (
-          <p className="text-center text-sm font-bold text-danger-ink">This browser can’t play this file.</p>
+          <p className="text-center text-sm font-bold text-danger-ink">{t("This browser can’t play this file.")}</p>
         ) : null}
       </div>
 
@@ -180,7 +183,7 @@ export function MusicPlayer({ entry, assetUrl, siblings, folderLabel, onOpen }: 
         <div className="flex items-baseline justify-between gap-3 px-3.5 pb-1.5">
           <h2 className="truncate text-base font-extrabold">{folderName}</h2>
           <span className="shrink-0 text-[13px] font-semibold text-fg-2">
-            {songs.length === 1 ? "1 song" : `${songs.length} songs`}
+            {songs.length === 1 ? t("1 song") : t("{length} songs", { length: songs.length })}
           </span>
         </div>
         <ol className="flex flex-col rounded-[20px] bg-surface p-2 shadow-[var(--shadow-hairline)]">
@@ -214,7 +217,7 @@ export function MusicPlayer({ entry, assetUrl, siblings, folderLabel, onOpen }: 
           })}
         </ol>
         <span className="px-3.5 pt-1 text-[13px] font-semibold text-fg-2">
-          Keeps playing when you close this window. Controls stay in the notification panel.
+          {t("Keeps playing when you close this window. Controls stay in the notification panel.")}
         </span>
       </div>
 

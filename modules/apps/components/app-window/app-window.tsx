@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { isElevationCancelled } from "@/modules/auth/elevation/elevation-error";
 import { AppTile, HomeioIcon } from "@/components/icons/homeio-icon";
 import { useWindowHeaderSlots } from "@/components/ui/window-leading-slot";
@@ -21,14 +22,15 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 
 function StorageTab({ data }: { data: AppWindowData }) {
+  const t = useT();
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-[22px]">
       <div className="flex flex-col gap-0.5">
-        <span className="text-[13px] font-bold text-fg-2">Where {data.name} keeps its data</span>
-        <h1 className="text-[30px] leading-tight font-extrabold tracking-[-0.02em]">Storage</h1>
+        <span className="text-[13px] font-bold text-fg-2">{t("Where {name} keeps its data", { name: data.name })}</span>
+        <h1 className="text-[30px] leading-tight font-extrabold tracking-[-0.02em]">{t("Storage")}</h1>
       </div>
-      <section aria-label="Folders" className={cn(CARD, "flex flex-col px-[18px] pt-3.5 pb-1.5")}>
-        <h2 className="pb-1.5 text-base font-extrabold">Folders</h2>
+      <section aria-label={t("Folders")} className={cn(CARD, "flex flex-col px-[18px] pt-3.5 pb-1.5")}>
+        <h2 className="pb-1.5 text-base font-extrabold">{t("Folders")}</h2>
         {data.folders.length > 0 ? (
           data.folders.map((folder) => (
             <InfoRow
@@ -36,16 +38,16 @@ function StorageTab({ data }: { data: AppWindowData }) {
               tint="#EA7A0B"
               glyph={GLYPHS.disk}
               title={folder.host}
-              hint={`Mounted at ${folder.container}`}
+              hint={t("Mounted at {container}", { container: folder.container })}
             />
           ))
         ) : (
           <p className="border-t border-line py-3 text-[13px] font-semibold text-fg-2">
-            No folder: the app keeps nothing between restarts.
+            {t("No folder: the app keeps nothing between restarts.")}
           </p>
         )}
       </section>
-      <p className="text-[13px] font-semibold text-fg-2">Change the folders under Settings.</p>
+      <p className="text-[13px] font-semibold text-fg-2">{t("Change the folders under Settings.")}</p>
     </div>
   );
 }
@@ -71,6 +73,7 @@ export function AppWindow({
   /** Closes the window, so a redeploy is followed on the desktop icon. */
   onClose?: () => void;
 }) {
+  const t = useT();
   const slots = useWindowHeaderSlots();
   const { uninstallApp } = useSharedStoreActions();
   const [uninstalling, setUninstalling] = useState(false);
@@ -95,7 +98,7 @@ export function AppWindow({
             tab === item.id ? "bg-surface font-extrabold shadow-[0_1px_3px_rgba(17,19,24,0.12)]" : "font-semibold hover:bg-hover",
           )}
         >
-          {item.label}
+          {t(item.label)}
         </button>
       ))}
     </div>
@@ -138,7 +141,7 @@ export function AppWindow({
             setUninstalling(false);
           } catch (failure) {
             // Closing the password prompt is a "no", not a failure.
-            if (!isElevationCancelled(failure)) setUninstallError(failure instanceof Error ? failure.message : "The uninstall didn’t start.");
+            if (!isElevationCancelled(failure)) setUninstallError(failure instanceof Error ? failure.message : t("The uninstall didn’t start."));
           } finally {
             setUninstallPending(false);
           }

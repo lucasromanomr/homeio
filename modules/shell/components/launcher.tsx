@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg } from "@/lib/i18n";
 import { AppTile, HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { X } from "@/components/icons/platform-icons";
@@ -59,7 +60,7 @@ export function itemView(app: AppItem) {
     // The operation it is in names it: "Removing…", "Installing…", "Restarting…".
     activeOperation: app.busyAction ? { action: app.busyAction, status: "running" } : null,
   });
-  if (app.status === "updating" && !app.busyAction) return { ...view, tone: "info" as const, label: "Updating…" };
+  if (app.status === "updating" && !app.busyAction) return { ...view, tone: "info" as const, label: translateNow("Updating…") };
   return view;
 }
 
@@ -81,6 +82,7 @@ export function Launcher({
   onOpenApp,
   onOpenFilesAt,
 }: LauncherProps) {
+  const t = useT();
   const [query, setQuery] = useState("");
   // The highlighted result, so Tab can jump to the best match's actions.
   const [highlighted, setHighlighted] = useState("");
@@ -140,7 +142,7 @@ export function Launcher({
       />
 
       <Command
-        label="App launcher"
+        label={t("App launcher")}
         shouldFilter={false}
         loop
         value={highlighted}
@@ -157,15 +159,15 @@ export function Launcher({
             ref={inputRef}
             value={query}
             onValueChange={setQuery}
-            placeholder="Search apps, settings and actions"
-            aria-label="Search"
+            placeholder={t("Search apps, settings and actions")}
+            aria-label={t("Search")}
             className="min-w-0 flex-1 bg-transparent text-[17px] font-medium text-fg outline-none placeholder:text-fg-3"
           />
           {query ? (
-            <span className="shrink-0 text-xs font-bold text-fg-3">Esc to close</span>
+            <span className="shrink-0 text-xs font-bold text-fg-3">{t("Esc to close")}</span>
           ) : (
             <span
-              title="Press the Super key (⊞ or ⌘) anywhere to open this"
+              title={t("Press the Super key (⊞ or ⌘) anywhere to open this")}
               className="flex items-center gap-1.5 rounded-lg bg-surface-2 px-2 py-1 text-xs font-bold text-fg-2"
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -174,7 +176,7 @@ export function Launcher({
                 <rect x="3" y="13" width="8" height="8" rx="1.5" />
                 <rect x="13" y="13" width="8" height="8" rx="1.5" />
               </svg>
-              Super
+              {t("Super")}
             </span>
           )}
         </label>
@@ -202,13 +204,13 @@ export function Launcher({
           />
         ) : (
           <div className="pointer-events-auto flex min-h-0 w-full flex-1 flex-col items-center gap-[22px] overflow-y-auto pb-4">
-            <div role="tablist" aria-label="Filter apps" className="flex flex-wrap justify-center gap-2">
+            <div role="tablist" aria-label={t("Filter apps")} className="flex flex-wrap justify-center gap-2">
               {(
                 [
-                  ["all", "All"],
-                  ["running", "Running"],
-                  ["updates", "Updates"],
-                  ["attention", "Needs attention"],
+                  ["all", msg("All")],
+                  ["running", msg("Running")],
+                  ["updates", msg("Updates")],
+                  ["attention", msg("Needs attention")],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -222,7 +224,7 @@ export function Launcher({
                     filter === id ? "bg-fg text-bg" : "bg-surface text-fg hover:bg-surface-2",
                   )}
                 >
-                  {label}
+                  {t(label)}
                   <span className="ml-1.5 font-semibold opacity-70">{counts[id]}</span>
                 </button>
               ))}
@@ -230,7 +232,7 @@ export function Launcher({
 
             {filter === "all" ? (
               <section className="flex w-full flex-col gap-2.5">
-                <h2 className="ml-3 text-base font-extrabold">Homeio</h2>
+                <h2 className="ml-3 text-base font-extrabold">{t("Homeio")}</h2>
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-1">
                   {tools.map((spec) => (
                     <button
@@ -240,7 +242,7 @@ export function Launcher({
                       className="flex flex-col items-center gap-2.5 rounded-[20px] py-3 text-sm font-bold transition-colors hover:bg-hover"
                     >
                       <HomeioIcon name={spec.icon} size={68} lift />
-                      {spec.title}
+                      {t(spec.title)}
                     </button>
                   ))}
                 </div>
@@ -251,30 +253,33 @@ export function Launcher({
 
             <section className="flex w-full flex-col gap-2.5">
               <div className="ml-3 flex items-baseline gap-2.5">
-                <h2 className="text-base font-extrabold">Your apps</h2>
+                <h2 className="text-base font-extrabold">{t("Your apps")}</h2>
                 <span className="text-sm font-semibold text-fg-2">
-                  {counts.all} installed{counts.updates > 0 ? ` · ${counts.updates} update${counts.updates === 1 ? "" : "s"}` : ""}
+                  {t("{count} installed", { count: counts.all })}
+                  {counts.updates > 0
+                    ? ` · ${counts.updates === 1 ? t("1 update") : t("{count} updates", { count: counts.updates })}`
+                    : ""}
                 </span>
               </div>
               {controller.actionError ? (
                 <div className="mx-3 flex items-start justify-between gap-2 rounded-2xl bg-danger-soft px-4 py-2.5 text-sm font-semibold text-danger-ink">
                   <span>{controller.actionError}</span>
-                  <button type="button" aria-label="Dismiss" onClick={controller.dismissActionError}>
+                  <button type="button" aria-label={t("Dismiss")} onClick={controller.dismissActionError}>
                     <X className="size-4" />
                   </button>
                 </div>
               ) : null}
               {controller.isAppsLoading ? (
-                <p className="ml-3 text-sm font-semibold text-fg-2">Loading your apps…</p>
+                <p className="ml-3 text-sm font-semibold text-fg-2">{t("Loading your apps…")}</p>
               ) : filtered.length === 0 ? (
                 <div className="flex flex-col items-center gap-3 py-8 text-center">
                   <span className="text-lg font-extrabold">
-                    {counts.all === 0 ? "No apps yet" : "Nothing here"}
+                    {counts.all === 0 ? t("No apps yet") : t("Nothing here")}
                   </span>
                   <span className="max-w-sm text-sm font-medium text-fg-2">
                     {counts.all === 0
-                      ? "Jellyfin, Immich, Nextcloud and more are one click away in the App Store."
-                      : "No app matches this filter right now."}
+                      ? t("Jellyfin, Immich, Nextcloud and more are one click away in the App Store.")
+                      : t("No app matches this filter right now.")}
                   </span>
                   {counts.all === 0 ? (
                     <button
@@ -282,7 +287,7 @@ export function Launcher({
                       onClick={() => onOpenWindow("app-store")}
                       className="h-11 rounded-full bg-accent-fill px-5 text-[15px] font-extrabold text-white hover:bg-accent-hover"
                     >
-                      Open the App Store
+                      {t("Open the App Store")}
                     </button>
                   ) : null}
                 </div>
@@ -292,7 +297,7 @@ export function Launcher({
                     <AppLauncherTile
                       key={app.id}
                       app={app}
-                      label={app.updateAvailable && view.tone === "ok" ? "Update ready" : view.label}
+                      label={app.updateAvailable && view.tone === "ok" ? t("Update ready") : view.label}
                       labelClass={app.updateAvailable && view.tone === "ok" ? STATE_COLOURS.info : STATE_COLOURS[view.tone]}
                       tone={view.tone}
                       busy={menu.isBusy(app)}
@@ -419,15 +424,16 @@ function SearchResults({
   onAppAction: (app: AppItem, action: AppMenuAction) => void;
   onOpenFilesAt: (path: string[]) => void;
 }) {
+  const t = useT();
   const debounced = useDebouncedValue(query, 180);
   const store = useStoreCatalog({ search: debounced || undefined });
   const files = useSearchFiles({ query: debounced, enabled: debounced.length >= 2 });
 
   const appMatches = apps.filter(({ app }) => matches(app.name, query));
-  const toolMatches = tools.filter((spec) => matches(`${spec.title} ${spec.commandSubtitle}`, query));
+  const toolMatches = tools.filter((spec) => matches(`${t(spec.title)} ${t(spec.commandSubtitle)} ${spec.title}`, query));
   const best = appMatches[0];
   const otherMatches = appMatches.slice(1, 4);
-  const settingMatches = settingsSections.filter((section) => matches(section.label, query));
+  const settingMatches = settingsSections.filter((section) => matches(`${t(section.label)} ${section.label}`, query));
   const recentMatches = recentActions
     .filter((action) => matches(`${action.title} ${action.subtitle}`, query))
     .slice(0, 3);
@@ -449,13 +455,13 @@ function SearchResults({
     <Command.List className="pointer-events-auto w-[min(720px,100%)] min-h-0 overflow-y-auto rounded-[28px] bg-glass-strong p-2 shadow-[var(--shadow-panel)] backdrop-blur-[30px]">
       <Command.Empty className="flex flex-col items-center gap-1 py-10 text-center">
         <span className="text-[15px] font-extrabold">
-          {store.isFetching || files.isFetching ? "Searching…" : `Nothing found for “${query}”`}
+          {store.isFetching || files.isFetching ? t("Searching…") : t("Nothing found for “{query}”", { query })}
         </span>
-        <span className="text-sm font-medium text-fg-2">Try an app name, a setting, a tool or a file.</span>
+        <span className="text-sm font-medium text-fg-2">{t("Try an app name, a setting, a tool or a file.")}</span>
       </Command.Empty>
 
       {best ? (
-        <Command.Group heading="Best match" className={GROUP_HEADING}>
+        <Command.Group heading={t("Best match")} className={GROUP_HEADING}>
           <ResultRow
             value={`app:${best.app.id}`}
             icon={<AppTile src={best.app.logoUrl} size={40} fallback={<best.app.icon className="size-6 text-fg-2" />} />}
@@ -463,8 +469,8 @@ function SearchResults({
             subtitle={[best.view.label, address(best.app)].filter(Boolean).join(" · ")}
             kind={
               <span className="flex items-center gap-1.5">
-                <kbd className="rounded-md bg-surface-2 px-1.5 py-0.5 font-sans text-[11px] font-extrabold text-fg-2">Enter</kbd>
-                Open
+                <kbd className="rounded-md bg-surface-2 px-1.5 py-0.5 font-sans text-[11px] font-extrabold text-fg-2">{t("Enter")}</kbd>
+                {t("Open")}
               </span>
             }
             onSelect={() => onOpenApp(best.app)}
@@ -473,36 +479,36 @@ function SearchResults({
       ) : null}
 
       {best ? (
-        <Command.Group heading="Actions" className={GROUP_HEADING}>
+        <Command.Group heading={t("Actions")} className={GROUP_HEADING}>
           <ResultRow
             value={`action:restart:${best.app.id}`}
             icon={actionIcon("auto-heal")}
-            title={`Restart ${best.app.name}`}
-            subtitle="Stops and starts it again"
-            kind="Action"
+            title={t("Restart {name}", { name: best.app.name })}
+            subtitle={t("Stops and starts it again")}
+            kind={t("Action")}
             onSelect={() => onAppAction(best.app, "restart")}
           />
           <ResultRow
             value={`action:logs:${best.app.id}`}
             icon={actionIcon("logs")}
-            title={`Show ${best.app.name} logs`}
-            subtitle="Live, with errors highlighted"
-            kind="Action"
+            title={t("Show {name} logs", { name: best.app.name })}
+            subtitle={t("Live, with errors highlighted")}
+            kind={t("Action")}
             onSelect={() => onAppAction(best.app, "logs")}
           />
           <ResultRow
             value={`action:update:${best.app.id}`}
             icon={actionIcon("update")}
-            title={best.app.updateAvailable ? `Update ${best.app.name}` : `Check ${best.app.name} for updates`}
-            subtitle={best.app.updateAvailable ? "A new version is available" : "Asks the store for a newer version"}
-            kind="Action"
+            title={best.app.updateAvailable ? t("Update {name}", { name: best.app.name }) : t("Check {name} for updates", { name: best.app.name })}
+            subtitle={best.app.updateAvailable ? t("A new version is available") : t("Asks the store for a newer version")}
+            kind={t("Action")}
             onSelect={() => onAppAction(best.app, best.app.updateAvailable ? "update-now" : "update")}
           />
         </Command.Group>
       ) : null}
 
       {otherMatches.length > 0 || toolMatches.length > 0 ? (
-        <Command.Group heading={best ? "Also matching" : "Best match"} className={GROUP_HEADING}>
+        <Command.Group heading={best ? t("Also matching") : t("Best match")} className={GROUP_HEADING}>
           {otherMatches.map(({ app, view }) => (
             <ResultRow
               key={app.id}
@@ -510,7 +516,7 @@ function SearchResults({
               icon={<AppTile src={app.logoUrl} size={40} fallback={<app.icon className="size-6 text-fg-2" />} />}
               title={app.name}
               subtitle={view.label}
-              kind="App"
+              kind={t("App")}
               onSelect={() => onOpenApp(app)}
             />
           ))}
@@ -519,8 +525,8 @@ function SearchResults({
               key={spec.id}
               value={`tool:${spec.id}`}
               icon={actionIcon(spec.icon)}
-              title={spec.title}
-              subtitle={spec.commandSubtitle}
+              title={t(spec.title)}
+              subtitle={t(spec.commandSubtitle)}
               kind="Homeio"
               onSelect={() => onOpenWindow(spec.id)}
             />
@@ -529,14 +535,14 @@ function SearchResults({
       ) : null}
 
       {best || settingMatches.length > 0 || recentMatches.length > 0 || fileMatches.length > 0 ? (
-        <Command.Group heading="Settings and files" className={GROUP_HEADING}>
+        <Command.Group heading={t("Settings and files")} className={GROUP_HEADING}>
           {best && best.app.status !== "unmanaged" ? (
             <ResultRow
               value={`setting:network:${best.app.id}`}
               icon={actionIcon("network")}
-              title={`${best.app.name} network and access`}
-              subtitle="Ports, Tailscale and public link"
-              kind="Setting"
+              title={t("{name} network and access", { name: best.app.name })}
+              subtitle={t("Ports, Tailscale and public link")}
+              kind={t("Setting")}
               onSelect={() => onAppAction(best.app, "network")}
             />
           ) : null}
@@ -545,9 +551,9 @@ function SearchResults({
               key={section.id}
               value={`setting:${section.id}`}
               icon={actionIcon("settings")}
-              title={section.label}
-              subtitle="In Settings"
-              kind="Setting"
+              title={t(section.label)}
+              subtitle={t("In Settings")}
+              kind={t("Setting")}
               onSelect={() => onOpenSettingsSection(section.id)}
             />
           ))}
@@ -558,7 +564,7 @@ function SearchResults({
               icon={actionIcon("system")}
               title={action.title}
               subtitle={action.subtitle}
-              kind="Recent"
+              kind={t("Recent")}
               onSelect={() => onSelectRecentAction(action)}
             />
           ))}
@@ -574,7 +580,7 @@ function SearchResults({
                 subtitle={[["Data", ...normalizePathForDisplay(folder)].join(" › "), entry.sizeBytes ? formatFileSize(entry.sizeBytes) : null]
                   .filter(Boolean)
                   .join(" · ")}
-                kind={entry.type === "folder" ? "Folder" : "File"}
+                kind={entry.type === "folder" ? t("Folder") : t("File")}
                 onSelect={() => onOpenFilesAt(entry.type === "folder" ? segments : folder)}
               />
             );
@@ -583,7 +589,7 @@ function SearchResults({
       ) : null}
 
       {storeMatches.length > 0 ? (
-        <Command.Group heading="In the App Store" className={GROUP_HEADING}>
+        <Command.Group heading={t("In the App Store")} className={GROUP_HEADING}>
           {storeMatches.map((app) => (
             <ResultRow
               key={app.id}
@@ -591,7 +597,7 @@ function SearchResults({
               icon={<AppTile src={app.logoUrl} size={40} />}
               title={app.name}
               subtitle={app.description}
-              kind="Install"
+              kind={t("Install")}
               onSelect={() => onOpenAppStoreSearch({ search: app.name, appId: app.id })}
             />
           ))}
@@ -599,10 +605,10 @@ function SearchResults({
       ) : null}
 
       <div className="mt-1 flex flex-wrap items-center gap-4 border-t border-hairline px-3 pt-2.5 pb-1 text-xs font-bold text-fg-3">
-        <span>↑↓ move</span>
-        <span>Enter open</span>
-        {best ? <span>Tab actions for {best.app.name}</span> : null}
-        <span className="ml-auto">The Super key opens this anywhere</span>
+        <span>{t("↑↓ move")}</span>
+        <span>{t("Enter open")}</span>
+        {best ? <span>{t("Tab actions for {name}", { name: best.app.name })}</span> : null}
+        <span className="ml-auto">{t("The Super key opens this anywhere")}</span>
       </div>
     </Command.List>
   );

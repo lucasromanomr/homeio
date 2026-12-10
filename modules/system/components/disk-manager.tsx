@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg, uiLocale } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import {
@@ -47,7 +48,7 @@ export function formatDiskSize(bytes: number | null | undefined) {
   return `${value >= 100 || unit === 0 ? Math.round(value) : Number(value.toFixed(1))} ${units[unit]}`;
 }
 
-const ORDINALS = ["Second", "Third", "Fourth", "Fifth", "Sixth"];
+const ORDINALS = [msg("Second disk"), msg("Third disk"), msg("Fourth disk"), msg("Fifth disk"), msg("Sixth disk")];
 
 /** The disk Linux runs from: one of its partitions is mounted at /. */
 function isSystemDisk(disk: DiskDevice) {
@@ -64,8 +65,8 @@ export function diskNames(disks: DiskDevice[]) {
   let ordinal = 0;
   for (const disk of disks) {
     if (isPluggedIn(disk)) names.set(disk.name, disk.model ?? disk.vendor ?? disk.name);
-    else if (isSystemDisk(disk)) names.set(disk.name, "System disk");
-    else names.set(disk.name, `${ORDINALS[ordinal++] ?? "Another"} disk`);
+    else if (isSystemDisk(disk)) names.set(disk.name, translateNow("System disk"));
+    else names.set(disk.name, translateNow(ORDINALS[ordinal++] ?? "Another disk"));
   }
   return names;
 }
@@ -127,8 +128,8 @@ function smartLine(smart: DiskMonitorEntry | undefined) {
   if (!smart) return null;
   const parts = [];
   if (smart.temperatureCelsius !== null) parts.push(`${smart.temperatureCelsius} °C`);
-  if (smart.health === "healthy") parts.push("no errors in SMART");
-  else if (smart.health === "degraded") parts.push("SMART reports errors");
+  if (smart.health === "healthy") parts.push(translateNow("no errors in SMART"));
+  else if (smart.health === "degraded") parts.push(translateNow("SMART reports errors"));
   return parts.join(" · ") || null;
 }
 
@@ -150,12 +151,13 @@ function DiskListItem({
   onSelect: () => void;
   onEject?: () => void;
 }) {
+  const t = useT();
   const fs = disk.partitions.find((partition) => partition.fstype)?.fstype;
   const sub = isPluggedIn(disk)
     ? [disk.name, formatDiskSize(disk.sizeBytes), fs].filter(Boolean).join(" · ")
     : isSystemDisk(disk)
       ? `${disk.name} · ${formatDiskSize(disk.sizeBytes)}`
-      : [formatDiskSize(disk.sizeBytes), disk.mediaType === "nvme" ? "NVMe" : disk.mediaType === "hdd" ? "Hard disk" : "SSD"].join(" · ");
+      : [formatDiskSize(disk.sizeBytes), disk.mediaType === "nvme" ? "NVMe" : disk.mediaType === "hdd" ? t("Hard disk") : "SSD"].join(" · ");
   return (
     <div
       className={cn(
@@ -172,31 +174,32 @@ function DiskListItem({
       </button>
       {onEject ? (
         <button type="button" onClick={onEject} className={SMALL}>
-          Eject
+          {t("Eject")}
         </button>
       ) : isSystemDisk(disk) ? (
-        <span className="flex h-7 items-center rounded-full bg-surface-2 px-3 text-[13px] font-extrabold text-fg-2">System</span>
+        <span className="flex h-7 items-center rounded-full bg-surface-2 px-3 text-[13px] font-extrabold text-fg-2">{t("System")}</span>
       ) : smart?.health === "healthy" ? (
         <span className="flex h-7 items-center gap-1.5 rounded-full bg-ok-soft px-3 text-[13px] font-extrabold text-ok-ink">
           <span className="size-[7px] rounded-full bg-ok" />
-          Healthy
+          {t("Healthy")}
         </span>
       ) : smart?.health === "degraded" ? (
-        <span className="flex h-7 items-center rounded-full bg-danger-soft px-3 text-[13px] font-extrabold text-danger-ink">Check it</span>
+        <span className="flex h-7 items-center rounded-full bg-danger-soft px-3 text-[13px] font-extrabold text-danger-ink">{t("Check it")}</span>
       ) : null}
     </div>
   );
 }
 
 function PartitionBar({ disk, volumes }: { disk: DiskDevice; volumes: StorageVolumeMetrics[] }) {
+  const t = useT();
   const segments = topLevel(disk);
   const total = disk.sizeBytes ?? segments.reduce((sum, partition) => sum + (partition.sizeBytes ?? 0), 0);
   if (!total) return null;
   const used = segments.reduce((sum, partition) => sum + (partition.sizeBytes ?? 0), 0);
   const free = Math.max(0, total - used);
   const label = segments
-    .map((partition, index) => `Partition ${index + 1} uses ${formatDiskSize(partition.sizeBytes)}`)
-    .concat(free > total * 0.01 ? [`${formatDiskSize(free)} free`] : [])
+    .map((partition, index) => t("Partition {number} uses {size}", { number: index + 1, size: formatDiskSize(partition.sizeBytes) }))
+    .concat(free > total * 0.01 ? [t("{size} free", { size: formatDiskSize(free) })] : [])
     .join(", ");
   return (
     <div className="rounded-[22px] bg-surface p-[18px] shadow-[var(--shadow-hairline)]">
@@ -228,7 +231,7 @@ function PartitionBar({ disk, volumes }: { disk: DiskDevice; volumes: StorageVol
                   <span className="relative truncate text-sm font-extrabold">{name}</span>
                   <span className="relative truncate text-xs font-semibold opacity-85">
                     {formatDiskSize(partition.sizeBytes)}
-                    {usedBytes !== null ? ` · ${formatDiskSize(usedBytes)} used` : ""}
+                    {usedBytes !== null ? t(" · {diskSize} used", { diskSize: formatDiskSize(usedBytes) }) : ""}
                   </span>
                 </>
               )}
@@ -237,7 +240,7 @@ function PartitionBar({ disk, volumes }: { disk: DiskDevice; volumes: StorageVol
         })}
         {free > total * 0.01 ? (
           <span className="flex min-w-[96px] flex-1 flex-col justify-center rounded-[14px] border-2 border-dashed border-fg-2 px-4 text-fg-2">
-            <span className="text-sm font-extrabold">Free space</span>
+            <span className="text-sm font-extrabold">{t("Free space")}</span>
             <span className="text-xs font-semibold">{formatDiskSize(free)}</span>
           </span>
         ) : null}
@@ -253,9 +256,9 @@ type Pending =
   | null;
 
 const FORMATS: { id: DiskFilesystem; label: string; detail: string; recommended?: boolean }[] = [
-  { id: "ext4", label: "ext4", detail: "Best for the server and its apps", recommended: true },
-  { id: "exfat", label: "exFAT", detail: "Also opens on Windows and Mac" },
-  { id: "ntfs", label: "NTFS", detail: "For a disk you move to Windows" },
+  { id: "ext4", label: "ext4", detail: msg("Best for the server and its apps"), recommended: true },
+  { id: "exfat", label: "exFAT", detail: msg("Also opens on Windows and Mac") },
+  { id: "ntfs", label: "NTFS", detail: msg("For a disk you move to Windows") },
 ];
 
 function mountPathFor(name: string) {
@@ -275,6 +278,7 @@ export function FormatDialog({
   usedBytes: number | null;
   onClose: () => void;
 }) {
+  const t = useT();
   const format = useDiskFormat();
   const mount = useDiskMount();
   const [filesystem, setFilesystem] = useState<DiskFilesystem>("ext4");
@@ -290,10 +294,10 @@ export function FormatDialog({
       if (mountAtStart && mountPath) {
         await mount.mutateAsync({ device: partition.device, mountPoint: mountPath, addToFstab: true });
       }
-      toast.success(`${shownName} is formatted as ${filesystem}`);
+      toast.success(t("{shownName} is formatted as {filesystem}", { shownName, filesystem }));
       onClose();
     } catch (error) {
-      if (!isElevationCancelled(error)) toast.error(error instanceof Error ? error.message : "The format didn’t finish.");
+      if (!isElevationCancelled(error)) toast.error(error instanceof Error ? error.message : t("The format didn’t finish."));
     }
   }
 
@@ -303,15 +307,15 @@ export function FormatDialog({
         <div className="flex items-center gap-3.5">
           <HomeioIcon name="disk-nvme" size={56} />
           <div className="flex min-w-0 flex-col gap-1">
-            <DialogTitle className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">Format {shownName}</DialogTitle>
+            <DialogTitle className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{t("Format {name}", { name: shownName })}</DialogTitle>
             <DialogDescription className="text-[15px] font-medium text-fg-2">
-              {partition.name} on the {diskName.toLowerCase()} · {formatDiskSize(partition.sizeBytes)}
+              {t("{partition} on the {disk} · {size}", { partition: partition.name, disk: diskName.toLowerCase(), size: formatDiskSize(partition.sizeBytes) })}
             </DialogDescription>
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-extrabold">Format</span>
-          <div role="radiogroup" aria-label="Format" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <span className="text-sm font-extrabold">{t("Format")}</span>
+          <div role="radiogroup" aria-label={t("Format")} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {FORMATS.map((item) => (
               <label
                 key={item.id}
@@ -331,16 +335,16 @@ export function FormatDialog({
                   />
                   {item.label}
                   {item.recommended ? (
-                    <span className="flex h-6 items-center rounded-full bg-ok-soft px-2.5 text-xs font-extrabold text-ok-ink">Recommended</span>
+                    <span className="flex h-6 items-center rounded-full bg-ok-soft px-2.5 text-xs font-extrabold text-ok-ink">{t("Recommended")}</span>
                   ) : null}
                 </span>
-                <span className="text-[13px] font-semibold text-fg-2">{item.detail}</span>
+                <span className="text-[13px] font-semibold text-fg-2">{t(item.detail)}</span>
               </label>
             ))}
           </div>
         </div>
         <label className="flex flex-col gap-2 text-sm font-extrabold">
-          Name
+          {t("Name")}
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -351,30 +355,30 @@ export function FormatDialog({
         {mountPath ? (
           <div className="flex items-center gap-3">
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-[15px] font-extrabold">Mount at {mountPath} when the server starts</span>
-              <span className="text-[13px] font-semibold text-fg-2">Apps that keep data there find it after every restart.</span>
+              <span className="text-[15px] font-extrabold">{t("Mount at {mountPath} when the server starts", { mountPath })}</span>
+              <span className="text-[13px] font-semibold text-fg-2">{t("Apps that keep data there find it after every restart.")}</span>
             </span>
-            <Switch checked={mountAtStart} onCheckedChange={setMountAtStart} aria-label={`Mount at ${mountPath} when the server starts`} />
+            <Switch checked={mountAtStart} onCheckedChange={setMountAtStart} aria-label={t("Mount at {mountPath} when the server starts", { mountPath })} />
           </div>
         ) : null}
         <div role="alert" className="flex gap-3 rounded-[18px] bg-danger-soft px-4 py-3.5 text-danger-ink">
           <span className="text-lg font-black">!</span>
           <span className="flex flex-col gap-0.5">
             <span className="text-[15px] font-extrabold">
-              {usedBytes ? `Erases ${formatDiskSize(usedBytes)} of files on ${shownName}` : `Erases everything on ${shownName}`}
+              {usedBytes ? t("Erases {diskSize} of files on {shownName}", { diskSize: formatDiskSize(usedBytes), shownName }) : t("Erases everything on {shownName}", { shownName })}
             </span>
             <span className="text-[13px] font-semibold">
-              {partition.mountpoint ? `Apps reading ${partition.mountpoint} lose it while it runs.` : "It can’t be undone."}
+              {partition.mountpoint ? t("Apps reading {mountpoint} lose it while it runs.", { mountpoint: partition.mountpoint }) : t("It can’t be undone.")}
             </span>
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="min-w-0 flex-1 text-[13px] font-semibold text-fg-2">Next, you confirm with your password.</span>
+          <span className="min-w-0 flex-1 text-[13px] font-semibold text-fg-2">{t("Next, you confirm with your password.")}</span>
           <button type="button" onClick={onClose} disabled={busy} className={cn(PILL, "bg-surface-2 hover:bg-surface-3")}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button type="button" onClick={() => void submit()} disabled={busy} className={cn(PILL, "bg-[#D92D20] font-extrabold text-white hover:brightness-110")}>
-            {busy ? "Formatting…" : "Format…"}
+            {busy ? t("Formatting…") : t("Format…")}
           </button>
         </div>
       </DialogContent>
@@ -383,6 +387,7 @@ export function FormatDialog({
 }
 
 function MountDialog({ partition, onClose }: { partition: DiskPartition; onClose: () => void }) {
+  const t = useT();
   const mount = useDiskMount();
   const [path, setPath] = useState(mountPathFor(partition.label ?? partition.name) ?? "/DATA/Disk");
   const [atStart, setAtStart] = useState(true);
@@ -390,20 +395,20 @@ function MountDialog({ partition, onClose }: { partition: DiskPartition; onClose
   async function submit() {
     try {
       await mount.mutateAsync({ device: partition.device, mountPoint: path.trim(), addToFstab: atStart });
-      toast.success(`${partition.label ?? partition.name} is at ${path.trim()}`);
+      toast.success(t("{name} is at {path}", { name: partition.label ?? partition.name, path: path.trim() }));
       onClose();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The mount didn’t work.");
+      toast.error(error instanceof Error ? error.message : t("The mount didn’t work."));
     }
   }
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent showCloseButton={false} className="gap-4 font-sans sm:max-w-[480px]">
-        <DialogTitle className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">Mount {partition.label ?? partition.name}</DialogTitle>
-        <DialogDescription className="text-[15px] font-medium text-fg-2">Its files then show in Files at this folder.</DialogDescription>
+        <DialogTitle className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{t("Mount {name}", { name: partition.label ?? partition.name })}</DialogTitle>
+        <DialogDescription className="text-[15px] font-medium text-fg-2">{t("Its files then show in Files at this folder.")}</DialogDescription>
         <label className="flex flex-col gap-2 text-sm font-extrabold">
-          Folder
+          {t("Folder")}
           <input
             value={path}
             onChange={(event) => setPath(event.target.value)}
@@ -411,12 +416,12 @@ function MountDialog({ partition, onClose }: { partition: DiskPartition; onClose
           />
         </label>
         <div className="flex items-center gap-3">
-          <span className="min-w-0 flex-1 text-[15px] font-extrabold">Mount it when the server starts</span>
-          <Switch checked={atStart} onCheckedChange={setAtStart} aria-label="Mount it when the server starts" />
+          <span className="min-w-0 flex-1 text-[15px] font-extrabold">{t("Mount it when the server starts")}</span>
+          <Switch checked={atStart} onCheckedChange={setAtStart} aria-label={t("Mount it when the server starts")} />
         </div>
         <div className="flex justify-end gap-2.5">
           <button type="button" onClick={onClose} className={cn(PILL, "bg-surface-2 hover:bg-surface-3")}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
@@ -424,7 +429,7 @@ function MountDialog({ partition, onClose }: { partition: DiskPartition; onClose
             disabled={mount.isPending || !path.trim().startsWith("/")}
             className={cn(PILL, "bg-accent-fill font-extrabold text-white hover:brightness-110")}
           >
-            {mount.isPending ? "Mounting…" : "Mount"}
+            {mount.isPending ? t("Mounting…") : t("Mount")}
           </button>
         </div>
       </DialogContent>
@@ -445,6 +450,7 @@ function DiskDetail({
   volumes: StorageVolumeMetrics[];
   readOnly: boolean;
 }) {
+  const t = useT();
   const [pending, setPending] = useState<Pending>(null);
   const unmount = useDiskUnmount();
   const wipe = useDiskWipe();
@@ -460,26 +466,29 @@ function DiskDetail({
       await action();
       toast.success(done);
     } catch (error) {
-      if (!isElevationCancelled(error)) toast.error(error instanceof Error ? error.message : "That didn’t work.");
+      if (!isElevationCancelled(error)) toast.error(error instanceof Error ? error.message : t("That didn’t work."));
     }
   }
 
   const tiles = [
-    smart?.temperatureCelsius != null ? { icon: "metric-temperature" as const, label: "Temperature", value: `${smart.temperatureCelsius} °C`, hint: "Right now" } : null,
+    smart?.temperatureCelsius != null ? { icon: "metric-temperature" as const, label: t("Temperature"), value: `${smart.temperatureCelsius} °C`, hint: t("Right now") } : null,
     smart?.powerOnHours != null
       ? {
           icon: "clock" as const,
-          label: "Powered on",
-          value: `${smart.powerOnHours.toLocaleString()} h`,
-          hint: smart.powerOnHours < 24 * 45 ? `About ${Math.max(1, Math.round(smart.powerOnHours / 24))} days` : `About ${Math.round(smart.powerOnHours / (24 * 30))} months`,
+          label: t("Powered on"),
+          value: `${smart.powerOnHours.toLocaleString(uiLocale())} h`,
+          hint:
+            smart.powerOnHours < 24 * 45
+              ? t("About {count} days", { count: Math.max(1, Math.round(smart.powerOnHours / 24)) })
+              : t("About {count} months", { count: Math.round(smart.powerOnHours / (24 * 30)) }),
         }
       : null,
     smart?.health && smart.health !== "unknown"
       ? {
           icon: "category-security" as const,
-          label: "Health",
+          label: t("Health"),
           value: smart.health === "healthy" ? "Good" : "Errors",
-          hint: smart.health === "healthy" ? "SMART check passed" : "SMART reports errors",
+          hint: smart.health === "healthy" ? t("SMART check passed") : t("SMART reports errors"),
         }
       : null,
   ].filter((tile): tile is NonNullable<typeof tile> => tile !== null);
@@ -493,7 +502,7 @@ function DiskDetail({
         </div>
         {!system ? (
           <button type="button" disabled={readOnly} onClick={() => setPending({ kind: "wipe" })} className={cn(PILL, "bg-surface-2 hover:bg-surface-3")}>
-            Wipe disk
+            {t("Wipe disk")}
           </button>
         ) : null}
       </div>
@@ -503,11 +512,11 @@ function DiskDetail({
       <div className="overflow-x-auto rounded-[20px] bg-surface shadow-[var(--shadow-hairline)]">
         <div className="min-w-[700px]">
           <div className="grid h-10 grid-cols-[1.4fr_0.7fr_1.2fr_0.8fr_1fr_196px] items-center border-b border-line px-4 text-[13px] font-bold text-fg-2">
-            <span>Partition</span>
-            <span>Format</span>
-            <span>Mounted at</span>
-            <span>Size</span>
-            <span>Used</span>
+            <span>{t("Partition")}</span>
+            <span>{t("Format")}</span>
+            <span>{t("Mounted at")}</span>
+            <span>{t("Size")}</span>
+            <span>{t("Used")}</span>
             <span />
           </div>
           {disk.partitions.map((partition) => {
@@ -526,13 +535,13 @@ function DiskDetail({
                   <span className="truncate">{partitionName(partition)}</span>
                 </span>
                 <span>{partition.fstype ?? "–"}</span>
-                <span className="truncate font-mono text-[13px]">{partition.mountpoint ?? "Not mounted"}</span>
+                <span className="truncate font-mono text-[13px]">{partition.mountpoint ?? t("Not mounted")}</span>
                 <span>{formatDiskSize(partition.sizeBytes)}</span>
-                <span>{used !== null ? `${formatDiskSize(used)} used` : "–"}</span>
+                <span>{used !== null ? t("{diskSize} used", { diskSize: formatDiskSize(used) }) : "–"}</span>
                 <span className="flex justify-end gap-1.5">
                   {canFormat ? (
                     <button type="button" disabled={readOnly} onClick={() => setPending({ kind: "format", partition })} className={SMALL}>
-                      Format
+                      {t("Format")}
                     </button>
                   ) : null}
                   {canUnmount ? (
@@ -542,11 +551,11 @@ function DiskDetail({
                       onClick={() => void run(() => unmount.mutateAsync({ device: partition.device }), `${partition.label ?? partition.name} is unmounted`)}
                       className={SMALL}
                     >
-                      Unmount
+                      {t("Unmount")}
                     </button>
                   ) : canMount ? (
                     <button type="button" disabled={readOnly} onClick={() => setPending({ kind: "mount", partition })} className={SMALL}>
-                      Mount
+                      {t("Mount")}
                     </button>
                   ) : null}
                 </span>
@@ -557,10 +566,10 @@ function DiskDetail({
             <div className="grid min-h-[52px] grid-cols-[1.4fr_0.7fr_1.2fr_0.8fr_1fr_196px] items-center px-4 text-sm font-semibold text-fg-2">
               <span className="flex items-center gap-2 font-extrabold">
                 <span className="size-2.5 shrink-0 rounded-[3px] border-2 border-dashed border-fg-2" />
-                Free space
+                {t("Free space")}
               </span>
               <span>–</span>
-              <span>Not used yet</span>
+              <span>{t("Not used yet")}</span>
               <span>{formatDiskSize(free)}</span>
               <span>–</span>
               <span className="flex justify-end">
@@ -575,13 +584,13 @@ function DiskDetail({
                   }
                   className={SMALL}
                 >
-                  Create partition
+                  {t("Create partition")}
                 </button>
               </span>
             </div>
           ) : null}
           {disk.partitions.length === 0 && !hasFree ? (
-            <p className="px-4 py-4 text-sm font-semibold text-fg-2">No partition on this disk.</p>
+            <p className="px-4 py-4 text-sm font-semibold text-fg-2">{t("No partition on this disk.")}</p>
           ) : null}
         </div>
       </div>
@@ -613,18 +622,18 @@ function DiskDetail({
       <AlertDialog open={pending?.kind === "wipe"} onOpenChange={(open) => !open && setPending(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Wipe the {name.toLowerCase()}?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Wipe the {lowerCase}?", { lowerCase: name.toLowerCase() })}</AlertDialogTitle>
             <AlertDialogDescription>
-              Every partition and every file on {disk.name} is erased. Next, you confirm with your password.
+              {t("Every partition and every file on {name} is erased. Next, you confirm with your password.", { name: disk.name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-danger-fill text-white hover:brightness-110"
               onClick={() => void run(() => wipe.mutateAsync({ disk: disk.device }), `${name} is wiped`)}
             >
-              Wipe disk
+              {t("Wipe disk")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -634,6 +643,7 @@ function DiskDetail({
 }
 
 export function DiskManager() {
+  const t = useT();
   const { data, isLoading } = useDisks();
   const monitor = useDiskMonitor(true);
   const { data: metrics } = useSystemMetrics();
@@ -655,9 +665,9 @@ export function DiskManager() {
       for (const partition of disk.partitions.filter((entry) => entry.mountpoint)) {
         await unmount.mutateAsync({ device: partition.device });
       }
-      toast.success(`${names.get(disk.name)} can be unplugged`);
+      toast.success(t("{name} can be unplugged", { name: names.get(disk.name) }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "It didn’t eject.");
+      toast.error(error instanceof Error ? error.message : t("It didn’t eject."));
     }
   }
 
@@ -676,16 +686,15 @@ export function DiskManager() {
   return (
     <div className="flex h-full px-3 pb-3 font-sans text-fg">
       <div className="@container/disks flex min-h-0 flex-1 overflow-hidden rounded-[22px] bg-bg">
-        <nav aria-label="Disks" className="flex w-[300px] shrink-0 flex-col gap-1 overflow-y-auto px-3 py-4">
-          {isLoading ? <p className="px-3 py-2 text-sm font-semibold text-fg-2">Looking for disks…</p> : null}
-          {inside.length > 0 ? <span className="px-3 pt-1 pb-2 text-xs font-extrabold text-fg-2">Inside the box</span> : null}
+        <nav aria-label={t("Disks")} className="flex w-[300px] shrink-0 flex-col gap-1 overflow-y-auto px-3 py-4">
+          {isLoading ? <p className="px-3 py-2 text-sm font-semibold text-fg-2">{t("Looking for disks…")}</p> : null}
+          {inside.length > 0 ? <span className="px-3 pt-1 pb-2 text-xs font-extrabold text-fg-2">{t("Inside the box")}</span> : null}
           {inside.map(item)}
-          {plugged.length > 0 ? <span className="px-3 pt-3.5 pb-2 text-xs font-extrabold text-fg-2">Plugged in</span> : null}
+          {plugged.length > 0 ? <span className="px-3 pt-3.5 pb-2 text-xs font-extrabold text-fg-2">{t("Plugged in")}</span> : null}
           {plugged.map(item)}
           {data?.readOnly ? (
             <p className="mt-auto px-3 pt-4 text-xs font-semibold text-fg-2">
-              Homeio runs in Docker here, so disks are shown read-only: formatting, partitioning, mounting and wiping need
-              the script install on the host.
+              {t("Homeio runs in Docker here, so disks are shown read-only: formatting, partitioning, mounting and wiping need the script install on the host.")}
             </p>
           ) : null}
         </nav>
@@ -701,7 +710,7 @@ export function DiskManager() {
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
             <HomeioIcon name="data-disk" size={72} className="opacity-60" />
-            <p className="max-w-[420px] text-[15px] font-semibold text-fg-2">{isLoading ? "Looking for disks…" : (data?.unavailableReason ?? "No disks found.")}</p>
+            <p className="max-w-[420px] text-[15px] font-semibold text-fg-2">{isLoading ? t("Looking for disks…") : (data?.unavailableReason ?? t("No disks found."))}</p>
           </div>
         )}
       </div>

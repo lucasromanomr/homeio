@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import { AppTile, HomeioIcon } from "@/components/icons/homeio-icon";
 import {
   AlertDialog,
@@ -18,10 +19,10 @@ import { useEffect, useState } from "react";
 // unless they allow it; it expires on its own after two minutes.
 
 function asked(seconds: number) {
-  if (seconds < 5) return "just now";
-  if (seconds < 60) return `${seconds} seconds ago`;
+  if (seconds < 5) return translateNow("just now");
+  if (seconds < 60) return translateNow("{count} seconds ago", { count: seconds });
   const minutes = Math.floor(seconds / 60);
-  return minutes === 1 ? "a minute ago" : `${minutes} minutes ago`;
+  return minutes === 1 ? translateNow("a minute ago") : translateNow("{count} minutes ago", { count: minutes });
 }
 
 export function AiApprovalDialog() {
@@ -30,6 +31,7 @@ export function AiApprovalDialog() {
 }
 
 function ApprovalDialog({ approval }: { approval: McpApproval }) {
+  const t = useT();
   const decide = useDecideMcpApproval();
   // The key's colour, the same as its row in Settings › AI assistants.
   const keys = useMcpOverview().data?.keys;
@@ -68,34 +70,34 @@ function ApprovalDialog({ approval }: { approval: McpApproval }) {
           </span>
           <div className="flex min-w-0 flex-col gap-1">
             <AlertDialogTitle className="text-2xl leading-[1.15] font-extrabold tracking-[-0.02em]">
-              {approval.keyName} wants to {approval.title}
+              {t("{name} wants to {action}", { name: approval.keyName, action: approval.title })}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-sm font-semibold text-fg-2">
-              An AI assistant asked {asked(since)}. Nothing happens unless you allow it.
+              {t("An AI assistant asked {when}. Nothing happens unless you allow it.", { when: asked(since) })}
             </AlertDialogDescription>
           </div>
         </div>
         <div className="flex flex-col gap-1.5 rounded-[18px] bg-bg px-4 py-3.5">
-          <span className="text-[13px] font-extrabold text-fg-2">Why, in its words</span>
+          <span className="text-[13px] font-extrabold text-fg-2">{t("Why, in its words")}</span>
           <span className="text-[15px] font-semibold break-words">{approval.reason}</span>
         </div>
         <div className="flex items-center gap-3">
           <HomeioIcon name="auto-heal" size={36} />
           <span className="flex flex-col gap-0.5">
-            <span className="text-[15px] font-extrabold">What happens</span>
+            <span className="text-[15px] font-extrabold">{t("What happens")}</span>
             <span className="text-[13px] font-semibold text-fg-2">{approval.happens}</span>
           </span>
         </div>
         {decide.error ? <Notice tone="bad">{errorText(decide.error)}</Notice> : null}
         <div className="flex items-center gap-2.5">
           <span className="flex-1 text-[13px] font-semibold text-fg-2">
-            Expires in {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")} if you do nothing
+            {t("Expires in {time} if you do nothing", { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` })}
           </span>
           <button type="button" className={SECONDARY_BUTTON} disabled={decide.isPending} onClick={() => answer(false)}>
-            Deny
+            {t("Deny")}
           </button>
           <button type="button" className={PRIMARY_BUTTON} disabled={decide.isPending} onClick={() => answer(true)}>
-            {decide.isPending && decide.variables?.allow ? "Allowing…" : "Allow"}
+            {decide.isPending && decide.variables?.allow ? t("Allowing…") : t("Allow")}
           </button>
         </div>
       </AlertDialogContent>

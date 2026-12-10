@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { Switch } from "@/components/ui/switch";
@@ -28,6 +29,7 @@ export function useCopyNow() {
 
 /** Board CSet21_offsite. Google Drive is drawn but Homeio only reads Drive today, so it shows why it cannot be picked. */
 export function OffsiteDialog({ saved, onOpenChange }: { saved: OffsiteBackup; onOpenChange: (open: boolean) => void }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const shares = useNetworkShares();
   const [shareId, setShareId] = useState(saved.shareId);
@@ -43,11 +45,11 @@ export function OffsiteDialog({ saved, onOpenChange }: { saved: OffsiteBackup; o
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-[620px]">
         <DialogHeader>
-          <DialogTitle>Copy backups elsewhere</DialogTitle>
-          <DialogDescription>If this server’s disk dies, the copy on another machine still has everything.</DialogDescription>
+          <DialogTitle>{t("Copy backups elsewhere")}</DialogTitle>
+          <DialogDescription>{t("If this server’s disk dies, the copy on another machine still has everything.")}</DialogDescription>
         </DialogHeader>
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[14px] font-extrabold">Copy to</legend>
+          <legend className="mb-2 text-[14px] font-extrabold">{t("Copy to")}</legend>
           <div className="flex flex-col overflow-hidden rounded-[18px] border border-line">
             {(shares.data ?? []).map((share) => (
               <label key={share.id} className={cn("flex min-h-[60px] items-center gap-3 border-t border-line px-4 first:border-t-0", shareId === share.id && "bg-accent-soft")}>
@@ -56,7 +58,7 @@ export function OffsiteDialog({ saved, onOpenChange }: { saved: OffsiteBackup; o
                 <span className="flex flex-col">
                   <span className="text-[15px] font-extrabold">{share.share}</span>
                   <span className="text-[13px] font-semibold text-fg-2">
-                    {share.host} · {share.isMounted ? "connected" : "not connected now"}
+                    {share.host} · {share.isMounted ? t("connected") : t("not connected now")}
                   </span>
                 </span>
               </label>
@@ -65,42 +67,42 @@ export function OffsiteDialog({ saved, onOpenChange }: { saved: OffsiteBackup; o
               <input type="radio" name="offsite-share" disabled className="size-[18px]" />
               <HomeioIcon name="google-drive" size={32} />
               <span className="flex flex-col">
-                <span className="text-[15px] font-extrabold">Google Drive</span>
-                <span className="text-[13px] font-semibold text-fg-2">Homeio can only read your Drive for now</span>
+                <span className="text-[15px] font-extrabold">{t("Google Drive")}</span>
+                <span className="text-[13px] font-semibold text-fg-2">{t("Homeio can only read your Drive for now")}</span>
               </span>
             </label>
           </div>
-          {shares.data && shares.data.length === 0 ? <span className="text-[13px] font-semibold text-fg-2">Add a network share in Files › Network first.</span> : null}
+          {shares.data && shares.data.length === 0 ? <span className="text-[13px] font-semibold text-fg-2">{t("Add a network share in Files › Network first.")}</span> : null}
         </fieldset>
-        <Field label="Folder there">
+        <Field label={t("Folder there")}>
           <input className={`${FIELD} font-mono`} value={folder} onChange={(event) => setFolder(event.target.value)} />
         </Field>
         <label className="flex items-center justify-between gap-3">
           <span className="flex flex-col">
-            <span className="text-[15px] font-extrabold">Encrypt the copy</span>
-            <span className="text-[13px] font-semibold text-fg-2">Whoever opens the share sees only scrambled files</span>
+            <span className="text-[15px] font-extrabold">{t("Encrypt the copy")}</span>
+            <span className="text-[13px] font-semibold text-fg-2">{t("Whoever opens the share sees only scrambled files")}</span>
           </span>
-          <Switch checked={encrypt} onCheckedChange={setEncrypt} aria-label="Encrypt the copy" />
+          <Switch checked={encrypt} onCheckedChange={setEncrypt} aria-label={t("Encrypt the copy")} />
         </label>
         {encrypt ? (
-          <Field label="Password for the copy" hint="Keep it somewhere else: without it, the copy cannot be restored.">
-            <input className={FIELD} type="password" autoComplete="new-password" value={password ?? ""} placeholder={saved.hasPassword ? "•••••••• saved" : ""} onChange={(event) => setPassword(event.target.value)} />
+          <Field label={t("Password for the copy")} hint={t("Keep it somewhere else: without it, the copy cannot be restored.")}>
+            <input className={FIELD} type="password" autoComplete="new-password" value={password ?? ""} placeholder={saved.hasPassword ? t("•••••••• saved") : ""} onChange={(event) => setPassword(event.target.value)} />
           </Field>
         ) : null}
         {save.error ? <Notice tone="bad">{errorText(save.error)}</Notice> : null}
         <DialogFooter className="items-center">
-          <span className="mr-auto text-[13px] font-semibold text-fg-2">After each nightly backup · keeps the last {saved.keep}.</span>
+          <span className="mr-auto text-[13px] font-semibold text-fg-2">{t("After each nightly backup · keeps the last {keep}.", { keep: saved.keep })}</span>
           {saved.enabled ? (
             <button type="button" className={SECONDARY_BUTTON} disabled={save.isPending} onClick={() => save.mutate(false)}>
-              Turn off
+              {t("Turn off")}
             </button>
           ) : (
             <button type="button" className={SECONDARY_BUTTON} onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("Cancel")}
             </button>
           )}
           <button type="button" className={PRIMARY_BUTTON} disabled={save.isPending || !shareId} onClick={() => save.mutate(true)}>
-            {save.isPending ? "Saving…" : "Save"}
+            {save.isPending ? t("Saving…") : t("Save")}
           </button>
         </DialogFooter>
       </DialogContent>

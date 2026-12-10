@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg, uiLocale } from "@/lib/i18n";
 import type { DiskDevice, DiskListResponse } from "@/lib/shared/contracts/disks";
 import { cn } from "@/lib/utils";
 import type { FirstRunAnswers } from "@/modules/onboarding/components/first-run/first-run-model";
@@ -37,14 +38,14 @@ export function allTimeZones(detected: string) {
 
 function clock(timeZone: string) {
   try {
-    return new Intl.DateTimeFormat(undefined, { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+    return new Intl.DateTimeFormat(uiLocale(), { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
   } catch {
     return "";
   }
 }
 
 function size(bytes: number | null) {
-  if (!bytes || bytes <= 0) return "Size unknown";
+  if (!bytes || bytes <= 0) return translateNow("Size unknown");
   return bytes >= 1e12 ? `${(bytes / 1e12).toFixed(1)} TB` : `${Math.round(bytes / 1e9)} GB`;
 }
 
@@ -59,8 +60,8 @@ export function storageOptions(disks: DiskDevice[]): StorageOption[] {
         const system = partition.mountpoint === "/";
         return {
           mountpoint: partition.mountpoint as string,
-          name: system ? "System disk" : partition.label || disk.model || disk.name,
-          detail: [partition.name, partition.fstype, system ? "next to the system" : partition.mountpoint].filter(Boolean).join(" · "),
+          name: system ? translateNow("System disk") : partition.label || disk.model || disk.name,
+          detail: [partition.name, partition.fstype, system ? translateNow("next to the system") : partition.mountpoint].filter(Boolean).join(" · "),
           free: size(partition.sizeBytes),
           system,
         };
@@ -78,6 +79,7 @@ export function TimeStep({
   onBack?: () => void;
   onDone: (answers: FirstRunAnswers, saved: { timezone: string | null; defaultStorageRoot: string | null }) => Promise<void>;
 }) {
+  const t = useT();
   const detected = detectedZone();
   const [zone, setZone] = useState(detected);
   const [options, setOptions] = useState<StorageOption[] | null>(null);
@@ -115,7 +117,7 @@ export function TimeStep({
         { timezone: zone, defaultStorageRoot: root || null },
       );
     } catch (reason) {
-      setError(errorMessage(reason, "The time zone couldn’t be set."));
+      setError(errorMessage(reason, msg("The time zone couldn’t be set.")));
       setBusy(false);
     }
   }
@@ -123,24 +125,24 @@ export function TimeStep({
   return (
     <>
       <div className={cn("flex flex-col gap-3", RISE_340)}>
-        <WizardField label="Time zone">
+        <WizardField label={t("Time zone")}>
           <select className={WIZARD_FIELD} value={zone} onChange={(event) => setZone(event.target.value)}>
             {allTimeZones(detected).map((entry) => (
               <option key={entry} value={entry}>
-                {entry === detected ? `${entry} — ${clock(entry)}, detected from your browser` : entry}
+                {entry === detected ? t("{zone} — {time}, detected from your browser", { zone: entry, time: clock(entry) }) : entry}
               </option>
             ))}
           </select>
         </WizardField>
-        <span className="mt-0.5 text-sm font-bold">Where should apps keep their data?</span>
+        <span className="mt-0.5 text-sm font-bold">{t("Where should apps keep their data?")}</span>
         {options === null ? (
-          <p className="text-sm font-semibold text-fg-2">Looking for disks…</p>
+          <p className="text-sm font-semibold text-fg-2">{t("Looking for disks…")}</p>
         ) : options.length === 0 ? (
-          <WizardField label="Folder" hint="No disks were found here, which is normal in Docker. Type a folder, or skip this.">
+          <WizardField label={t("Folder")} hint={t("No disks were found here, which is normal in Docker. Type a folder, or skip this.")}>
             <input className={WIZARD_FIELD} value={root} placeholder="/DATA" onChange={(event) => setRoot(event.target.value)} />
           </WizardField>
         ) : (
-          <div role="radiogroup" aria-label="Where apps keep their data" className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div role="radiogroup" aria-label={t("Where apps keep their data")} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {options.map((option) => (
               <ChoiceCard
                 key={option.mountpoint}

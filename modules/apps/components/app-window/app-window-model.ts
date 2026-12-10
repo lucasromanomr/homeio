@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow, msg } from "@/lib/i18n";
 import type { InstalledApp, StoreAppSummary } from "@/lib/shared/contracts/apps";
 import { appStatusView, type AppStatusView } from "@/modules/apps/lib/app-status";
 import { appWebUrl, imageTag } from "@/modules/apps/components/store/store-model";
@@ -14,11 +15,11 @@ import { useMemo, useState } from "react";
 export type AppWindowTab = "overview" | "settings" | "network" | "storage" | "logs";
 
 export const APP_WINDOW_TABS: { id: AppWindowTab; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "settings", label: "Settings" },
-  { id: "network", label: "Network and access" },
-  { id: "storage", label: "Storage" },
-  { id: "logs", label: "Logs" },
+  { id: "overview", label: msg("Overview") },
+  { id: "settings", label: msg("Settings") },
+  { id: "network", label: msg("Network and access") },
+  { id: "storage", label: msg("Storage") },
+  { id: "logs", label: msg("Logs") },
 ];
 
 export type AppWindowData = {
@@ -85,8 +86,8 @@ export function useAppWindowData(appId: string, fallbackName: string, onUninstal
   const localUrl = port && typeof window !== "undefined" ? `http://${window.location.hostname}:${port}` : null;
   const from = summary
     ? summary.sourceKind === "custom"
-      ? "added by you"
-      : `installed from the ${summary.sourceName} catalogue`
+      ? translateNow("added by you")
+      : translateNow("installed from the {source} catalogue", { source: summary.sourceName })
     : null;
 
   const run = (action: () => Promise<unknown>, failure: string) => {
@@ -114,11 +115,11 @@ export function useAppWindowData(appId: string, fallbackName: string, onUninstal
     busy,
     error,
     actions: {
-      start: () => run(() => startApp(appId), "The app didn’t start."),
-      stop: () => run(() => stopApp(appId), "The app didn’t stop."),
-      restart: () => run(() => restartApp(appId), "The app didn’t restart."),
-      update: () => run(() => updateApp({ appId }), "The update didn’t start."),
-      checkUpdates: () => run(() => checkAppUpdates(appId), "Couldn’t check for updates."),
+      start: () => run(() => startApp(appId), translateNow("The app didn’t start.")),
+      stop: () => run(() => stopApp(appId), translateNow("The app didn’t stop.")),
+      restart: () => run(() => restartApp(appId), translateNow("The app didn’t restart.")),
+      update: () => run(() => updateApp({ appId }), translateNow("The update didn’t start.")),
+      checkUpdates: () => run(() => checkAppUpdates(appId), translateNow("Couldn’t check for updates.")),
       copyLink: () => {
         if (openUrl) void navigator.clipboard?.writeText(openUrl);
       },

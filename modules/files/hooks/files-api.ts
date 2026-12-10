@@ -1,3 +1,4 @@
+import { t as translateNow } from "@/lib/i18n";
 import type {
   FileCreateRequest,
   FileCreateResponse,
@@ -393,7 +394,7 @@ export async function uploadFilesToPath(payload: {
       let settled = false;
 
       function createAbortError() {
-        const error = new Error("Upload canceled");
+        const error = new Error(translateNow("Upload canceled"));
         error.name = "AbortError";
         return error;
       }
@@ -446,7 +447,7 @@ export async function uploadFilesToPath(payload: {
         }
       });
 
-      xhr.addEventListener("error", () => settle(() => reject(new Error("Upload failed: network error"))));
+      xhr.addEventListener("error", () => settle(() => reject(new Error(translateNow("Upload failed: network error")))));
       xhr.addEventListener("abort", () => settle(() => reject(createAbortError())));
       xhr.send(formData);
     },

@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import type {
   StoreOperation,
   StoreOperationEvent,
@@ -34,7 +35,7 @@ function eventToOperation(
     currentStep: event.step,
     errorMessage:
       event.status === "error"
-        ? (event.message ?? previous?.errorMessage ?? "Operation failed")
+        ? (event.message ?? previous?.errorMessage ?? translateNow("Operation failed"))
         : null,
     startedAt: previous?.startedAt ?? event.timestamp,
     finishedAt:

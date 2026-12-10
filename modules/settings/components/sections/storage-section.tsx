@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg } from "@/lib/i18n";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import type { DiskMonitorEntry } from "@/lib/shared/contracts/disks";
 import { useUsbDrives } from "@/modules/files/hooks/useUsbDrives";
@@ -35,15 +36,18 @@ function icon(disk: DiskMonitorEntry): HomeioIconName {
 }
 
 function health(disk: DiskMonitorEntry): { chip: string; tone: Tone } {
-  if (isUsb(disk)) return { chip: "Removable", tone: "warn" };
-  if (disk.health === "healthy") return { chip: "Healthy", tone: "ok" };
-  if (disk.health === "degraded") return { chip: "Failing", tone: "bad" };
-  return { chip: "No SMART data", tone: "off" };
+  if (isUsb(disk)) return { chip: translateNow("Removable"), tone: "warn" };
+  if (disk.health === "healthy") return { chip: translateNow("Healthy"), tone: "ok" };
+  if (disk.health === "degraded") return { chip: translateNow("Failing"), tone: "bad" };
+  return { chip: translateNow("No SMART data"), tone: "off" };
 }
 
-function plural(count: number, one: string, many: string) {
-  return `${count} ${count === 1 ? one : many}`;
-}
+/** Shown after the share's source, so lower case. */
+const SHARE_STATUS: Record<string, string> = {
+  Mounted: msg("mounted"),
+  Unmounted: msg("unmounted"),
+  "Partially configured": msg("partially configured"),
+};
 
 export function StorageSection({
   backend,
@@ -52,6 +56,7 @@ export function StorageSection({
   backend: SettingsBackend;
   onOpenFiles?: () => void;
 }) {
+  const t = useT();
   const monitor = useDiskMonitor(true);
   const { data: metrics } = useSystemMetrics();
   const usb = useUsbDrives();
@@ -69,43 +74,50 @@ export function StorageSection({
 
   const diskChip: HeroChip =
     internal.length === 0
-      ? { text: "No disks found", tone: "off" }
+      ? { text: t("No disks found"), tone: "off" }
       : failing
-        ? { text: `${plural(failing, "disk is", "disks are")} failing`, tone: "bad" }
+        ? { text: failing === 1 ? t("1 disk is failing") : t("{count} disks are failing", { count: failing }), tone: "bad" }
         : unknown === internal.length
-          ? { text: "No disk health data", tone: "off" }
-          : { text: "All disks healthy", tone: "ok" };
+          ? { text: t("No disk health data"), tone: "off" }
+          : { text: t("All disks healthy"), tone: "ok" };
 
   const parts = [
-    internal.length ? `${plural(internal.length, "disk", "disks")} inside` : null,
-    removable.length ? plural(removable.length, "USB drive", "USB drives") : null,
-    networkShares.length ? plural(networkShares.length, "NAS share", "NAS shares") : null,
+    internal.length ? (internal.length === 1 ? t("1 disk inside") : t("{count} disks inside", { count: internal.length })) : null,
+    removable.length ? (removable.length === 1 ? t("1 USB drive") : t("{count} USB drives", { count: removable.length })) : null,
+    networkShares.length
+      ? networkShares.length === 1
+        ? t("1 NAS share")
+        : t("{count} NAS shares", { count: networkShares.length })
+      : null,
   ].filter(Boolean) as string[];
-  const sub = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : (parts[0] ?? "No disks found yet");
+  const sub =
+    parts.length > 1
+      ? t("{names} and {last}", { names: parts.slice(0, -1).join(", "), last: parts.at(-1) })
+      : (parts[0] ?? t("No disks found yet"));
 
   return (
     <>
       {storage.warning ? <Notice>{storage.warning}</Notice> : null}
       {monitor.data?.unavailableReason ? <Notice tone="info">{monitor.data.unavailableReason}</Notice> : null}
       <Hero
-        label="Storage"
+        label={t("Storage")}
         icon="storage"
-        title={totalBytes ? `${formatSize(totalBytes)} of storage` : "Storage"}
+        title={totalBytes ? t("{size} of storage", { size: formatSize(totalBytes) }) : t("Storage")}
         sub={sub}
-        chips={[diskChip, { text: `Files live in ${storage.mountPath}`, tone: "info" }]}
+        chips={[diskChip, { text: t("Files live in {mountPath}", { mountPath: storage.mountPath }), tone: "info" }]}
         stats={[
-          { label: "Used", value: formatSize(storage.usedBytes) },
-          { label: "Free", value: formatSize(storage.availableBytes) },
-          { label: "Disks", value: String(disks.length || "—") },
-          { label: "Shared folders", value: String(localShares.length) },
+          { label: t("Used"), value: formatSize(storage.usedBytes) },
+          { label: t("Free"), value: formatSize(storage.availableBytes) },
+          { label: t("Disks"), value: String(disks.length || "—") },
+          { label: t("Shared folders"), value: String(localShares.length) },
         ]}
       />
       <CardGrid>
-        <Card title="Disks" wide>
+        <Card title={t("Disks")} wide>
           {monitor.isLoading ? (
-            <Row icon="storage" label="Finding the disks…" />
+            <Row icon="storage" label={t("Finding the disks…")} />
           ) : disks.length === 0 ? (
-            <Row icon="storage" label="No disks found" hint={monitor.error instanceof Error ? monitor.error.message : undefined} />
+            <Row icon="storage" label={t("No disks found")} hint={monitor.error instanceof Error ? monitor.error.message : undefined} />
           ) : (
             <Gallery cols={3}>
               {disks.map((disk, index) => {
@@ -124,39 +136,39 @@ export function StorageSection({
                     chip={state.chip}
                     tone={state.tone}
                     bar={used ? { percent: used.percent, color: BAR_COLORS[index % BAR_COLORS.length] } : undefined}
-                    action={drive ? { label: usb.isEjecting ? "Ejecting…" : "Eject", onClick: () => usb.eject(drive.id), disabled: usb.isEjecting } : undefined}
+                    action={drive ? { label: usb.isEjecting ? t("Ejecting…") : t("Eject"), onClick: () => usb.eject(drive.id), disabled: usb.isEjecting } : undefined}
                   />
                 );
               })}
             </Gallery>
           )}
         </Card>
-        <Card title="Shared folders">
+        <Card title={t("Shared folders")}>
           {localShares.map((share) => (
             <Row key={share.id} icon="shared-folder" label={share.name} hint={share.source}>
               <Chip tone={share.status === "Mounted" ? "ok" : share.status === "Unmounted" ? "off" : "warn"}>
-                {share.status === "Mounted" ? "SMB" : share.status}
+                {share.status === "Mounted" ? "SMB" : t(share.status)}
               </Chip>
             </Row>
           ))}
-          <Row icon="folder-data" label="Share a folder" hint="Seen by other computers on the network">
+          <Row icon="folder-data" label={t("Share a folder")} hint={t("Seen by other computers on the network")}>
             {onOpenFiles ? (
               <RowButton tone="primary" onClick={onOpenFiles}>
-                Add
+                {t("Add")}
               </RowButton>
             ) : null}
           </Row>
         </Card>
-        <Card title="Network shares">
+        <Card title={t("Network shares")}>
           {networkShares.length > 0 ? (
             networkShares.map((share) => (
-              <Row key={share.id} icon="nas" label="Network share" hint={`${share.source} · ${share.status.toLowerCase()}`}>
+              <Row key={share.id} icon="nas" label={t("Network share")} hint={`${share.source} · ${t(SHARE_STATUS[share.status] ?? share.status.toLowerCase())}`}>
                 <RowValue>{share.name}</RowValue>
               </Row>
             ))
           ) : (
-            <Row icon="nas" label="No network share yet" hint="Folders from a NAS or another computer">
-              {onOpenFiles ? <RowButton onClick={onOpenFiles}>Connect in Files</RowButton> : null}
+            <Row icon="nas" label={t("No network share yet")} hint={t("Folders from a NAS or another computer")}>
+              {onOpenFiles ? <RowButton onClick={onOpenFiles}>{t("Connect in Files")}</RowButton> : null}
             </Row>
           )}
         </Card>
@@ -167,10 +179,11 @@ export function StorageSection({
 
 /** The section's action in the title row. */
 export function StorageAction({ onOpenDiskManager }: { onOpenDiskManager?: () => void }) {
+  const t = useT();
   if (!onOpenDiskManager) return null;
   return (
     <button type="button" className={PRIMARY_BUTTON} onClick={onOpenDiskManager}>
-      Manage disks
+      {t("Manage disks")}
     </button>
   );
 }

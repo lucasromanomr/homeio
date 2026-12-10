@@ -1,3 +1,4 @@
+import { t as translateNow } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import type { ContainerStats, DockerStatsPayload } from "@/lib/shared/contracts/docker";
 
@@ -27,7 +28,7 @@ export function useDockerStats() {
             setDaemonAvailable(payload.daemonAvailable);
             setError(null);
           } catch {
-            setError("Failed to parse stats data");
+            setError(translateNow("Failed to parse stats data"));
           }
         });
 
@@ -51,7 +52,7 @@ export function useDockerStats() {
           }, 5000);
         };
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Connection failed");
+        setError(err instanceof Error ? err.message : translateNow("Connection failed"));
         setIsConnected(false);
       }
     };
@@ -100,7 +101,7 @@ export function useDockerStatsSnapshot() {
         setDaemonAvailable(json.data.daemonAvailable);
         setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to fetch stats");
+        setError(err instanceof Error ? err.message : translateNow("Failed to fetch stats"));
       } finally {
         setIsLoading(false);
       }

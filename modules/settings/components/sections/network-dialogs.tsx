@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg, withNodes } from "@/lib/i18n";
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -90,28 +91,30 @@ function Foot({ children }: { children: ReactNode }) {
 }
 
 function AddressBar({ url }: { url: string }) {
+  const t = useT();
   return (
     <div className="flex items-center gap-2.5">
       <span className="flex h-12 min-w-0 grow items-center truncate rounded-[14px] border border-line px-4 font-mono text-[15px]">{url}</span>
-      <button type="button" className={SECONDARY_BUTTON} onClick={() => void navigator.clipboard?.writeText(url)}>Copy</button>
-      <a className={cn(PRIMARY_BUTTON, "inline-flex items-center")} href={url} target="_blank" rel="noreferrer">Open</a>
+      <button type="button" className={SECONDARY_BUTTON} onClick={() => void navigator.clipboard?.writeText(url)}>{t("Copy")}</button>
+      <a className={cn(PRIMARY_BUTTON, "inline-flex items-center")} href={url} target="_blank" rel="noreferrer">{t("Open")}</a>
     </div>
   );
 }
 
 function CopyOpen({ name, url }: { name: string; url: string }) {
+  const t = useT();
   return (
     <span className="mr-1 flex shrink-0 items-center gap-2">
       <button
         type="button"
-        aria-label={`Copy the ${name} address`}
+        aria-label={t("Copy the {name} address", { name })}
         className="flex size-[34px] items-center justify-center rounded-full bg-surface-2 text-fg hover:bg-surface-3"
         onClick={() => void navigator.clipboard?.writeText(url)}
       >
         <Copy className="size-4" strokeWidth={2.4} />
       </button>
       <a
-        aria-label={`Open ${name} in a new tab`}
+        aria-label={t("Open {name} in a new tab", { name })}
         className="flex size-[34px] items-center justify-center rounded-full bg-accent-fill text-white hover:brightness-110"
         href={url}
         target="_blank"
@@ -129,6 +132,7 @@ const TAILSCALE_STATUS = "/api/v1/system/tailscale/status";
 
 /** Boards CNet_tsSetup / tsConnecting / tsOn / tsError. */
 export function TailscaleDialog({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [key, setKey] = useState("");
   const status = useQuery({
@@ -156,16 +160,16 @@ export function TailscaleDialog({ onOpenChange }: { onOpenChange: (open: boolean
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-[600px]">
         {view === "setup" ? (
           <>
-            <Head icon="tailscale" title="Tailscale">Open homeio from your own phone and laptop, wherever they are. Free for personal use.</Head>
+            <Head icon="tailscale" title={t("Tailscale")}>{t("Open homeio from your own phone and laptop, wherever they are. Free for personal use.")}</Head>
             <ol className={LIST}>
-              <Numbered n={1} title="Create an auth key" hint="In the Tailscale admin console, under Settings · Keys">
-                <a className={SMALL_BUTTON} href="https://login.tailscale.com/admin/settings/keys" target="_blank" rel="noreferrer">Open Tailscale</a>
+              <Numbered n={1} title={t("Create an auth key")} hint={t("In the Tailscale admin console, under Settings · Keys")}>
+                <a className={SMALL_BUTTON} href="https://login.tailscale.com/admin/settings/keys" target="_blank" rel="noreferrer">{t("Open Tailscale")}</a>
               </Numbered>
-              <Numbered n={2} title="Paste it below" hint="homeio installs Tailscale and adds this server to your tailnet" />
-              <Numbered n={3} title="Install Tailscale on your devices" hint="Signed in to the same account, they reach homeio by its name" />
+              <Numbered n={2} title={t("Paste it below")} hint={t("homeio installs Tailscale and adds this server to your tailnet")} />
+              <Numbered n={3} title={t("Install Tailscale on your devices")} hint={t("Signed in to the same account, they reach homeio by its name")} />
             </ol>
             <label className="flex flex-col gap-2 text-[14px] font-extrabold">
-              Auth key
+              {t("Auth key")}
               <span className={FIELD_BOX}>
                 <input
                   className={FIELD_INPUT}
@@ -176,70 +180,70 @@ export function TailscaleDialog({ onOpenChange }: { onOpenChange: (open: boolean
                   placeholder="tskey-auth-…"
                   onChange={(event) => setKey(event.target.value)}
                 />
-                <span className={HINT}>Used once</span>
+                <span className={HINT}>{t("Used once")}</span>
               </span>
-              <span className={HINT}>Kept encrypted on this server until homeio connects, then no longer needed.</span>
+              <span className={HINT}>{t("Kept encrypted on this server until homeio connects, then no longer needed.")}</span>
             </label>
             {connect.error ? <Notice tone="bad">{errorText(connect.error)}</Notice> : null}
             <Foot>
               <span className="grow" />
-              <button type="button" className={SECONDARY_BUTTON} onClick={close}>Cancel</button>
-              <button type="button" className={PRIMARY_BUTTON} disabled={!key.trim().startsWith("tskey-")} onClick={() => connect.mutate()}>Connect</button>
+              <button type="button" className={SECONDARY_BUTTON} onClick={close}>{t("Cancel")}</button>
+              <button type="button" className={PRIMARY_BUTTON} disabled={!key.trim().startsWith("tskey-")} onClick={() => connect.mutate()}>{t("Connect")}</button>
             </Foot>
           </>
         ) : null}
 
         {view === "connecting" ? (
           <>
-            <Head icon="tailscale" title="Connecting to Tailscale">This takes about a minute.</Head>
+            <Head icon="tailscale" title={t("Connecting to Tailscale")}>{t("This takes about a minute.")}</Head>
             <ol className={LIST}>
-              <Step state={data?.installed ? "done" : "busy"} title={data?.installed ? "Tailscale installed" : "Installing Tailscale"} hint="The official Linux client, kept up to date with the system" />
-              <Step state={data?.installed ? "busy" : "todo"} title="Joining your tailnet" hint="With the auth key you pasted" />
-              <Step state="todo" title="Checking the address" hint="homeio opens at its Tailscale name" />
+              <Step state={data?.installed ? "done" : "busy"} title={data?.installed ? t("Tailscale installed") : t("Installing Tailscale")} hint={t("The official Linux client, kept up to date with the system")} />
+              <Step state={data?.installed ? "busy" : "todo"} title={t("Joining your tailnet")} hint={t("With the auth key you pasted")} />
+              <Step state="todo" title={t("Checking the address")} hint={t("homeio opens at its Tailscale name")} />
             </ol>
             <Foot>
-              <span className={cn(HINT, "grow")}>You can close this, it carries on.</span>
-              <button type="button" className={SECONDARY_BUTTON} onClick={close}>Close</button>
+              <span className={cn(HINT, "grow")}>{t("You can close this, it carries on.")}</span>
+              <button type="button" className={SECONDARY_BUTTON} onClick={close}>{t("Close")}</button>
             </Foot>
           </>
         ) : null}
 
         {view === "on" && data ? (
           <>
-            <Head icon="tailscale" title="Tailscale" tag={<StateTag tone="ok">Connected</StateTag>}>From any device on your tailnet, homeio opens at this address.</Head>
+            <Head icon="tailscale" title={t("Tailscale")} tag={<StateTag tone="ok">{t("Connected")}</StateTag>}>{t("From any device on your tailnet, homeio opens at this address.")}</Head>
             {name ? <AddressBar url={`http://${name}`} /> : null}
             <ul className={LIST}>
-              <Fact icon="router" title="Tailscale address" hint={data.tailscaleIps.join(" · ") || "—"} mono />
-              <Fact icon="category-security" title="Only your devices" hint="Nothing is open to the internet. Add a device by signing it in to Tailscale">
-                <a className={SMALL_BUTTON} href="https://login.tailscale.com/admin/machines" target="_blank" rel="noreferrer">Devices</a>
+              <Fact icon="router" title={t("Tailscale address")} hint={data.tailscaleIps.join(" · ") || "—"} mono />
+              <Fact icon="category-security" title={t("Only your devices")} hint={t("Nothing is open to the internet. Add a device by signing it in to Tailscale")}>
+                <a className={SMALL_BUTTON} href="https://login.tailscale.com/admin/machines" target="_blank" rel="noreferrer">{t("Devices")}</a>
               </Fact>
             </ul>
             {disconnect.error ? <Notice tone="bad">{errorText(disconnect.error)}</Notice> : null}
             <Foot>
               <button type="button" className={DANGER_BUTTON} disabled={disconnect.isPending} onClick={() => disconnect.mutate()}>
-                {disconnect.isPending ? "Disconnecting…" : "Disconnect"}
+                {disconnect.isPending ? t("Disconnecting…") : t("Disconnect")}
               </button>
               <span className="grow" />
-              <button type="button" className={SECONDARY_BUTTON} onClick={close}>Done</button>
+              <button type="button" className={SECONDARY_BUTTON} onClick={close}>{t("Done")}</button>
             </Foot>
           </>
         ) : null}
 
         {view === "error" && data ? (
           <>
-            <Head icon="tailscale" title="Tailscale" tag={<StateTag tone="bad">Cannot start</StateTag>}>This server has no network tunnel device, so Tailscale cannot run here yet.</Head>
-            <Alert tone="bad" title="homeio runs in a container without /dev/net/tun">
-              On Proxmox, open the container’s Resources, add a Device Passthrough for /dev/net/tun, then restart it.
+            <Head icon="tailscale" title={t("Tailscale")} tag={<StateTag tone="bad">{t("Cannot start")}</StateTag>}>{t("This server has no network tunnel device, so Tailscale cannot run here yet.")}</Head>
+            <Alert tone="bad" title={t("homeio runs in a container without /dev/net/tun")}>
+              {t("On Proxmox, open the container’s Resources, add a Device Passthrough for /dev/net/tun, then restart it.")}
             </Alert>
             <ol className={LIST}>
-              <Step state={data.installed ? "done" : "todo"} title={data.installed ? "Tailscale installed" : "Tailscale not installed yet"} hint={data.installed ? "Ready once the device is there" : "homeio installs it when you connect"} />
-              <Step state="bad" title="Tunnel device" hint="Missing" />
+              <Step state={data.installed ? "done" : "todo"} title={data.installed ? t("Tailscale installed") : t("Tailscale not installed yet")} hint={data.installed ? t("Ready once the device is there") : t("homeio installs it when you connect")} />
+              <Step state="bad" title={t("Tunnel device")} hint={t("Missing")} />
             </ol>
             <Foot>
-              <a href="https://tailscale.com/kb/1130/lxc-unprivileged" target="_blank" rel="noreferrer" className="text-[14px] font-bold text-link hover:underline">How to add it</a>
+              <a href="https://tailscale.com/kb/1130/lxc-unprivileged" target="_blank" rel="noreferrer" className="text-[14px] font-bold text-link hover:underline">{t("How to add it")}</a>
               <span className="grow" />
-              <button type="button" className={SECONDARY_BUTTON} onClick={close}>Close</button>
-              <button type="button" className={PRIMARY_BUTTON} disabled={status.isFetching} onClick={refresh}>Try again</button>
+              <button type="button" className={SECONDARY_BUTTON} onClick={close}>{t("Close")}</button>
+              <button type="button" className={PRIMARY_BUTTON} disabled={status.isFetching} onClick={refresh}>{t("Try again")}</button>
             </Foot>
           </>
         ) : null}
@@ -265,17 +269,18 @@ function TokenField({ label, optional, stored, value, placeholder, onChange, chi
   onChange: (value: string | null) => void;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <label className="flex flex-col gap-2 text-[14px] font-extrabold">
       <span className="flex items-center gap-2">
         {label}
-        {optional ? <span className={cn(TAG, "h-[22px] bg-surface-2 px-2.5 text-[12px] text-fg-2")}>Optional</span> : null}
+        {optional ? <span className={cn(TAG, "h-[22px] bg-surface-2 px-2.5 text-[12px] text-fg-2")}>{t("Optional")}</span> : null}
       </span>
       <span className={FIELD_BOX}>
         {value === null && stored ? (
           <>
             <span className="grow font-mono text-[14px] font-medium">••••••••••••••••</span>
-            <button type="button" className="text-[13px] font-bold text-link hover:underline" onClick={() => onChange("")}>Replace</button>
+            <button type="button" className="text-[13px] font-bold text-link hover:underline" onClick={() => onChange("")}>{t("Replace")}</button>
           </>
         ) : (
           <input className={FIELD_INPUT} value={value ?? ""} spellCheck={false} autoComplete="off" placeholder={placeholder} onChange={(event) => onChange(event.target.value)} />
@@ -293,6 +298,7 @@ function ExposureRow({ exposure, domain, busy, onSave }: {
   busy: boolean;
   onSave: (input: { appId: string; exposed: boolean; subdomain: string }) => void;
 }) {
+  const t = useT();
   const [editing, setEditing] = useState<string | null>(null);
   const host = `${exposure.subdomain}.${domain}`;
   const save = () => {
@@ -309,12 +315,12 @@ function ExposureRow({ exposure, domain, busy, onSave }: {
       <span className="flex min-w-0 grow flex-col">
         <span className="text-[15px] font-extrabold">{exposure.name}</span>
         {!exposure.exposed ? (
-          <span className={HINT}>Only on this network</span>
+          <span className={HINT}>{t("Only on this network")}</span>
         ) : editing !== null ? (
           <span className="mt-1 flex h-[34px] w-fit max-w-full items-center rounded-[14px] border-2 border-accent-fill px-2.5 font-mono text-[13px]">
             <input
               autoFocus
-              aria-label={`Address for ${exposure.name}`}
+              aria-label={t("Address for {name}", { name: exposure.name })}
               className="w-0 min-w-[3ch] bg-transparent outline-none"
               style={{ width: `${Math.max(3, editing.length + 1)}ch` }}
               value={editing}
@@ -324,18 +330,18 @@ function ExposureRow({ exposure, domain, busy, onSave }: {
             <span className="truncate text-fg-2">.{domain}</span>
           </span>
         ) : (
-          <button type="button" className="w-fit truncate text-left font-mono text-[13px] font-medium text-fg-2 hover:text-link" title="Change the address" onClick={() => setEditing(exposure.subdomain)}>
+          <button type="button" className="w-fit truncate text-left font-mono text-[13px] font-medium text-fg-2 hover:text-link" title={t("Change the address")} onClick={() => setEditing(exposure.subdomain)}>
             {host}
           </button>
         )}
       </span>
       {exposure.exposed && editing !== null ? (
-        <button type="button" className={cn(PRIMARY_BUTTON, "h-8 px-3.5 text-[13px]")} onClick={save}>Save</button>
+        <button type="button" className={cn(PRIMARY_BUTTON, "h-8 px-3.5 text-[13px]")} onClick={save}>{t("Save")}</button>
       ) : exposure.exposed ? (
         <CopyOpen name={exposure.name} url={exposure.publicUrl ?? `https://${host}`} />
       ) : null}
       <Switch
-        aria-label={`Open ${exposure.name} from the internet`}
+        aria-label={t("Open {name} from the internet", { name: exposure.name })}
         checked={exposure.exposed}
         disabled={busy}
         onCheckedChange={(next) => onSave({ appId: exposure.appId, exposed: next, subdomain: exposure.subdomain })}
@@ -346,6 +352,7 @@ function ExposureRow({ exposure, domain, busy, onSave }: {
 
 /** Boards CNet_cfSetup / cfOn / cfError. */
 export function TunnelDialog({ onOpenChange, onOpenRemoteAccess }: { onOpenChange: (open: boolean) => void; onOpenRemoteAccess: () => void }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const config = useQuery({ queryKey: queryKeys.cloudflareTunnelConfig, queryFn: () => apiJson<CloudflareTunnelConfigPublic>(TUNNEL_CONFIG) });
   const enabled = Boolean(config.data?.enabled);
@@ -420,32 +427,32 @@ export function TunnelDialog({ onOpenChange, onOpenRemoteAccess }: { onOpenChang
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-[660px]">
         {view === "setup" && config.data ? (
           <>
-            <Head icon="public-access" title="Cloudflare Tunnel">Open the apps you choose at public addresses on your own domain. Your domain must use Cloudflare.</Head>
+            <Head icon="public-access" title={t("Cloudflare Tunnel")}>{t("Open the apps you choose at public addresses on your own domain. Your domain must use Cloudflare.")}</Head>
             {enabled && !running && status.data?.error ? <Notice tone="bad">{status.data.error}</Notice> : null}
             <label className="flex flex-col gap-2 text-[14px] font-extrabold">
-              Your domain
+              {t("Your domain")}
               <span className={FIELD_BOX}>
                 <input className={FIELD_INPUT} value={domain ?? savedDomain} autoFocus={!savedDomain} spellCheck={false} placeholder="example.com" onChange={(event) => setDomain(event.target.value)} />
               </span>
             </label>
-            <TokenField label="Tunnel token" stored={config.data.hasToken} value={token} placeholder="Paste the install command or the token" onChange={setToken}>
-              Cloudflare Zero Trust · Networks · Tunnels · Create a tunnel. Paste the command it shows, homeio keeps only the token.{" "}
-              <a href="https://one.dash.cloudflare.com/" target="_blank" rel="noreferrer" className="font-bold text-link hover:underline">Open Cloudflare</a>
+            <TokenField label={t("Tunnel token")} stored={config.data.hasToken} value={token} placeholder={t("Paste the install command or the token")} onChange={setToken}>
+              {t("Cloudflare Zero Trust · Networks · Tunnels · Create a tunnel. Paste the command it shows, homeio keeps only the token.")}{" "}
+              <a href="https://one.dash.cloudflare.com/" target="_blank" rel="noreferrer" className="font-bold text-link hover:underline">{t("Open Cloudflare")}</a>
             </TokenField>
-            <TokenField label="API token" optional stored={config.data.hasApiToken} value={apiToken} placeholder="With DNS edit and tunnel edit permissions" onChange={setApiToken}>
-              With it, homeio creates and removes each public address for you. Without it, you add them in Cloudflare.
+            <TokenField label={t("API token")} optional stored={config.data.hasApiToken} value={apiToken} placeholder={t("With DNS edit and tunnel edit permissions")} onChange={setApiToken}>
+              {t("With it, homeio creates and removes each public address for you. Without it, you add them in Cloudflare.")}
             </TokenField>
             <span className={HINT}>
-              No domain?{" "}
-              <button type="button" className="font-bold text-link hover:underline" onClick={onOpenRemoteAccess}>Remote access</button>{" "}
-              gives you a name.homeio.me address, nothing to set up.
+              {withNodes(t("No domain? {remoteAccess} gives you a name.homeio.me address, nothing to set up."), {
+                remoteAccess: <button type="button" className="font-bold text-link hover:underline" onClick={onOpenRemoteAccess}>{t("Remote access")}</button>,
+              })}
             </span>
             {connect.error ? <Notice tone="bad">{errorText(connect.error)}</Notice> : null}
             <Foot>
               <span className="grow" />
-              <button type="button" className={SECONDARY_BUTTON} onClick={() => (editingTokens ? setEditingTokens(false) : close())}>Cancel</button>
+              <button type="button" className={SECONDARY_BUTTON} onClick={() => (editingTokens ? setEditingTokens(false) : close())}>{t("Cancel")}</button>
               <button type="button" className={PRIMARY_BUTTON} disabled={!canConnect || connect.isPending} onClick={() => connect.mutate()}>
-                {connect.isPending ? "Connecting…" : "Connect"}
+                {connect.isPending ? t("Connecting…") : t("Connect")}
               </button>
             </Foot>
           </>
@@ -453,21 +460,21 @@ export function TunnelDialog({ onOpenChange, onOpenRemoteAccess }: { onOpenChang
 
         {view === "on" ? (
           <>
-            <Head icon="public-access" title="Cloudflare Tunnel" tag={<StateTag tone="ok">Running</StateTag>}>Choose what opens from the internet on {savedDomain}.</Head>
+            <Head icon="public-access" title={t("Cloudflare Tunnel")} tag={<StateTag tone="ok">{t("Running")}</StateTag>}>{t("Choose what opens from the internet on {savedDomain}.", { savedDomain })}</Head>
             <div className="flex flex-col gap-2">
-              <span className="text-[14px] font-extrabold">Open from the internet</span>
+              <span className="text-[14px] font-extrabold">{t("Open from the internet")}</span>
               <ul className={LIST}>
                 <li className={ITEM}>
                   <HomeioIcon name="homeio-box" size={36} />
                   <span className="flex min-w-0 grow flex-col">
                     <span className="text-[15px] font-extrabold">homeio</span>
                     <span className={cn(HINT, "truncate", homeioPublic && "font-mono font-medium")}>
-                      {homeioPublic?.status === "working" ? `${homeioPublic.step}…` : homeioPublic?.status === "failed" ? homeioPublic.error ?? "Failed" : homeioPublic ? homeioHost : domains.data?.internetAvailable ?? "Only on this network"}
+                      {homeioPublic?.status === "working" ? `${homeioPublic.step}…` : homeioPublic?.status === "failed" ? homeioPublic.error ?? t("Failed") : homeioPublic ? homeioHost : domains.data?.internetAvailable ?? t("Only on this network")}
                     </span>
                   </span>
                   {homeioPublic?.status === "ok" ? <CopyOpen name="homeio" url={`https://${homeioHost}`} /> : null}
                   <Switch
-                    aria-label="Open homeio from the internet"
+                    aria-label={t("Open homeio from the internet")}
                     checked={Boolean(homeioPublic)}
                     disabled={publish.isPending || homeioPublic?.status === "working" || (!homeioPublic && Boolean(domains.data?.internetAvailable))}
                     onCheckedChange={(next) => publish.mutate(next)}
@@ -478,36 +485,36 @@ export function TunnelDialog({ onOpenChange, onOpenRemoteAccess }: { onOpenChang
                 ))}
               </ul>
               <span className={HINT}>
-                {config.data?.hasApiToken ? "homeio creates each address in Cloudflare for you." : "Add each address as a public hostname in Cloudflare, or add an API token under Tokens."} Anyone on the internet can reach these pages: keep each app’s sign-in on.
+                {config.data?.hasApiToken ? t("homeio creates each address in Cloudflare for you.") : t("Add each address as a public hostname in Cloudflare, or add an API token under Tokens.")} {t("Anyone on the internet can reach these pages: keep each app’s sign-in on.")}
               </span>
             </div>
             {expose.error || publish.error || stop.error ? <Notice tone="bad">{errorText(expose.error ?? publish.error ?? stop.error)}</Notice> : null}
             <Foot>
-              <button type="button" className={DANGER_BUTTON} disabled={stop.isPending} onClick={() => stop.mutate()}>{stop.isPending ? "Stopping…" : "Stop tunnel"}</button>
+              <button type="button" className={DANGER_BUTTON} disabled={stop.isPending} onClick={() => stop.mutate()}>{stop.isPending ? t("Stopping…") : t("Stop tunnel")}</button>
               <span className="grow" />
-              <button type="button" className={SECONDARY_BUTTON} onClick={() => setEditingTokens(true)}>Tokens</button>
-              <button type="button" className={SECONDARY_BUTTON} onClick={close}>Done</button>
+              <button type="button" className={SECONDARY_BUTTON} onClick={() => setEditingTokens(true)}>{t("Tokens")}</button>
+              <button type="button" className={SECONDARY_BUTTON} onClick={close}>{t("Done")}</button>
             </Foot>
           </>
         ) : null}
 
         {view === "error" && status.data ? (
           <>
-            <Head icon="public-access" title="Cloudflare Tunnel" tag={<StateTag tone="warn">Running · check</StateTag>}>Some visits to your public addresses may fail.</Head>
-            <Alert tone="warn" title="Another connector serves this tunnel">
-              {others.map((connector) => connector.name).join(", ")} runs the same tunnel. Cloudflare splits visits between them, and the other one cannot reach homeio’s apps. Stop one of them.
+            <Head icon="public-access" title={t("Cloudflare Tunnel")} tag={<StateTag tone="warn">{t("Running · check")}</StateTag>}>{t("Some visits to your public addresses may fail.")}</Head>
+            <Alert tone="warn" title={t("Another connector serves this tunnel")}>
+              {t("{names} runs the same tunnel. Cloudflare splits visits between them, and the other one cannot reach homeio’s apps. Stop one of them.", { names: others.map((connector) => connector.name).join(", ") })}
             </Alert>
             <ol className={LIST}>
-              <Step state="done" title="This server’s connector" hint={`${status.data.containerName} · running`} />
+              <Step state="done" title={t("This server’s connector")} hint={t("{containerName} · running", { containerName: status.data.containerName })} />
               {others.map((connector) => (
-                <Step key={connector.name} state="bad" title="Other connector" hint={`${connector.name} · same tunnel`} />
+                <Step key={connector.name} state="bad" title={t("Other connector")} hint={t("{name} · same tunnel", { name: connector.name })} />
               ))}
             </ol>
             {stop.error ? <Notice tone="bad">{errorText(stop.error)}</Notice> : null}
             <Foot>
-              <button type="button" className={DANGER_BUTTON} disabled={stop.isPending} onClick={() => stop.mutate()}>Stop this one</button>
+              <button type="button" className={DANGER_BUTTON} disabled={stop.isPending} onClick={() => stop.mutate()}>{t("Stop this one")}</button>
               <span className="grow" />
-              <button type="button" className={SECONDARY_BUTTON} onClick={close}>Close</button>
+              <button type="button" className={SECONDARY_BUTTON} onClick={close}>{t("Close")}</button>
             </Foot>
           </>
         ) : null}
@@ -529,10 +536,11 @@ function useDomains() {
   });
 }
 
-const LAN_STEPS = ["Looking for the domain on Cloudflare", "Adding the DNS record", "Getting the certificate from Let's Encrypt"];
+const LAN_STEPS: string[] = [msg("Looking for the domain on Cloudflare"), msg("Adding the DNS record"), msg("Getting the certificate from Let's Encrypt")];
 
 /** Board CNet_https, opened from Advanced. */
 export function LocalHttpsDialog({ address, onOpenChange }: { address: string | null; onOpenChange: (open: boolean) => void }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const domains = useDomains();
   const config = useQuery({ queryKey: queryKeys.cloudflareTunnelConfig, queryFn: () => apiJson<CloudflareTunnelConfigPublic>(TUNNEL_CONFIG) });
@@ -551,7 +559,7 @@ export function LocalHttpsDialog({ address, onOpenChange }: { address: string | 
     onSuccess: (data) => queryClient.setQueryData(DOMAINS_KEY, data),
   });
   const close = () => onOpenChange(false);
-  const blocked = domains.data?.lanAvailable ?? (domains.data && !domains.data.cloudflare ? "Add a Cloudflare API token in Network › Cloudflare Tunnel first." : null);
+  const blocked = domains.data?.lanAvailable ?? (domains.data && !domains.data.cloudflare ? t("Add a Cloudflare API token in Network › Cloudflare Tunnel first.") : null);
   const stepIndex = entry ? LAN_STEPS.indexOf(entry.step) : -1;
   const days = entry?.expiresAt ? Math.max(0, Math.round((Date.parse(entry.expiresAt) - Date.now()) / 86_400_000)) : null;
 
@@ -560,37 +568,37 @@ export function LocalHttpsDialog({ address, onOpenChange }: { address: string | 
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-[620px]">
         <Head
           icon="secret-key"
-          title="HTTPS on this network"
-          tag={entry?.status === "ok" ? <StateTag tone="ok">{days === null ? "Valid" : `Valid · ${days} days`}</StateTag> : entry?.status === "failed" ? <StateTag tone="bad">Failed</StateTag> : undefined}
+          title={t("HTTPS on this network")}
+          tag={entry?.status === "ok" ? <StateTag tone="ok">{days === null ? t("Valid") : t("Valid · {days} days", { days })}</StateTag> : entry?.status === "failed" ? <StateTag tone="bad">{t("Failed")}</StateTag> : undefined}
         >
-          Give homeio a name on your domain with a real certificate, at home only. Passkeys, the camera and installing as an app need it.
+          {t("Give homeio a name on your domain with a real certificate, at home only. Passkeys, the camera and installing as an app need it.")}
         </Head>
         {entry ? (
           <>
             {entry.status === "ok" ? <AddressBar url={`https://${entry.domain}`} /> : null}
-            {entry.status === "failed" && entry.error ? <Alert tone="bad" title="It couldn’t be set up">{entry.error}</Alert> : null}
+            {entry.status === "failed" && entry.error ? <Alert tone="bad" title={t("It couldn’t be set up")}>{entry.error}</Alert> : null}
             <ol className={LIST}>
               {LAN_STEPS.map((step, index) => (
                 <Step
                   key={step}
                   state={entry.status === "ok" || index < stepIndex ? "done" : index === stepIndex ? (entry.status === "failed" ? "bad" : "busy") : "todo"}
-                  title={step}
-                  hint={index === 1 ? `${entry.domain} → ${address ?? "this server"}` : index === 2 ? "Checked through DNS, renewed every 60 days" : "Your domain must use Cloudflare"}
+                  title={t(step)}
+                  hint={index === 1 ? `${entry.domain} → ${address ?? t("this server")}` : index === 2 ? t("Checked through DNS, renewed every 60 days") : t("Your domain must use Cloudflare")}
                 />
               ))}
             </ol>
             {remove.error ? <Notice tone="bad">{errorText(remove.error)}</Notice> : null}
             <Foot>
-              <button type="button" className={DANGER_BUTTON} disabled={remove.isPending || entry.status === "working"} onClick={() => remove.mutate(entry.domain)}>Remove</button>
+              <button type="button" className={DANGER_BUTTON} disabled={remove.isPending || entry.status === "working"} onClick={() => remove.mutate(entry.domain)}>{t("Remove")}</button>
               <span className="grow" />
-              <button type="button" className={SECONDARY_BUTTON} onClick={close}>Done</button>
+              <button type="button" className={SECONDARY_BUTTON} onClick={close}>{t("Done")}</button>
             </Foot>
           </>
         ) : (
           <>
             {blocked ? <Notice>{blocked}</Notice> : null}
             <label className="flex flex-col gap-2 text-[14px] font-extrabold">
-              Name for homeio
+              {t("Name for homeio")}
               <span className={FIELD_BOX}>
                 <input
                   className={cn("bg-transparent font-mono text-[15px] font-semibold outline-none placeholder:font-medium placeholder:text-fg-2", zone ? "w-0 min-w-[3ch]" : "min-w-0 grow")}
@@ -598,24 +606,28 @@ export function LocalHttpsDialog({ address, onOpenChange }: { address: string | 
                   value={name}
                   autoFocus
                   spellCheck={false}
-                  aria-label="Name for homeio"
+                  aria-label={t("Name for homeio")}
                   placeholder={zone ? undefined : "homeio.example.com"}
                   onChange={(event) => setName(event.target.value.toLowerCase().replace(zone ? /[^a-z0-9-]/g : /[^a-z0-9.-]/g, ""))}
                 />
                 {zone ? <span className="grow font-mono text-[14px] font-medium text-fg-2">.{zone}</span> : null}
               </span>
-              <span className={HINT}>Points to {address ?? "this server"}, so it opens only at home or through Tailscale.</span>
+              <span className={HINT}>
+                {address
+                  ? t("Points to {address}, so it opens only at home or through Tailscale.", { address })
+                  : t("Points to this server, so it opens only at home or through Tailscale.")}
+              </span>
             </label>
             <ul className={LIST}>
-              <Fact icon="router" title="homeio adds the DNS record" hint={`${full || "homeio.example.com"} → ${address ?? "this server"}`} mono />
-              <Fact icon="category-security" title="Let's Encrypt issues the certificate" hint="Checked through DNS, renewed every 60 days" />
+              <Fact icon="router" title={t("homeio adds the DNS record")} hint={`${full || "homeio.example.com"} → ${address ?? t("this server")}`} mono />
+              <Fact icon="category-security" title={t("Let's Encrypt issues the certificate")} hint={t("Checked through DNS, renewed every 60 days")} />
             </ul>
             {add.error ? <Notice tone="bad">{errorText(add.error)}</Notice> : null}
             <Foot>
               <span className="grow" />
-              <button type="button" className={SECONDARY_BUTTON} onClick={close}>Cancel</button>
+              <button type="button" className={SECONDARY_BUTTON} onClick={close}>{t("Cancel")}</button>
               <button type="button" className={PRIMARY_BUTTON} disabled={Boolean(blocked) || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(full) || add.isPending} onClick={() => add.mutate()}>
-                {add.isPending ? "Setting up…" : "Set up"}
+                {add.isPending ? t("Setting up…") : t("Set up")}
               </button>
             </Foot>
           </>

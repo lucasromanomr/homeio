@@ -7,6 +7,8 @@ import {
   ChevronRightIcon,
 } from '@/components/icons/platform-icons'
 import { type DayButton, DayPicker, getDefaultClassNames } from 'react-day-picker'
+import { useLanguage } from "@/lib/i18n";
+import { dayPickerLocale } from '@/lib/i18n/day-picker'
 
 import { cn } from '@/lib/utils'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -24,9 +26,11 @@ function Calendar({
   buttonVariant?: React.ComponentProps<typeof Button>['variant']
 }) {
   const defaultClassNames = getDefaultClassNames()
+  const language = useLanguage()
 
   return (
     <DayPicker
+      locale={dayPickerLocale(language)}
       showOutsideDays={showOutsideDays}
       className={cn(
         'bg-background group/calendar p-3 [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent',
@@ -37,7 +41,7 @@ function Calendar({
       captionLayout={captionLayout}
       formatters={{
         formatMonthDropdown: (date) =>
-          date.toLocaleString('default', { month: 'short' }),
+          date.toLocaleString(language, { month: 'short' }),
         ...formatters,
       }}
       classNames={{

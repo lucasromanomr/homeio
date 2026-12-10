@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { ArrowLeft, Download, Loader2 } from "@/components/icons/platform-icons";
 import type { FileReadResponse } from "@/lib/shared/contracts/files";
 import { cn } from "@/lib/utils";
@@ -86,6 +87,7 @@ function CenteredState({ children }: { children: ReactNode }) {
 }
 
 export function FileViewer(props: FileViewerProps) {
+  const t = useT();
   const { entry, viewer, isLoading, isError, errorMessage, hasUnsavedChanges, onClose, onDownload } = props;
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   // A response for another path is stale: the next file is still loading.
@@ -102,13 +104,13 @@ export function FileViewer(props: FileViewerProps) {
     body = (
       <CenteredState>
         <Loader2 className="size-6 animate-spin text-fg-3" />
-        <span className="text-sm font-semibold text-fg-2">Loading…</span>
+        <span className="text-sm font-semibold text-fg-2">{t("Loading…")}</span>
       </CenteredState>
     );
   } else if (isError || !current) {
     body = (
       <CenteredState>
-        <span className="text-[15px] font-bold text-danger-ink">{errorMessage || "This file can’t be opened."}</span>
+        <span className="text-[15px] font-bold text-danger-ink">{errorMessage || t("This file can’t be opened.")}</span>
       </CenteredState>
     );
   } else if (current.mode === "image") {
@@ -133,12 +135,12 @@ export function FileViewer(props: FileViewerProps) {
       <CenteredState>
         <span className="flex size-14 items-center justify-center">{getFileIcon(entry)}</span>
         <span className="text-[17px] font-extrabold">
-          {current.mode === "too_large" ? "Too large to open here" : "No viewer for this kind of file"}
+          {current.mode === "too_large" ? t("Too large to open here") : t("No viewer for this kind of file")}
         </span>
         <span className="max-w-sm text-sm font-semibold text-fg-2">
           {current.mode === "too_large"
-            ? `${formatFileSize(current.sizeBytes)}. Files up to 2 MB open in the editor; download it to open it on your computer.`
-            : "Download it to open it with an app on your computer."}
+            ? t("{fileSize}. Files up to 2 MB open in the editor; download it to open it on your computer.", { fileSize: formatFileSize(current.sizeBytes) })
+            : t("Download it to open it with an app on your computer.")}
         </span>
         <button
           type="button"
@@ -146,7 +148,7 @@ export function FileViewer(props: FileViewerProps) {
           className="mt-1 flex h-11 items-center gap-2 rounded-full bg-accent-fill px-5 text-[15px] font-extrabold text-white transition-[filter] hover:brightness-110"
         >
           <Download className="size-4" />
-          Download
+          {t("Download")}
         </button>
       </CenteredState>
     );
@@ -173,7 +175,7 @@ export function FileViewer(props: FileViewerProps) {
           className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surface pr-3.5 pl-2.5 text-sm font-bold text-fg shadow-[var(--shadow-hairline)] transition-colors hover:bg-surface-2"
         >
           <ArrowLeft className="size-4" />
-          Files
+          {t("Files")}
         </button>
         <span className="min-w-0 truncate text-sm font-semibold text-fg-2">{props.folderLabel}</span>
       </div>
@@ -185,13 +187,13 @@ export function FileViewer(props: FileViewerProps) {
           <div
             role="alertdialog"
             aria-modal="true"
-            aria-label="Discard changes?"
+            aria-label={t("Discard changes?")}
             data-state="open"
             className="homeio-anim-dialog flex w-full max-w-[420px] flex-col gap-3 rounded-[28px] bg-surface p-6 shadow-[var(--shadow-panel)]"
           >
-            <h3 className="text-[22px] leading-tight font-extrabold">Discard your changes?</h3>
+            <h3 className="text-[22px] leading-tight font-extrabold">{t("Discard your changes?")}</h3>
             <p className="text-[15px] font-medium text-fg-2">
-              The edits to “{entry.name}” are not saved. Closing loses them.
+              {t("The edits to “{name}” are not saved. Closing loses them.", { name: entry.name })}
             </p>
             <div className="mt-1 flex justify-end gap-2.5">
               <button
@@ -200,7 +202,7 @@ export function FileViewer(props: FileViewerProps) {
                 onClick={() => setConfirmDiscard(false)}
                 className="h-11 rounded-full bg-surface-2 px-5 text-[15px] font-bold transition-colors hover:bg-surface-3"
               >
-                Keep editing
+                {t("Keep editing")}
               </button>
               <button
                 type="button"
@@ -210,7 +212,7 @@ export function FileViewer(props: FileViewerProps) {
                 }}
                 className="h-11 rounded-full bg-danger-fill px-5 text-[15px] font-extrabold text-white transition-[filter] hover:brightness-110"
               >
-                Discard
+                {t("Discard")}
               </button>
             </div>
           </div>

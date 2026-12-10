@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { ChevronRight, Loader2 } from "@/components/icons/platform-icons";
@@ -29,7 +30,9 @@ function samePath(a: string[], b: string[]) {
 
 function describe(entries: FileEntry[]) {
   if (entries.length === 1) return `“${entries[0]!.name}”`;
-  return entries.every((entry) => entry.type === "folder") ? `${entries.length} folders` : `${entries.length} items`;
+  return entries.every((entry) => entry.type === "folder")
+    ? translateNow("{count} folders", { count: entries.length })
+    : translateNow("{count} items", { count: entries.length });
 }
 
 export function TransferDialog({
@@ -46,6 +49,7 @@ export function TransferDialog({
   onCancel: () => void;
   onConfirm: (operation: "copy" | "move", destinationPath: string) => void;
 }) {
+  const t = useT();
   const [operation, setOperation] = useState(initialOperation);
   const [browsePath, setBrowsePath] = useState<string[]>(startPath);
   const [picked, setPicked] = useState<string[] | null>(null);
@@ -59,7 +63,6 @@ export function TransferDialog({
     .sort((a, b) => a.name.localeCompare(b.name));
   const destination = picked ?? browsePath;
   const destinationLabel = ["Data", ...normalizePathForDisplay(destination)].join(" › ");
-  const verb = operation === "move" ? "Move" : "Copy";
 
   function open(path: string[]) {
     setBrowsePath(path);
@@ -90,7 +93,7 @@ export function TransferDialog({
       <section
         role="dialog"
         aria-modal="true"
-        aria-label={`${verb} ${describe(entries)}`}
+        aria-label={operation === "move" ? t("Move {items}", { items: describe(entries) }) : t("Copy {items}", { items: describe(entries) })}
         data-state="open"
         className="homeio-anim-dialog flex max-h-full w-full max-w-[640px] flex-col gap-4 rounded-[28px] bg-surface p-6 font-sans text-fg shadow-[var(--shadow-panel)]"
         onClick={(event) => event.stopPropagation()}
@@ -103,9 +106,9 @@ export function TransferDialog({
       >
         <div className="flex items-start justify-between gap-3">
           <h1 className="min-w-0 truncate text-[28px] leading-tight font-extrabold tracking-[-0.02em]">
-            {verb} {describe(entries)} to…
+            {operation === "move" ? t("Move {items} to…", { items: describe(entries) }) : t("Copy {items} to…", { items: describe(entries) })}
           </h1>
-          <div role="group" aria-label="Move or copy" className="flex shrink-0 gap-0.5 rounded-[20px] bg-surface-2 p-1">
+          <div role="group" aria-label={t("Move or copy")} className="flex shrink-0 gap-0.5 rounded-[20px] bg-surface-2 p-1">
             {(["move", "copy"] as const).map((value) => (
               <button
                 key={value}
@@ -117,14 +120,14 @@ export function TransferDialog({
                   operation === value ? "bg-surface text-fg shadow-[var(--shadow-hairline)]" : "text-fg-2 hover:text-fg",
                 )}
               >
-                {value === "move" ? "Move" : "Copy"}
+                {value === "move" ? t("Move") : t("Copy")}
               </button>
             ))}
           </div>
         </div>
 
         <div className="flex h-[330px] min-h-0 gap-3">
-          <nav aria-label="Places" className="hidden w-[180px] shrink-0 flex-col gap-0.5 rounded-[18px] bg-bg p-2 sm:flex">
+          <nav aria-label={t("Places")} className="hidden w-[180px] shrink-0 flex-col gap-0.5 rounded-[18px] bg-bg p-2 sm:flex">
             {PLACES.map((place) => {
               const active = browsePath[0] === place.path[0] && (place.path.length > 0 || browsePath.length === 0);
               return (
@@ -145,9 +148,9 @@ export function TransferDialog({
           </nav>
 
           <div className="flex min-w-0 flex-1 flex-col gap-1.5 overflow-hidden rounded-[18px] bg-bg p-2.5">
-            <nav aria-label="Folder" className="flex min-w-0 shrink-0 flex-wrap items-center gap-1.5 px-1.5 pt-1 pb-2 text-sm font-bold text-fg-2">
+            <nav aria-label={t("Folder")} className="flex min-w-0 shrink-0 flex-wrap items-center gap-1.5 px-1.5 pt-1 pb-2 text-sm font-bold text-fg-2">
               <button type="button" onClick={() => open([])} className={cn("hover:text-fg", browsePath.length === 0 && "text-fg")}>
-                Data
+                {t("Data")}
               </button>
               {browsePath.map((segment, index) => (
                 <span key={`${segment}-${index}`} className="flex items-center gap-1.5">
@@ -170,11 +173,17 @@ export function TransferDialog({
                 </span>
               ) : directory.isError ? (
                 <span className="flex flex-1 items-center justify-center px-6 text-center text-sm font-semibold text-fg-2">
-                  This folder can’t be opened.
+                  {t("This folder can’t be opened.")}
                 </span>
               ) : folders.length === 0 && newFolderName === null ? (
                 <span className="flex flex-1 items-center justify-center px-6 text-center text-sm font-semibold text-fg-2">
-                  No folders here. {verb} into {browsePath.length ? "this one" : "Data"}, or make a new one.
+                  {operation === "move"
+                    ? browsePath.length
+                      ? t("No folders here. Move into this one, or make a new one.")
+                      : t("No folders here. Move into Data, or make a new one.")
+                    : browsePath.length
+                      ? t("No folders here. Copy into this one, or make a new one.")
+                      : t("No folders here. Copy into Data, or make a new one.")}
                 </span>
               ) : (
                 folders.map((folder) => {
@@ -205,7 +214,7 @@ export function TransferDialog({
                       <button
                         type="button"
                         disabled={disabled}
-                        aria-label={`Open ${folder.name}`}
+                        aria-label={t("Open {name}", { name: folder.name })}
                         onClick={() => open(path)}
                         className="flex size-9 shrink-0 items-center justify-center rounded-full text-fg-2 hover:bg-hover hover:text-fg disabled:pointer-events-none"
                       >
@@ -226,7 +235,7 @@ export function TransferDialog({
                   <HomeioIcon name="folder-data" size={30} />
                   <input
                     autoFocus
-                    aria-label="New folder name"
+                    aria-label={t("New folder name")}
                     value={newFolderName}
                     onChange={(event) => setNewFolderName(event.target.value)}
                     onKeyDown={(event) => {
@@ -235,7 +244,7 @@ export function TransferDialog({
                         setNewFolderName(null);
                       }
                     }}
-                    placeholder="Folder name"
+                    placeholder={t("Folder name")}
                     className="h-9 min-w-0 flex-1 bg-transparent text-[15px] font-semibold outline-none placeholder:text-fg-3"
                   />
                   <button
@@ -243,7 +252,7 @@ export function TransferDialog({
                     disabled={createFolder.isPending}
                     className="h-9 rounded-full bg-accent-fill px-4 text-sm font-extrabold text-white disabled:opacity-60"
                   >
-                    Create
+                    {t("Create")}
                   </button>
                 </form>
               ) : null}
@@ -258,24 +267,24 @@ export function TransferDialog({
             disabled={newFolderName !== null}
             className="h-11 rounded-full px-5 text-[15px] font-bold whitespace-nowrap transition-colors hover:bg-hover disabled:opacity-50"
           >
-            New folder
+            {t("New folder")}
           </button>
           <span className="min-w-0 flex-1 truncate text-right text-[13px] font-semibold text-fg-2" title={destinationLabel}>
-            To {destinationLabel}
+            {t("To {destination}", { destination: destinationLabel })}
           </span>
           <button
             type="button"
             onClick={onCancel}
             className="h-11 rounded-full bg-surface-2 px-5 text-[15px] font-bold whitespace-nowrap transition-colors hover:bg-surface-3"
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
             onClick={() => onConfirm(operation, toFilePath(destination))}
             className="h-11 rounded-full bg-accent-fill px-5 text-[15px] font-extrabold whitespace-nowrap text-white transition-[filter] hover:brightness-110"
           >
-            {verb} here
+            {operation === "move" ? t("Move here") : t("Copy here")}
           </button>
         </div>
       </section>

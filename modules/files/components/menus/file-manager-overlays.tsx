@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import type { FileEntry } from "@/modules/files/components/file-manager-presenters";
 import { cn } from "@/lib/utils";
 import {
@@ -40,12 +41,9 @@ const MENU =
  *  navigator is always there. */
 function mod(key: string) {
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-  return isMac ? `⌘${key}` : `Ctrl ${key}`;
+  return isMac ? `⌘${key}` : translateNow("Ctrl {key}", { key });
 }
 
-function plural(count: number, word: string) {
-  return count === 1 ? word : `${count} items`;
-}
 
 export function FileManagerContextMenu({
   contextShareActive,
@@ -95,6 +93,7 @@ export function FileManagerContextMenu({
   onToggleStar: () => void;
   onUnzip: () => void;
 }) {
+  const t = useT();
   const count = targets.length;
   const single = count === 1 ? targets[0] : null;
   const run = (action: () => void) => () => {
@@ -104,54 +103,54 @@ export function FileManagerContextMenu({
 
   if (isTrashView) {
     return (
-      <div role="menu" aria-label="Trash item actions" data-state="open" ref={fitInParent} className={MENU} style={{ left: x, top: y }} onClick={(e) => e.stopPropagation()}>
-        <MenuLabel>{single ? single.name : `${count} items in Trash`}</MenuLabel>
-        <MenuItem icon={<ArrowUp />} label={count === 1 ? "Restore" : `Restore ${count} items`} onClick={run(onRestore)} />
-        {single ? <MenuItem icon={<Info />} label="Get info" onClick={run(onGetInfo)} /> : null}
+      <div role="menu" aria-label={t("Trash item actions")} data-state="open" ref={fitInParent} className={MENU} style={{ left: x, top: y }} onClick={(e) => e.stopPropagation()}>
+        <MenuLabel>{single ? single.name : t("{count} items in Trash", { count })}</MenuLabel>
+        <MenuItem icon={<ArrowUp />} label={count === 1 ? t("Restore") : t("Restore {count} items", { count })} onClick={run(onRestore)} />
+        {single ? <MenuItem icon={<Info />} label={t("Get info")} onClick={run(onGetInfo)} /> : null}
         <Divider />
-        <MenuItem icon={<Trash2 />} label={count === 1 ? "Delete for good" : `Delete ${count} items for good`} danger onClick={run(onDeleteForever)} />
+        <MenuItem icon={<Trash2 />} label={count === 1 ? t("Delete for good") : t("Delete {count} items for good", { count })} danger onClick={run(onDeleteForever)} />
       </div>
     );
   }
 
   return (
-    <div role="menu" aria-label={single ? `Actions for ${single.name}` : `Actions for ${count} items`} data-state="open" ref={fitInParent} className={MENU} style={{ left: x, top: y }} onClick={(e) => e.stopPropagation()}>
+    <div role="menu" aria-label={single ? t("Actions for {name}", { name: single.name }) : t("Actions for {count} items", { count })} data-state="open" ref={fitInParent} className={MENU} style={{ left: x, top: y }} onClick={(e) => e.stopPropagation()}>
       {single ? (
         <>
-          <MenuItem icon={<FolderOpen />} label="Open" shortcut="Enter" onClick={run(onOpen)} />
-          <MenuItem icon={<Info />} label="Get info" onClick={run(onGetInfo)} />
-          <MenuItem icon={<Link2 />} label="Copy path" onClick={run(onCopyPath)} />
-          <MenuItem icon={<FileText />} label="Rename" shortcut="F2" onClick={run(onRename)} />
+          <MenuItem icon={<FolderOpen />} label={t("Open")} shortcut="Enter" onClick={run(onOpen)} />
+          <MenuItem icon={<Info />} label={t("Get info")} onClick={run(onGetInfo)} />
+          <MenuItem icon={<Link2 />} label={t("Copy path")} onClick={run(onCopyPath)} />
+          <MenuItem icon={<FileText />} label={t("Rename")} shortcut="F2" onClick={run(onRename)} />
         </>
       ) : (
-        <MenuLabel>{count} items selected</MenuLabel>
+        <MenuLabel>{t("{count} items selected", { count })}</MenuLabel>
       )}
 
       <Divider />
 
-      <MenuItem icon={<Copy />} label="Copy" shortcut={mod("C")} onClick={run(onCopy)} />
-      <MenuItem icon={<Scissors />} label="Cut" shortcut={mod("X")} onClick={run(onCut)} />
-      <MenuItem icon={<ClipboardPaste />} label={single?.type === "folder" ? "Paste into folder" : "Paste"} disabled={pasteDisabled} onClick={run(onPaste)} />
+      <MenuItem icon={<Copy />} label={t("Copy")} shortcut={mod("C")} onClick={run(onCopy)} />
+      <MenuItem icon={<Scissors />} label={t("Cut")} shortcut={mod("X")} onClick={run(onCut)} />
+      <MenuItem icon={<ClipboardPaste />} label={single?.type === "folder" ? t("Paste into folder") : t("Paste")} disabled={pasteDisabled} onClick={run(onPaste)} />
 
       <Divider />
 
-      {single ? <MenuItem icon={<Star />} label={single.starred ? "Remove star" : "Add star"} onClick={run(onToggleStar)} /> : null}
+      {single ? <MenuItem icon={<Star />} label={single.starred ? t("Remove star") : t("Add star")} onClick={run(onToggleStar)} /> : null}
       <MenuItem
         icon={<Download />}
-        label={single ? (single.type === "folder" ? "Download as zip" : "Download") : `Download ${plural(count, "item")}`}
+        label={single ? (single.type === "folder" ? t("Download as zip") : t("Download")) : count === 1 ? t("Download item") : t("Download {count} items", { count })}
         onClick={run(onDownload)}
       />
-      {single?.type === "file" && single.ext === "zip" ? <MenuItem icon={<FileArchive />} label="Unzip here" onClick={run(onUnzip)} /> : null}
-      {single?.type === "file" ? <MenuItem icon={<Share2 />} label="Share a link…" onClick={run(onShareLink)} /> : null}
+      {single?.type === "file" && single.ext === "zip" ? <MenuItem icon={<FileArchive />} label={t("Unzip here")} onClick={run(onUnzip)} /> : null}
+      {single?.type === "file" ? <MenuItem icon={<Share2 />} label={t("Share a link…")} onClick={run(onShareLink)} /> : null}
       {single?.type === "folder" ? (
-        <MenuItem icon={<Users />} label={contextShareActive ? "Stop sharing on the network" : "Share on the network"} onClick={run(onToggleShare)} />
+        <MenuItem icon={<Users />} label={contextShareActive ? t("Stop sharing on the network") : t("Share on the network")} onClick={run(onToggleShare)} />
       ) : null}
 
       <Divider />
 
       <MenuItem
         icon={<Trash2 />}
-        label={count === 1 ? "Move to Trash" : `Move ${count} items to Trash`}
+        label={count === 1 ? t("Move to Trash") : t("Move {count} items to Trash", { count })}
         shortcut="Del"
         danger
         onClick={run(onMoveToTrash)}
@@ -187,6 +186,7 @@ export function FileManagerBackgroundContextMenu({
   onPaste: () => void;
   onSelectAll: () => void;
 }) {
+  const t = useT();
   const run = (action: () => void) => () => {
     action();
     onClose();
@@ -194,21 +194,21 @@ export function FileManagerBackgroundContextMenu({
 
   if (isTrashView) {
     return (
-      <div role="menu" aria-label="Trash" data-state="open" ref={fitInParent} className={MENU} style={{ left: x, top: y }} onClick={(e) => e.stopPropagation()}>
-        <MenuItem icon={<CheckCircle2 />} label="Select all" shortcut={mod("A")} disabled={!canSelectAll} onClick={run(onSelectAll)} />
+      <div role="menu" aria-label={t("Trash")} data-state="open" ref={fitInParent} className={MENU} style={{ left: x, top: y }} onClick={(e) => e.stopPropagation()}>
+        <MenuItem icon={<CheckCircle2 />} label={t("Select all")} shortcut={mod("A")} disabled={!canSelectAll} onClick={run(onSelectAll)} />
         <Divider />
-        <MenuItem icon={<Trash2 />} label="Empty Trash" danger disabled={trashIsEmpty} onClick={run(onEmptyTrash)} />
+        <MenuItem icon={<Trash2 />} label={t("Empty Trash")} danger disabled={trashIsEmpty} onClick={run(onEmptyTrash)} />
       </div>
     );
   }
 
   return (
-    <div role="menu" aria-label="Folder actions" data-state="open" ref={fitInParent} className={MENU} style={{ left: x, top: y }} onClick={(e) => e.stopPropagation()}>
-      <MenuItem icon={<FolderOpen />} label="New folder" onClick={run(onNewFolder)} />
-      <MenuItem icon={<FileText />} label="New file" onClick={run(onNewFile)} />
+    <div role="menu" aria-label={t("Folder actions")} data-state="open" ref={fitInParent} className={MENU} style={{ left: x, top: y }} onClick={(e) => e.stopPropagation()}>
+      <MenuItem icon={<FolderOpen />} label={t("New folder")} onClick={run(onNewFolder)} />
+      <MenuItem icon={<FileText />} label={t("New file")} onClick={run(onNewFile)} />
       <Divider />
-      <MenuItem icon={<ClipboardPaste />} label="Paste" shortcut={mod("V")} disabled={pasteDisabled} onClick={run(onPaste)} />
-      <MenuItem icon={<CheckCircle2 />} label="Select all" shortcut={mod("A")} disabled={!canSelectAll} onClick={run(onSelectAll)} />
+      <MenuItem icon={<ClipboardPaste />} label={t("Paste")} shortcut={mod("V")} disabled={pasteDisabled} onClick={run(onPaste)} />
+      <MenuItem icon={<CheckCircle2 />} label={t("Select all")} shortcut={mod("A")} disabled={!canSelectAll} onClick={run(onSelectAll)} />
     </div>
   );
 }

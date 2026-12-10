@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { Component, Fragment, useState } from "react";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
@@ -55,9 +56,10 @@ function CrashCard({
   error,
   onReload,
 }: Omit<Props, "children"> & { error: Error; onReload: () => void }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const summary = `${error.name}: ${error.message}`;
-  const where = subtitle ? `while showing ${subtitle}` : `in ${title}`;
+  const where = subtitle ? t("while showing {subtitle}", { subtitle }) : t("in {title}", { title });
 
   return (
     <div
@@ -77,14 +79,14 @@ function CrashCard({
         </span>
       </span>
       <div className="flex max-w-[520px] flex-col gap-2">
-        <h1 className="text-[28px] font-extrabold tracking-[-0.02em]">{title} stopped working</h1>
+        <h1 className="text-[28px] font-extrabold tracking-[-0.02em]">{t("{name} stopped working", { name: title })}</h1>
         <p className="text-base font-medium text-fg-2">
-          Something went wrong {where}. Your files are safe, and the rest of Homeio keeps running.
+          {t("Something went wrong {where}. Your files are safe, and the rest of Homeio keeps running.", { where })}
         </p>
       </div>
       <div className="flex gap-2.5">
         <Button className="px-[26px] text-base" onClick={onReload}>
-          Reload {title}
+          {t("Reload {name}", { name: title })}
         </Button>
         <Button
           variant="outline"
@@ -93,7 +95,7 @@ function CrashCard({
             if (await copyText(`${summary}\n${error.stack ?? ""}`)) setCopied(true);
           }}
         >
-          {copied ? "Copied" : "Copy details"}
+          {copied ? t("Copied") : t("Copy details")}
         </Button>
       </div>
       <code className="mt-1.5 max-w-[620px] rounded-xl bg-surface px-3.5 py-2.5 font-mono text-[12.5px] break-words text-fg-2 shadow-[0_1px_3px_rgba(17,19,24,0.06)]">

@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import type { UsbDrive } from "@/lib/shared/contracts/usb";
 import { queryKeys } from "@/lib/shared/query-keys";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,7 +27,7 @@ export function useUsbDrives() {
   const mountMutation = useMutation({
     mutationFn: async (driveId: string) => {
       const res = await fetch(`/api/v1/files/usb/${driveId}/mount`, { method: "POST" });
-      if (!res.ok) throw new Error("Mount failed");
+      if (!res.ok) throw new Error(translateNow("Mount failed"));
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.usbDrives }),
   });
@@ -34,7 +35,7 @@ export function useUsbDrives() {
   const unmountMutation = useMutation({
     mutationFn: async (driveId: string) => {
       const res = await fetch(`/api/v1/files/usb/${driveId}/unmount`, { method: "POST" });
-      if (!res.ok) throw new Error("Unmount failed");
+      if (!res.ok) throw new Error(translateNow("Unmount failed"));
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.usbDrives }),
   });
@@ -42,7 +43,7 @@ export function useUsbDrives() {
   const ejectMutation = useMutation({
     mutationFn: async (driveId: string) => {
       const res = await fetch(`/api/v1/files/usb/${driveId}/eject`, { method: "POST" });
-      if (!res.ok) throw new Error("Eject failed");
+      if (!res.ok) throw new Error(translateNow("Eject failed"));
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.usbDrives }),
   });

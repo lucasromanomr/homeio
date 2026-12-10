@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import { createContext, useCallback, useContext, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -52,11 +53,12 @@ async function requestElevation(password: string) {
 
   if (!response.ok) {
     const payload = (await response.json().catch(() => ({}))) as { error?: string };
-    throw new Error(payload.error ?? "Could not confirm your password");
+    throw new Error(payload.error ?? translateNow("Could not confirm your password"));
   }
 }
 
 export function ElevationProvider({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -121,7 +123,7 @@ export function ElevationProvider({ children }: { children: React.ReactNode }) {
       closePrompt();
       resolve?.();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not confirm your password");
+      setError(caught instanceof Error ? caught.message : t("Could not confirm your password"));
       setSubmitting(false);
     }
   }
@@ -141,16 +143,14 @@ export function ElevationProvider({ children }: { children: React.ReactNode }) {
         <DialogContent className="sm:max-w-md">
           <form onSubmit={submit}>
             <DialogHeader>
-              <DialogTitle>Confirm it&apos;s you</DialogTitle>
+              <DialogTitle>{t("Confirm it's you")}</DialogTitle>
               <DialogDescription>
-                This action cannot be undone, so Homeio asks for your password
-                again before doing it. You won&apos;t be asked again for a few
-                minutes, unless the server restarts.
+                {t("This action cannot be undone, so Homeio asks for your password again before doing it. You won't be asked again for a few minutes, unless the server restarts.")}
               </DialogDescription>
             </DialogHeader>
 
             <div className="grid gap-2 py-4">
-              <Label htmlFor="elevation-password">Password</Label>
+              <Label htmlFor="elevation-password">{t("Password")}</Label>
               <Input
                 id="elevation-password"
                 type="password"
@@ -169,10 +169,10 @@ export function ElevationProvider({ children }: { children: React.ReactNode }) {
 
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={cancel}>
-                Cancel
+                {t("Cancel")}
               </Button>
               <Button type="submit" disabled={!password || submitting}>
-                {submitting ? "Confirming…" : "Confirm"}
+                {submitting ? t("Confirming…") : t("Confirm")}
               </Button>
             </DialogFooter>
           </form>

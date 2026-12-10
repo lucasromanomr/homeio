@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg, uiLocale } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
@@ -37,7 +38,7 @@ type Assistant = "desktop" | "code" | "other";
 const ASSISTANTS: { id: Assistant; label: string }[] = [
   { id: "desktop", label: "Claude Desktop" },
   { id: "code", label: "Claude Code" },
-  { id: "other", label: "Other assistants" },
+  { id: "other", label: msg("Other assistants") },
 ];
 
 function endpoint() {
@@ -57,40 +58,47 @@ export function mcpConfig(assistant: Assistant, key: string, url = endpoint()) {
 }
 
 const HOW_TO: Record<Assistant, string> = {
-  desktop: "In Claude Desktop: Settings › Developer › Edit config, paste, then restart it. It needs Node.js on that computer.",
-  code: "Run it in a terminal on the computer where you use Claude Code.",
-  other: "Any assistant that speaks MCP over HTTP: give it this address and header.",
+  desktop: msg("In Claude Desktop: Settings › Developer › Edit config, paste, then restart it. It needs Node.js on that computer."),
+  code: msg("Run it in a terminal on the computer where you use Claude Code."),
+  other: msg("Any assistant that speaks MCP over HTTP: give it this address and header."),
 };
 
 function ago(iso: string | null) {
-  if (!iso) return "never used";
+  if (!iso) return translateNow("never used");
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
-  if (minutes < 1) return "used just now";
-  if (minutes < 60) return `used ${minutes} min ago`;
+  if (minutes < 1) return translateNow("used just now");
+  if (minutes < 60) return translateNow("used {count} min ago", { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `used ${hours} h ago`;
+  if (hours < 24) return translateNow("used {count} h ago", { count: hours });
   const days = Math.round(hours / 24);
-  return days === 1 ? "used yesterday" : `used ${days} days ago`;
+  return days === 1 ? translateNow("used yesterday") : translateNow("used {count} days ago", { count: days });
 }
 
 export const SCOPES: { id: McpScope; label: string; sub: string }[] = [
-  { id: "read", label: "Read only", sub: "Server health, apps and their logs, disks, network, security and backups." },
+  { id: "read", label: msg("Read only"), sub: msg("Server health, apps and their logs, disks, network, security and backups.") },
   {
     id: "act",
-    label: "Read and act",
-    sub: "Start, stop, restart, install, update and remove apps, run a backup. Each one waits for your OK on this screen.",
+    label: msg("Read and act"),
+    sub: msg("Start, stop, restart, install, update and remove apps, run a backup. Each one waits for your OK on this screen."),
   },
 ];
 
 /** "2 assistants can read this server. None can change it." / "… Claude on my Mac can also act, after asking you each time." */
 export function manageSubtitle(keys: McpKey[]) {
-  if (keys.length === 0) return "No assistant can read this server yet.";
+  if (keys.length === 0) return translateNow("No assistant can read this server yet.");
   const actors = keys.filter((key) => key.scope === "act").map((key) => key.name);
   if (actors.length === 0) {
-    return `${keys.length} ${keys.length === 1 ? "assistant can" : "assistants can"} read this server. None can change it.`;
+    return keys.length === 1
+      ? translateNow("1 assistant can read this server. None can change it.")
+      : translateNow("{count} assistants can read this server. None can change it.", { count: keys.length });
   }
-  const names = actors.length === 1 ? actors[0] : `${actors.slice(0, -1).join(", ")} and ${actors.at(-1)}`;
-  return `${keys.length} ${keys.length === 1 ? "assistant" : "assistants"}. ${names} can also act, after asking you each time.`;
+  const names =
+    actors.length === 1
+      ? actors[0]
+      : translateNow("{names} and {last}", { names: actors.slice(0, -1).join(", "), last: actors.at(-1) });
+  return keys.length === 1
+    ? translateNow("1 assistant. {names} can also act, after asking you each time.", { names })
+    : translateNow("{count} assistants. {names} can also act, after asking you each time.", { count: keys.length, names });
 }
 
 export const TINTS = ["#D97757", "#1A66E0", "#16A34A", "#8B5CF6", "#E08A00"];
@@ -108,6 +116,7 @@ function Header({ title, sub }: { title: string; sub: string }) {
 }
 
 function CopyButton({ text, className }: { text: string; className?: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -115,7 +124,7 @@ function CopyButton({ text, className }: { text: string; className?: string }) {
       onClick={() => void navigator.clipboard?.writeText(text).then(() => setCopied(true))}
       className={className}
     >
-      {copied ? "Copied" : "Copy"}
+      {copied ? t("Copied") : t("Copy")}
     </button>
   );
 }
@@ -130,13 +139,14 @@ export function AiAssistantsDialog({
   startOn: "connect" | "manage";
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const { runElevated } = useElevation();
   const overview = useMcpOverview();
   // Null until the user moves: the dialog then opens where the tile says.
   const [chosen, setStep] = useState<"connect" | "key" | "manage" | null>(null);
   const step = chosen ?? startOn;
-  const [name, setName] = useState("Claude on my Mac");
+  const [name, setName] = useState(() => translateNow("Claude on my Mac"));
   const [scope, setScope] = useState<McpScope>("read");
   const [created, setCreated] = useState<McpKeyCreated | null>(null);
   const [assistant, setAssistant] = useState<Assistant>("desktop");
@@ -191,14 +201,14 @@ export function AiAssistantsDialog({
       >
         {step === "connect" ? (
           <>
-            <Header title="Connect an AI assistant" sub="Claude, ChatGPT or another assistant can see how this server is doing and help you fix it." />
+            <Header title={t("Connect an AI assistant")} sub={t("Claude, ChatGPT or another assistant can see how this server is doing and help you fix it.")} />
             <label className="flex flex-col gap-2 text-sm font-extrabold">
-              Name
-              <input value={name} onChange={(event) => setName(event.target.value)} aria-label="Name" className={cn(FIELD, "h-12 text-[15px] font-bold")} />
-              <span className="text-[13px] font-semibold text-fg-2">So you can tell your assistants apart, and remove one later.</span>
+              {t("Name")}
+              <input value={name} onChange={(event) => setName(event.target.value)} aria-label={t("Name")} className={cn(FIELD, "h-12 text-[15px] font-bold")} />
+              <span className="text-[13px] font-semibold text-fg-2">{t("So you can tell your assistants apart, and remove one later.")}</span>
             </label>
-            <div role="radiogroup" aria-label="What it can do" className="flex flex-col gap-2">
-              <span className="text-sm font-extrabold">What it can do</span>
+            <div role="radiogroup" aria-label={t("What it can do")} className="flex flex-col gap-2">
+              <span className="text-sm font-extrabold">{t("What it can do")}</span>
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 {SCOPES.map((option) => (
                   <label
@@ -216,9 +226,9 @@ export function AiAssistantsDialog({
                         onChange={() => setScope(option.id)}
                         className="m-0 accent-[#1A66E0]"
                       />
-                      {option.label}
+                      {t(option.label)}
                     </span>
-                    <span className="text-[13px] font-semibold text-fg-2">{option.sub}</span>
+                    <span className="text-[13px] font-semibold text-fg-2">{t(option.sub)}</span>
                   </label>
                 ))}
               </div>
@@ -226,9 +236,9 @@ export function AiAssistantsDialog({
             <div className="flex items-start gap-3 rounded-[18px] bg-bg px-4 py-3.5">
               <HomeioIcon name="firewall" size={32} />
               <span className="flex flex-col gap-0.5">
-                <span className="text-sm font-extrabold">Never, whatever the key</span>
+                <span className="text-sm font-extrabold">{t("Never, whatever the key")}</span>
                 <span className="text-[13px] font-semibold text-fg-2">
-                  Format or wipe a disk, delete files, change the firewall, open a terminal or reset the server.
+                  {t("Format or wipe a disk, delete files, change the firewall, open a terminal or reset the server.")}
                 </span>
               </span>
             </div>
@@ -237,10 +247,10 @@ export function AiAssistantsDialog({
             ) : null}
             <div className="flex items-center justify-end gap-2.5">
               <button type="button" className={SECONDARY_BUTTON} onClick={() => (count > 0 ? setStep("manage") : close(false))}>
-                Cancel
+                {t("Cancel")}
               </button>
               <button type="button" className={PRIMARY_BUTTON} disabled={!name.trim() || create.isPending} onClick={() => create.mutate()}>
-                {create.isPending ? "Creating…" : "Create a key"}
+                {create.isPending ? t("Creating…") : t("Create a key")}
               </button>
             </div>
           </>
@@ -248,14 +258,14 @@ export function AiAssistantsDialog({
 
         {step === "key" && created ? (
           <>
-            <Header title="Copy the key now" sub="It is shown this once. Homeio only keeps a fingerprint of it." />
+            <Header title={t("Copy the key now")} sub={t("It is shown this once. Homeio only keeps a fingerprint of it.")} />
             <div className="flex h-[52px] items-center gap-2.5 rounded-2xl border border-line-strong bg-surface pr-1.5 pl-4">
               <span className="min-w-0 flex-1 truncate font-mono text-sm">{created.key}</span>
               <CopyButton text={created.key} className="h-10 rounded-full bg-accent-fill px-[18px] text-sm font-extrabold text-white hover:brightness-110" />
             </div>
             <div className="flex flex-col gap-2.5">
-              <span className="text-sm font-extrabold">Add it to your assistant</span>
-              <div role="tablist" aria-label="Assistant" className="flex gap-0.5 self-start rounded-[20px] bg-window-control p-1">
+              <span className="text-sm font-extrabold">{t("Add it to your assistant")}</span>
+              <div role="tablist" aria-label={t("Assistant")} className="flex gap-0.5 self-start rounded-[20px] bg-window-control p-1">
                 {ASSISTANTS.map((item) => (
                   <button
                     key={item.id}
@@ -268,7 +278,7 @@ export function AiAssistantsDialog({
                       assistant === item.id ? "bg-surface font-extrabold shadow-[0_1px_3px_rgba(17,19,24,0.12)]" : "font-semibold hover:bg-hover",
                     )}
                   >
-                    {item.label}
+                    {t(item.label)}
                   </button>
                 ))}
               </div>
@@ -280,12 +290,12 @@ export function AiAssistantsDialog({
                 />
               </div>
               <span className="text-[13px] font-semibold text-fg-2">
-                {HOW_TO[assistant]} Away from home, use your Tailscale or public address instead of this one.
+                {t(HOW_TO[assistant])} {t("Away from home, use your Tailscale or public address instead of this one.")}
               </span>
             </div>
             <div className="flex justify-end">
               <button type="button" className={PRIMARY_BUTTON} onClick={() => setStep("manage")}>
-                Done
+                {t("Done")}
               </button>
             </div>
           </>
@@ -294,16 +304,16 @@ export function AiAssistantsDialog({
         {step === "manage" ? (
           <>
             <Header
-              title="AI assistants"
+              title={t("AI assistants")}
               sub={manageSubtitle(keys)}
             />
             <div className="flex items-center gap-3">
               <span className="flex flex-1 flex-col">
-                <span className="text-[15px] font-extrabold">Allow AI assistants</span>
-                <span className="text-[13px] font-semibold text-fg-2">Turning this off stops every key at once. They come back when you turn it on.</span>
+                <span className="text-[15px] font-extrabold">{t("Allow AI assistants")}</span>
+                <span className="text-[13px] font-semibold text-fg-2">{t("Turning this off stops every key at once. They come back when you turn it on.")}</span>
               </span>
               <Switch
-                aria-label="Allow AI assistants"
+                aria-label={t("Allow AI assistants")}
                 checked={overview.data?.enabled ?? true}
                 disabled={!overview.data || toggle.isPending}
                 onCheckedChange={(next) => toggle.mutate(next)}
@@ -322,7 +332,12 @@ export function AiAssistantsDialog({
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="truncate text-[15px] font-extrabold">{key.name}</span>
                       <span className="truncate text-[13px] font-semibold text-fg-2">
-                        {[key.scope === "act" ? "Read and act" : "Read only", ago(key.lastUsedAt), key.requestsToday ? `${key.requestsToday} requests today` : null, `key …${key.keyHint}`]
+                        {[
+                          key.scope === "act" ? t("Read and act") : t("Read only"),
+                          ago(key.lastUsedAt),
+                          key.requestsToday ? t("{count} requests today", { count: key.requestsToday }) : null,
+                          t("key …{hint}", { hint: key.keyHint }),
+                        ]
                           .filter(Boolean)
                           .join(" · ")}
                       </span>
@@ -333,7 +348,7 @@ export function AiAssistantsDialog({
                       onClick={() => remove.mutate(key)}
                       className="h-9 rounded-full bg-danger-soft px-3.5 text-sm font-extrabold text-danger-ink hover:brightness-95 disabled:opacity-50"
                     >
-                      Remove
+                      {t("Remove")}
                     </button>
                   </div>
                 ))}
@@ -341,11 +356,11 @@ export function AiAssistantsDialog({
             ) : null}
             {(overview.data?.activity.length ?? 0) > 0 ? (
               <div className="flex flex-col gap-2">
-                <span className="text-sm font-extrabold">What they looked at</span>
+                <span className="text-sm font-extrabold">{t("What they looked at")}</span>
                 <div className="flex flex-col gap-0.5 rounded-2xl bg-[#1B1C22] px-4 py-3 font-mono text-[12.5px] leading-relaxed text-[#E6E8EE] dark:bg-[#111216]">
                   {overview.data!.activity.slice(0, 6).map((entry) => (
                     <span key={`${entry.at}-${entry.tool}`} className="truncate">
-                      {new Date(entry.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}  {entry.keyName.padEnd(20).slice(0, 20)}  {entry.tool}
+                      {new Date(entry.at).toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })}  {entry.keyName.padEnd(20).slice(0, 20)}  {entry.tool}
                       {entry.detail ? ` ${entry.detail}` : ""}
                     </span>
                   ))}
@@ -362,10 +377,10 @@ export function AiAssistantsDialog({
                   setStep("connect");
                 }}
               >
-                Connect another
+                {t("Connect another")}
               </button>
               <button type="button" className={PRIMARY_BUTTON} onClick={() => close(false)}>
-                Done
+                {t("Done")}
               </button>
             </div>
           </>

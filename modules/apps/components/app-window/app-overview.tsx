@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { AppTile, HomeioIcon } from "@/components/icons/homeio-icon";
 import {
   DropdownMenu,
@@ -35,6 +36,7 @@ export function AppOverview({
   onTab: (tab: AppWindowTab) => void;
   onOpenTerminal: () => void;
 }) {
+  const t = useT();
   const { samples, available } = useAppStats({ containerName: data.containerName, stackName: data.stackName }, data.status.running);
   const logs = useAppLogs(data.appId, data.containerName, true);
   const access = useAppAccess({ appId: data.appId, port: data.port, localUrl: data.localUrl });
@@ -68,7 +70,7 @@ export function AppOverview({
               rel="noreferrer"
               className="flex h-11 items-center rounded-full bg-accent-fill px-[22px] text-[15px] font-extrabold text-white hover:brightness-110"
             >
-              Open
+              {t("Open")}
             </a>
           ) : null}
           {data.updateAvailable ? (
@@ -78,35 +80,35 @@ export function AppOverview({
               onClick={data.actions.update}
               className="flex h-11 items-center rounded-full bg-accent-soft px-[18px] text-[15px] font-extrabold text-accent-ink hover:brightness-95 disabled:opacity-50"
             >
-              {data.newVersion ? `Update to ${data.newVersion}` : "Update"}
+              {data.newVersion ? t("Update to {newVersion}", { newVersion: data.newVersion }) : t("Update")}
             </button>
           ) : null}
-          <button type="button" aria-label="Restart" disabled={data.busy} onClick={data.actions.restart} className={ICON_BUTTON}>
+          <button type="button" aria-label={t("Restart")} disabled={data.busy} onClick={data.actions.restart} className={ICON_BUTTON}>
             <Glyph d={GLYPHS.restart} />
           </button>
           {data.status.running ? (
-            <button type="button" aria-label="Stop" disabled={data.busy} onClick={data.actions.stop} className={cn(ICON_BUTTON, "text-danger-ink")}>
+            <button type="button" aria-label={t("Stop")} disabled={data.busy} onClick={data.actions.stop} className={cn(ICON_BUTTON, "text-danger-ink")}>
               <Glyph d={GLYPHS.stop} />
             </button>
           ) : (
-            <button type="button" aria-label="Start" disabled={data.busy} onClick={data.actions.start} className={cn(ICON_BUTTON, "text-ok-ink")}>
+            <button type="button" aria-label={t("Start")} disabled={data.busy} onClick={data.actions.start} className={cn(ICON_BUTTON, "text-ok-ink")}>
               <Glyph d={GLYPHS.play} />
             </button>
           )}
           <DropdownMenu>
-            <DropdownMenuTrigger aria-label="More" className={ICON_BUTTON}>
+            <DropdownMenuTrigger aria-label={t("More")} className={ICON_BUTTON}>
               <Glyph d={GLYPHS.more} />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem disabled={data.busy} onSelect={data.actions.checkUpdates}>
-                Check for updates
+                {t("Check for updates")}
               </DropdownMenuItem>
               <DropdownMenuItem disabled={!data.openUrl} onSelect={data.actions.copyLink}>
-                Copy link
+                {t("Copy link")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" disabled={data.busy} onSelect={data.actions.uninstall}>
-                Uninstall…
+                {t("Uninstall…")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -120,23 +122,23 @@ export function AppOverview({
       ) : null}
 
       <div className="grid grid-cols-1 gap-3 @xl/app:grid-cols-3">
-        <SparkCard label="CPU" tone="accent" value={statsText(`${(last?.cpu ?? 0).toFixed(1)}%`)} values={samples.map((sample) => sample.cpu)} />
+        <SparkCard label={t("CPU")} tone="accent" value={statsText(`${(last?.cpu ?? 0).toFixed(1)}%`)} values={samples.map((sample) => sample.cpu)} />
         <SparkCard
-          label="Memory"
+          label={t("Memory")}
           tone="violet"
           value={statsText(`${formatBytes(last?.memoryUsed ?? 0)}${last?.memoryLimit ? ` of ${formatBytes(last.memoryLimit)}` : ""}`)}
           values={samples.map((sample) => sample.memoryUsed)}
         />
-        <SparkCard label="Network" tone="green" value={statsText(`${formatBytes(last?.network ?? 0)}/s`)} values={samples.map((sample) => sample.network)} />
+        <SparkCard label={t("Network")} tone="green" value={statsText(`${formatBytes(last?.network ?? 0)}/s`)} values={samples.map((sample) => sample.network)} />
       </div>
 
       <div className="grid min-h-[320px] flex-1 grid-cols-1 gap-3 @3xl/app:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="flex min-h-0 flex-col gap-3">
-          <section aria-label="Access" className={cn(CARD, "flex flex-col px-[18px] pt-3.5 pb-1.5")}>
+          <section aria-label={t("Access")} className={cn(CARD, "flex flex-col px-[18px] pt-3.5 pb-1.5")}>
             <div className="flex items-center justify-between pb-1.5">
-              <h2 className="text-base font-extrabold">Access</h2>
+              <h2 className="text-base font-extrabold">{t("Access")}</h2>
               <button type="button" onClick={() => onTab("network")} className="text-[13.5px] font-extrabold text-accent-ink hover:underline">
-                Change
+                {t("Change")}
               </button>
             </div>
             {accessRows.length > 0 ? (
@@ -146,19 +148,19 @@ export function AppOverview({
                   tint={tint[route.id]}
                   glyph={glyph[route.id]}
                   title={route.url!.replace(/^https?:\/\//, "")}
-                  hint={route.id === "public" ? "Public · Cloudflare Tunnel" : route.id === "tailscale" ? "Your devices · Tailscale" : "Home network"}
+                  hint={route.id === "public" ? t("Public · Cloudflare Tunnel") : route.id === "tailscale" ? t("Your devices · Tailscale") : t("Home network")}
                   value={route.url!.startsWith("https") ? "HTTPS" : "HTTP"}
                 />
               ))
             ) : (
-              <p className="border-t border-line py-3 text-[13px] font-semibold text-fg-2">This app has no web page to reach.</p>
+              <p className="border-t border-line py-3 text-[13px] font-semibold text-fg-2">{t("This app has no web page to reach.")}</p>
             )}
           </section>
-          <section aria-label="Storage" className={cn(CARD, "flex flex-col px-[18px] pt-3.5 pb-1.5")}>
+          <section aria-label={t("Storage")} className={cn(CARD, "flex flex-col px-[18px] pt-3.5 pb-1.5")}>
             <div className="flex items-center justify-between pb-1.5">
-              <h2 className="text-base font-extrabold">Storage</h2>
+              <h2 className="text-base font-extrabold">{t("Storage")}</h2>
               <button type="button" onClick={() => onTab("storage")} className="text-[13.5px] font-extrabold text-accent-ink hover:underline">
-                Manage
+                {t("Manage")}
               </button>
             </div>
             {data.folders.length > 0 ? (
@@ -168,11 +170,11 @@ export function AppOverview({
                   tint="#EA7A0B"
                   glyph={GLYPHS.disk}
                   title={folder.host}
-                  hint={`Mounted at ${folder.container}`}
+                  hint={t("Mounted at {container}", { container: folder.container })}
                 />
               ))
             ) : (
-              <p className="border-t border-line py-3 text-[13px] font-semibold text-fg-2">No folder: the app keeps nothing between restarts.</p>
+              <p className="border-t border-line py-3 text-[13px] font-semibold text-fg-2">{t("No folder: the app keeps nothing between restarts.")}</p>
             )}
           </section>
         </div>
@@ -184,7 +186,7 @@ export function AppOverview({
           actions={
             data.containerName ? (
               <button type="button" onClick={onOpenTerminal} className="text-[13.5px] font-bold text-[#8DB8FF] hover:underline">
-                Open in Terminal
+                {t("Open in Terminal")}
               </button>
             ) : null
           }

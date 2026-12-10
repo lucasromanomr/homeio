@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import { Check, Loader2, MoreHorizontal, Star } from "@/components/icons/platform-icons";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
@@ -34,11 +35,12 @@ function EntryActionsButton({
   onEntryContextMenu: (event: MouseEvent, entry: FileEntry) => void;
   className?: string;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
-      aria-label={`Actions for ${entry.name}`}
-      title="Actions"
+      aria-label={t("Actions for {name}", { name: entry.name })}
+      title={t("Actions")}
       onClick={(event) => {
         // Anchor the menu under the handle rather than at the pointer. A
         // keyboard activation reports clientX/clientY as 0, which the caller
@@ -110,16 +112,17 @@ export function LoadMoreBanner({
   total: number;
   onLoadMore: () => void;
 }) {
+  const t = useT();
   return (
     <div className="mt-4 flex items-center justify-center gap-3 py-2">
       <span className="text-sm font-semibold text-fg-2">
-        Showing {shown} of {total} results
+        {t("Showing {shown} of {total} results", { shown, total })}
       </span>
       <button
         onClick={onLoadMore}
         className="h-9 rounded-full bg-surface px-4 text-sm font-bold text-fg shadow-[var(--shadow-hairline)] transition-colors hover:bg-surface-2"
       >
-        Load more
+        {t("Load more")}
       </button>
     </div>
   );
@@ -148,8 +151,9 @@ function displayName(entry: FileEntry) {
 }
 
 function entryMeta(entry: FileEntry) {
-  const day = entry.modified.replace(/^Today, .*/, "Today");
-  if (entry.type === "folder") return day || "Folder";
+  const today = translateNow("Today");
+  const day = entry.modified.startsWith(`${today},`) ? today : entry.modified;
+  if (entry.type === "folder") return day || translateNow("Folder");
   return [entry.size, day].filter(Boolean).join(" · ");
 }
 
@@ -167,12 +171,13 @@ function SelectCheck({
   onToggle: (event: MouseEvent) => void;
   className?: string;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={isSelected}
-      aria-label={`Select ${entry.name}`}
+      aria-label={t("Select {name}", { name: entry.name })}
       onClick={(event) => {
         event.stopPropagation();
         onToggle(event);
@@ -416,18 +421,19 @@ export function FileList({
   onEntryContextMenu: (event: MouseEvent, entry: FileEntry) => void;
   onOpenEntry: (entry: FileEntry) => void;
 }) {
+  const t = useT();
   const [limit, sentinelRef] = useVirtualLimit(entries.length);
   const visible = entries.slice(0, limit);
 
   return (
     <div className="flex flex-col overflow-hidden rounded-[20px] bg-surface shadow-[var(--shadow-hairline)]">
       <div className="flex h-10 items-center gap-3 border-b border-line pr-2 pl-4 text-[13px] font-bold text-fg-2">
-        <span className="min-w-0 flex-1">Name</span>
-        {isTrashView && <span className="hidden w-48 lg:block">Was in</span>}
-        {isGlobalSearchActive && <span className="hidden w-48 lg:block">Folder</span>}
-        <span className="hidden w-20 text-right @xl/files:block">Size</span>
+        <span className="min-w-0 flex-1">{t("Name")}</span>
+        {isTrashView && <span className="hidden w-48 lg:block">{t("Was in")}</span>}
+        {isGlobalSearchActive && <span className="hidden w-48 lg:block">{t("Folder")}</span>}
+        <span className="hidden w-20 text-right @xl/files:block">{t("Size")}</span>
         <span className="hidden w-32 text-right @2xl/files:block">
-          {isTrashView ? "Deleted" : "Modified"}
+          {isTrashView ? t("Deleted") : t("Modified")}
         </span>
         {isTrashView && onRestoreEntry ? <span className="w-[92px] shrink-0" aria-hidden="true" /> : null}
         <span className="w-8 shrink-0" aria-hidden="true" />
@@ -498,7 +504,7 @@ export function FileList({
               onClick={() => onRestoreEntry(entry)}
               className="ml-3 h-8 w-[92px] shrink-0 rounded-full bg-surface-2 text-[13px] font-bold text-fg transition-colors hover:bg-surface-3"
             >
-              Restore
+              {t("Restore")}
             </button>
           ) : null}
           <EntryActionsButton

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg, uiLocale, withNodes, t as translateNow } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { Check } from "@/components/icons/platform-icons";
 import type { RemoteAccessAccount, RemoteAccessNameCheck, RemoteAccessStatus } from "@/lib/shared/contracts/remote-access";
@@ -33,7 +34,7 @@ async function readData<T>(url: string): Promise<T | null> {
   }
 }
 
-const dateOf = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const dateOf = (ms: number) => new Date(ms).toLocaleDateString(uiLocale() === "en-US" ? "en-GB" : uiLocale(), { day: "numeric", month: "long", year: "numeric" });
 
 function CheckDot() {
   return (
@@ -52,6 +53,7 @@ export function RemoteStep({
   onDone: (answers: FirstRunAnswers | null) => Promise<void>;
   onView: (view: RemoteView, ctx: { email: string; domain: string }) => void;
 }) {
+  const t = useT();
   const [view, setView] = useState<RemoteView>("pick");
   const [account, setAccount] = useState<RemoteAccessAccount | null>(null);
   const [email, setEmail] = useState("");
@@ -117,7 +119,7 @@ export function RemoteStep({
           setView("on");
         } else if (Date.now() - started > WAIT_MS) {
           setProgress("failed");
-          setError(status?.error ?? "The address does not answer from outside.");
+          setError(status?.error ?? translateNow("The address does not answer from outside."));
           setView("error");
         }
       });
@@ -136,7 +138,7 @@ export function RemoteStep({
     try {
       await action();
     } catch (reason) {
-      setError(errorMessage(reason, "That didn’t work."));
+      setError(errorMessage(reason, msg("That didn’t work.")));
     } finally {
       setBusy(false);
     }
@@ -144,7 +146,7 @@ export function RemoteStep({
 
   const sendCode = () =>
     run(async () => {
-      await sendJson(`${API}/account`, "POST", { email: email.trim() }, "The code could not be sent.");
+      await sendJson(`${API}/account`, "POST", { email: email.trim() }, msg("The code could not be sent."));
       setCode("");
       setResendIn(RESEND_S);
       go("code");
@@ -154,13 +156,13 @@ export function RemoteStep({
     setProgress("reserving");
     go("connecting");
     try {
-      const status = await sendJson<RemoteAccessStatus>(API, "POST", { name }, "That name could not be reserved.");
+      const status = await sendJson<RemoteAccessStatus>(API, "POST", { name }, msg("That name could not be reserved."));
       setDomain(status.domain ?? `${name}.homeio.me`);
       setProgress(status.connected ? "on" : "certificate");
       if (status.connected) setView("on");
     } catch (reason) {
       setProgress("failed");
-      setError(errorMessage(reason, "That name could not be reserved."));
+      setError(errorMessage(reason, msg("That name could not be reserved.")));
       setView("error");
     }
   }
@@ -172,13 +174,13 @@ export function RemoteStep({
     setError(null);
     setProgress("certificate");
     setView("connecting");
-    await sendJson(API, "PUT", {}, "The tunnel could not restart.").catch(() => undefined);
+    await sendJson(API, "PUT", {}, msg("The tunnel could not restart.")).catch(() => undefined);
   }
 
-  const later = () => void onDone({ remote: "Set up later" });
+  const later = () => void onDone({ remote: msg("Set up later") });
 
   if (view === "pick") {
-    const perks = ["Open Homeio from any browser, always behind your sign-in", "Pick which apps open from outside, one by one", "No port to open on your router"];
+    const perks = [t("Open Homeio from any browser, always behind your sign-in"), t("Pick which apps open from outside, one by one"), t("No port to open on your router")];
     return (
       <>
         <div className={cn("flex flex-col gap-3", RISE_340)}>
@@ -187,10 +189,10 @@ export function RemoteStep({
               <HomeioIcon name="language" size={56} />
               <span className="flex min-w-0 flex-col gap-1">
                 <span className="flex flex-wrap items-center gap-2.5">
-                  <span className="text-lg font-extrabold">Remote access · homeio.me</span>
-                  <span className="flex h-6 items-center rounded-full bg-ok-soft px-2.5 text-xs font-extrabold text-ok-ink">Free for 30 days</span>
+                  <span className="text-lg font-extrabold">{t("Remote access · homeio.me")}</span>
+                  <span className="flex h-6 items-center rounded-full bg-ok-soft px-2.5 text-xs font-extrabold text-ok-ink">{t("Free for 30 days")}</span>
                 </span>
-                <span className="font-mono text-sm text-fg-2">{account ? `Signed in as ${account.email}` : "yourname.homeio.me"}</span>
+                <span className="font-mono text-sm text-fg-2">{account ? t("Signed in as {email}", { email: account.email }) : t("yourname.homeio.me")}</span>
               </span>
             </div>
             <ul className="flex flex-col gap-2.5">
@@ -203,26 +205,26 @@ export function RemoteStep({
             </ul>
           </div>
           <p className="text-[13px] leading-snug font-semibold text-fg-2">
-            After the trial, 4.99 € a month or 39 € a year. No card until then. Homeio itself stays free and open source. Tailscale and Cloudflare are in Settings › Network.
+            {t("After the trial, 4.99 € a month or 39 € a year. No card until then. Homeio itself stays free and open source. Tailscale and Cloudflare are in Settings › Network.")}
           </p>
         </div>
         <StepFooter
-          next={account && account.status !== "expired" ? "Choose your address" : "Start free trial"}
+          next={account && account.status !== "expired" ? t("Choose your address") : t("Start free trial")}
           onNext={() => go(account && account.status !== "expired" ? "name" : "email")}
           onBack={onBack}
-          onSkip={() => void onDone({ remote: "Home only" })}
-          skipLabel="Not now, home only"
+          onSkip={() => void onDone({ remote: msg("Home only") })}
+          skipLabel={t("Not now, home only")}
         />
       </>
     );
   }
 
   if (view === "email") {
-    const perks = ["Your address, like yourname.homeio.me", "Your 30-day trial, then your plan", "Sign in with a code, no password to keep"];
+    const perks = [t("Your address, like yourname.homeio.me"), t("Your 30-day trial, then your plan"), t("Sign in with a code, no password to keep")];
     return (
       <>
         <div className={cn("flex flex-col gap-3.5", RISE_340)}>
-          <WizardField label="Email">
+          <WizardField label={t("Email")}>
             <input type="email" autoComplete="email" autoFocus className={WIZARD_FIELD} value={email} onChange={(event) => setEmail(event.target.value)} />
           </WizardField>
           <ul className="flex flex-col gap-2.5 rounded-[18px] bg-hover px-4 py-3.5">
@@ -234,13 +236,22 @@ export function RemoteStep({
             ))}
           </ul>
           <p className="text-[13px] font-semibold text-fg-2">
-            By continuing you accept the homeio.me{" "}
-            <a href="https://homeio.me/terms" target="_blank" rel="noreferrer" className="text-link hover:underline">terms</a> and{" "}
-            <a href="https://homeio.me/privacy" target="_blank" rel="noreferrer" className="text-link hover:underline">privacy policy</a>.
+            {withNodes(t("By continuing you accept the homeio.me {terms} and {privacy}."), {
+              terms: (
+                <a href="https://homeio.me/terms" target="_blank" rel="noreferrer" className="text-link hover:underline">
+                  {t("terms")}
+                </a>
+              ),
+              privacy: (
+                <a href="https://homeio.me/privacy" target="_blank" rel="noreferrer" className="text-link hover:underline">
+                  {t("privacy policy")}
+                </a>
+              ),
+            })}
           </p>
           {error ? <StepError>{error}</StepError> : null}
         </div>
-        <StepFooter next="Email me a code" onNext={() => void sendCode()} nextDisabled={!/^\S+@\S+\.\S+$/.test(email.trim())} busy={busy} onBack={() => go("pick")} />
+        <StepFooter next={t("Email me a code")} onNext={() => void sendCode()} nextDisabled={!/^\S+@\S+\.\S+$/.test(email.trim())} busy={busy} onBack={() => go("pick")} />
       </>
     );
   }
@@ -250,7 +261,7 @@ export function RemoteStep({
     return (
       <>
         <div className={cn("flex flex-col gap-4", RISE_340)}>
-          <label className="relative flex w-fit gap-2.5" aria-label="6-digit code">
+          <label className="relative flex w-fit gap-2.5" aria-label={t("6-digit code")}>
             {digits.map((digit, i) => (
               <span
                 key={i}
@@ -275,25 +286,25 @@ export function RemoteStep({
             />
           </label>
           <p className="flex flex-wrap items-center gap-1.5 text-[13.5px] font-bold text-fg-2">
-            No email? Check spam, or{" "}
+            {t("No email? Check spam, or")}{" "}
             {resendIn > 0 ? (
-              <span>resend in 0:{String(resendIn).padStart(2, "0")}</span>
+              <span>{t("resend in {time}", { time: `0:${String(resendIn).padStart(2, "0")}` })}</span>
             ) : (
-              <button type="button" className="text-link hover:underline" onClick={() => void sendCode()}>resend it</button>
+              <button type="button" className="text-link hover:underline" onClick={() => void sendCode()}>{t("resend it")}</button>
             )}
             <span aria-hidden>·</span>
-            <button type="button" className="text-link hover:underline" onClick={() => go("email")}>Use another email</button>
+            <button type="button" className="text-link hover:underline" onClick={() => go("email")}>{t("Use another email")}</button>
           </p>
           {error ? <StepError>{error}</StepError> : null}
         </div>
         <StepFooter
-          next="Verify"
+          next={t("Verify")}
           nextDisabled={code.length !== 6}
           busy={busy}
           onBack={() => go("email")}
           onNext={() =>
             void run(async () => {
-              const acc = await sendJson<RemoteAccessAccount>(`${API}/account`, "PUT", { email: email.trim(), code }, "Wrong or expired code.");
+              const acc = await sendJson<RemoteAccessAccount>(`${API}/account`, "PUT", { email: email.trim(), code }, msg("Wrong or expired code."));
               setAccount(acc);
               go("name");
             })
@@ -305,15 +316,15 @@ export function RemoteStep({
 
   if (view === "name") {
     const valid = NAME.test(name) && !name.includes("--");
-    const tag = !valid || !check ? null : check.available ? "Available" : check.reason === "taken" ? "Taken" : "Not allowed";
+    const tag = !valid || !check ? null : check.available ? t("Available") : check.reason === "taken" ? t("Taken") : t("Not allowed");
     return (
       <>
         <div className={cn("flex flex-col gap-3.5", RISE_340)}>
-          <WizardField label="Your address" hint="3 to 20 lowercase letters, digits or dashes.">
+          <WizardField label={t("Your address")} hint={t("3 to 20 lowercase letters, digits or dashes.")}>
             <span className="flex h-[52px] items-center gap-0.5 rounded-2xl border-2 border-accent-fill bg-surface pr-3 pl-[18px]">
               <input
                 autoFocus
-                aria-label="Name"
+                aria-label={t("Name")}
                 value={name}
                 onChange={(event) => setName(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 20))}
                 className="bg-transparent font-mono text-base outline-none"
@@ -328,7 +339,7 @@ export function RemoteStep({
           <div className="flex flex-col rounded-[18px] bg-hover">
             {[
               ["Homeio", `${name || "ahmed"}.homeio.me`],
-              ["An app you open from outside", `jellyfin.${name || "ahmed"}.homeio.me`],
+              [t("An app you open from outside"), `jellyfin.${name || "ahmed"}.homeio.me`],
             ].map(([k, v]) => (
               <span key={k} className="flex min-h-[52px] items-center gap-3 px-4">
                 <span className="flex-1 text-sm font-bold">{k}</span>
@@ -338,7 +349,7 @@ export function RemoteStep({
           </div>
           {error ? <StepError>{error}</StepError> : null}
         </div>
-        <StepFooter next="Reserve and connect" nextDisabled={!check?.available} onNext={() => void reserve()} onBack={() => go(account ? "pick" : "code")} />
+        <StepFooter next={t("Reserve and connect")} nextDisabled={!check?.available} onNext={() => void reserve()} onBack={() => go(account ? "pick" : "code")} />
       </>
     );
   }
@@ -346,15 +357,15 @@ export function RemoteStep({
   // connecting, on, error: the progress list.
   const shown = view === "on" ? "on" : progress;
   const rows: { label: string; detail: string; state: "done" | "now" | "later" | "fail" }[] = [
-    { label: "Account verified", detail: email || account?.email || "", state: "done" },
-    { label: "Name reserved", detail: shownDomain, state: shown === "reserving" ? "now" : shown === "failed" && !domain ? "fail" : "done" },
-    { label: "Certificate issued", detail: shown === "failed" ? "No answer from outside" : "Kept on this server", state: shown === "on" ? "done" : shown === "certificate" ? "now" : shown === "failed" && domain ? "fail" : "later" },
-    { label: "Reachable from outside", detail: shown === "on" ? "Checked from outside" : "", state: shown === "on" ? "done" : "later" },
+    { label: t("Account verified"), detail: email || account?.email || "", state: "done" },
+    { label: t("Name reserved"), detail: shownDomain, state: shown === "reserving" ? "now" : shown === "failed" && !domain ? "fail" : "done" },
+    { label: t("Certificate issued"), detail: shown === "failed" ? t("No answer from outside") : t("Kept on this server"), state: shown === "on" ? "done" : shown === "certificate" ? "now" : shown === "failed" && domain ? "fail" : "later" },
+    { label: t("Reachable from outside"), detail: shown === "on" ? t("Checked from outside") : "", state: shown === "on" ? "done" : "later" },
   ];
   return (
     <>
       <div className={cn("flex flex-col gap-3.5", RISE_340)}>
-        <ol aria-label="Connecting your address" className="flex flex-col gap-0.5 rounded-[20px] bg-hover px-4 py-2.5">
+        <ol aria-label={t("Connecting your address")} className="flex flex-col gap-0.5 rounded-[20px] bg-hover px-4 py-2.5">
           {rows.map((row) => (
             <li key={row.label} className="flex h-11 items-center gap-3">
               <span
@@ -378,32 +389,32 @@ export function RemoteStep({
         </ol>
         {view === "connecting" ? (
           <p role="status" className="text-[13.5px] leading-snug font-semibold text-fg-2">
-            Stay on this page: setup goes on once the address answers, so you know right away that it works. Usually under a minute.
+            {t("Stay on this page: setup goes on once the address answers, so you know right away that it works. Usually under a minute.")}
           </p>
         ) : null}
         {view === "on" ? (
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center gap-2.5">
               <span className="flex h-12 min-w-0 flex-1 items-center truncate rounded-[14px] border border-line-strong bg-surface px-4 font-mono text-[15px]">https://{shownDomain}</span>
-              <button type="button" className="h-11 rounded-full bg-window-control px-5 text-[15px] font-bold hover:bg-hover" onClick={() => void navigator.clipboard?.writeText(`https://${shownDomain}`)}>Copy</button>
-              <a href={`https://${shownDomain}`} target="_blank" rel="noreferrer" className="flex h-11 items-center rounded-full bg-window-control px-5 text-[15px] font-bold hover:bg-hover">Open</a>
+              <button type="button" className="h-11 rounded-full bg-window-control px-5 text-[15px] font-bold hover:bg-hover" onClick={() => void navigator.clipboard?.writeText(`https://${shownDomain}`)}>{t("Copy")}</button>
+              <a href={`https://${shownDomain}`} target="_blank" rel="noreferrer" className="flex h-11 items-center rounded-full bg-window-control px-5 text-[15px] font-bold hover:bg-hover">{t("Open")}</a>
             </div>
-            {account ? <p className="text-[13.5px] font-semibold text-fg-2">Free until {dateOf(account.accessUntil)}. No card until then.</p> : null}
+            {account ? <p className="text-[13.5px] font-semibold text-fg-2">{t("Free until {date}. No card until then.", { date: dateOf(account.accessUntil) })}</p> : null}
           </div>
         ) : null}
         {view === "error" ? (
           <div role="alert" className="flex gap-3 rounded-[18px] bg-danger-soft px-4 py-3.5 text-[13.5px] leading-snug font-semibold text-danger-ink">
             <span className="text-lg font-black">!</span>
             <span className="flex flex-col gap-0.5">
-              <span className="text-[15px] font-extrabold">{error ?? "The address does not answer"}</span>
-              <span>You can try again now, or set it up later in Settings › Network › Remote access.</span>
+              <span className="text-[15px] font-extrabold">{error ?? t("The address does not answer")}</span>
+              <span>{t("You can try again now, or set it up later in Settings › Network › Remote access.")}</span>
             </span>
           </div>
         ) : null}
       </div>
-      {view === "connecting" ? <StepFooter next="Continue" nextDisabled onNext={() => undefined} /> : null}
-      {view === "on" ? <StepFooter next="Continue" onNext={() => void onDone({ remote: shownDomain, remoteDomain: shownDomain })} /> : null}
-      {view === "error" ? <StepFooter next="Try again" busy={busy} onNext={() => void run(retry)} onBack={later} backLabel="Set up later" /> : null}
+      {view === "connecting" ? <StepFooter next={t("Continue")} nextDisabled onNext={() => undefined} /> : null}
+      {view === "on" ? <StepFooter next={t("Continue")} onNext={() => void onDone({ remote: shownDomain, remoteDomain: shownDomain })} /> : null}
+      {view === "error" ? <StepFooter next={t("Try again")} busy={busy} onNext={() => void run(retry)} onBack={later} backLabel={t("Set up later")} /> : null}
     </>
   );
 }

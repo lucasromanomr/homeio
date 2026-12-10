@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { smoothPath } from "@/lib/client/smooth-path";
 import { cn } from "@/lib/utils";
 import type { AppLogLine } from "@/modules/apps/components/app-window/app-window-hooks";
@@ -112,6 +113,7 @@ export function LogPanel({
   className?: string;
   actions?: React.ReactNode;
 }) {
+  const t = useT();
   const scrollRef = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
 
@@ -122,14 +124,14 @@ export function LogPanel({
 
   return (
     <section
-      aria-label="Logs"
+      aria-label={t("Logs")}
       className={cn("flex min-h-0 flex-col gap-2 overflow-hidden rounded-[22px] bg-[#15161B] px-4 py-3.5", className)}
     >
       <span className="flex items-center justify-between gap-2 text-[15px] font-extrabold text-[#F2F3F5]">
-        Logs
+        {t("Logs")}
         <span className="flex items-center gap-2.5">
           <span className="flex h-[26px] items-center rounded-full bg-white/10 px-2.5 text-xs font-bold text-[#D8DBE0]">
-            {state === "live" ? "Live" : state === "connecting" ? "Connecting…" : state === "ended" ? "Stopped" : "Offline"}
+            {state === "live" ? t("Live") : state === "connecting" ? t("Connecting…") : state === "ended" ? t("Stopped") : t("Offline")}
           </span>
           {actions}
         </span>
@@ -144,7 +146,7 @@ export function LogPanel({
       >
         {lines.length === 0 ? (
           <p className="font-mono text-xs leading-[1.75] text-[#8A909C]">
-            {error ?? (state === "connecting" ? "Waiting for the first lines…" : "Nothing written yet.")}
+            {error ?? (state === "connecting" ? t("Waiting for the first lines…") : t("Nothing written yet."))}
           </p>
         ) : (
           <pre className="m-0 font-mono text-xs leading-[1.75] whitespace-pre-wrap text-[#C9CDD4]">

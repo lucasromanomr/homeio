@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { NotificationCategory, Webhook, WebhookFormat } from "@/lib/shared/contracts/notifications";
 import { Field, FIELD, Notice, PRIMARY_BUTTON, SECONDARY_BUTTON, errorText } from "@/modules/settings/components/settings-parts";
@@ -18,10 +19,10 @@ const FORMATS: [WebhookFormat, string][] = [
   ["homeassistant", "Home Assistant"],
 ];
 const KINDS: [NotificationCategory, string][] = [
-  ["apps", "An app crashes or restarts"],
-  ["security", "Failed sign-ins"],
-  ["maintenance", "Backups and updates"],
-  ["hardware", "A disk fails or runs hot"],
+  ["apps", msg("An app crashes or restarts")],
+  ["security", msg("Failed sign-ins")],
+  ["maintenance", msg("Backups and updates")],
+  ["hardware", msg("A disk fails or runs hot")],
 ];
 
 export function useWebhooks() {
@@ -36,6 +37,7 @@ function preview(format: WebhookFormat) {
 
 /** Board CSet21_webhook, with the saved ones listed above the form. */
 export function WebhooksDialog({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const hooks = useWebhooks();
   const [url, setUrl] = useState("");
@@ -52,7 +54,7 @@ export function WebhooksDialog({ onOpenChange }: { onOpenChange: (open: boolean)
   const remove = useMutation({ mutationFn: (id: string) => apiJson(`${URL}?id=${encodeURIComponent(id)}`, { method: "DELETE" }), onSuccess: refresh });
   const test = useMutation({
     mutationFn: () => apiJson(`${URL}/test`, { method: "POST", body: { url, format } }),
-    onSuccess: () => setNote({ tone: "ok", text: "Sent. Check where it should arrive." }),
+    onSuccess: () => setNote({ tone: "ok", text: t("Sent. Check where it should arrive.") }),
     onError: (reason) => setNote({ tone: "bad", text: errorText(reason) }),
   });
   const toggle = (category: NotificationCategory) =>
@@ -63,8 +65,8 @@ export function WebhooksDialog({ onOpenChange }: { onOpenChange: (open: boolean)
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle>Add a webhook</DialogTitle>
-          <DialogDescription>Homeio calls this address when something happens.</DialogDescription>
+          <DialogTitle>{t("Add a webhook")}</DialogTitle>
+          <DialogDescription>{t("Homeio calls this address when something happens.")}</DialogDescription>
         </DialogHeader>
         {hooks.data?.length ? (
           <div className="flex flex-col overflow-hidden rounded-[18px] border border-line">
@@ -73,21 +75,21 @@ export function WebhooksDialog({ onOpenChange }: { onOpenChange: (open: boolean)
                 <span className="flex min-w-0 flex-grow flex-col">
                   <span className="truncate font-mono text-[13.5px] font-semibold">{hook.url}</span>
                   <span className="text-[12.5px] font-semibold text-fg-2">
-                    {label(hook.format)} · {hook.categories.map((c) => KINDS.find(([key]) => key === c)?.[1] ?? c).join(", ")}
+                    {label(hook.format)} · {hook.categories.map((c) => t(KINDS.find(([key]) => key === c)?.[1] ?? c)).join(", ")}
                   </span>
                 </span>
                 <button type="button" className={SECONDARY_BUTTON} disabled={remove.isPending} onClick={() => remove.mutate(hook.id)}>
-                  Remove
+                  {t("Remove")}
                 </button>
               </div>
             ))}
           </div>
         ) : null}
-        <Field label="Address">
+        <Field label={t("Address")}>
           <input className={`${FIELD} font-mono`} value={url} placeholder="https://discord.com/api/webhooks/…" onChange={(event) => setUrl(event.target.value)} />
         </Field>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sends">
-          <span className="mr-1.5 text-[14px] font-extrabold">Sends</span>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Sends")}>
+          <span className="mr-1.5 text-[14px] font-extrabold">{t("Sends")}</span>
           {FORMATS.map(([key, text]) => (
             <button key={key} type="button" aria-pressed={format === key} onClick={() => setFormat(key)} className={cn("h-9 rounded-full px-3.5 text-[14px] font-extrabold", format === key ? "bg-accent-fill text-white" : "bg-bg text-fg")}>
               {text}
@@ -95,12 +97,12 @@ export function WebhooksDialog({ onOpenChange }: { onOpenChange: (open: boolean)
           ))}
         </div>
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[14px] font-extrabold">When</legend>
+          <legend className="mb-2 text-[14px] font-extrabold">{t("When")}</legend>
           <div className="flex flex-col overflow-hidden rounded-[18px] border border-line">
             {KINDS.map(([key, text]) => (
               <label key={key} className="flex min-h-12 items-center gap-3 border-t border-line px-4 text-[15px] font-extrabold first:border-t-0">
                 <input type="checkbox" className="size-5 accent-[#1A66E0]" checked={categories.includes(key)} onChange={() => toggle(key)} />
-                {text}
+                {t(text)}
               </label>
             ))}
           </div>
@@ -109,13 +111,13 @@ export function WebhooksDialog({ onOpenChange }: { onOpenChange: (open: boolean)
         {note ? <Notice tone={note.tone === "ok" ? "info" : "bad"}>{note.text}</Notice> : null}
         <DialogFooter className="items-center">
           <button type="button" className="mr-auto text-[14px] font-bold text-link hover:underline disabled:opacity-50" disabled={!url.trim() || test.isPending} onClick={() => test.mutate()}>
-            {test.isPending ? "Sending…" : "Send a test"}
+            {test.isPending ? t("Sending…") : t("Send a test")}
           </button>
           <button type="button" className={SECONDARY_BUTTON} onClick={() => onOpenChange(false)}>
-            {hooks.data?.length ? "Done" : "Cancel"}
+            {hooks.data?.length ? t("Done") : t("Cancel")}
           </button>
           <button type="button" className={PRIMARY_BUTTON} disabled={!url.trim() || categories.length === 0 || add.isPending} onClick={() => add.mutate()}>
-            {add.isPending ? "Adding…" : "Add webhook"}
+            {add.isPending ? t("Adding…") : t("Add webhook")}
           </button>
         </DialogFooter>
       </DialogContent>

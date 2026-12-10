@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { Check, Eye, EyeOff } from "@/components/icons/platform-icons";
@@ -23,12 +24,13 @@ import {
 import { useState } from "react";
 
 const PERKS: { title: string; sub: string; icon: HomeioIconName }[] = [
-  { title: "Apps in one click", sub: "A whole store of apps, updated and healed for you", icon: "apps" },
-  { title: "Your files, everywhere", sub: "From the desktop, your phone or a NAS", icon: "folder-pictures" },
-  { title: "Private by default", sub: "Nothing leaves your network unless you say so", icon: "secret-key" },
+  { title: msg("Apps in one click"), sub: msg("A whole store of apps, updated and healed for you"), icon: "apps" },
+  { title: msg("Your files, everywhere"), sub: msg("From the desktop, your phone or a NAS"), icon: "folder-pictures" },
+  { title: msg("Private by default"), sub: msg("Nothing leaves your network unless you say so"), icon: "secret-key" },
 ];
 
 export function WelcomeStep({ next, onNext, onRestore }: { next: string; onNext: () => void; onRestore: () => void }) {
+  const t = useT();
   return (
     <>
       <ul className={cn("flex flex-col gap-3.5", RISE_340)}>
@@ -54,7 +56,7 @@ export function WelcomeStep({ next, onNext, onRestore }: { next: string; onNext:
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5" />
             </svg>
-            Restore from a backup
+            {t("Restore from a backup")}
           </button>
         }
       />
@@ -77,6 +79,7 @@ export function AccountStep({
   /** What Homeio sends without being asked, said before the account exists. */
   telemetryNote: string;
 }) {
+  const t = useT();
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
@@ -94,10 +97,10 @@ export function AccountStep({
     setError(null);
     try {
       // Signs in as well: the session cookie comes back with the account.
-      await sendJson("/api/auth/register", "POST", { username, password, confirmPassword: again }, "The account couldn’t be created.");
+      await sendJson("/api/auth/register", "POST", { username, password, confirmPassword: again }, msg("The account couldn’t be created."));
       onCreated({ username });
     } catch (reason) {
-      setError(errorMessage(reason, "The account couldn’t be created."));
+      setError(errorMessage(reason, msg("The account couldn’t be created.")));
       setBusy(false);
     }
   }
@@ -116,9 +119,9 @@ export function AccountStep({
             {username.charAt(0).toUpperCase() || "?"}
           </span>
           <WizardField
-            label="Your name, shown on the lock screen"
+            label={t("Your name, shown on the lock screen")}
             // Also say why Continue stays grey once the password is filled and the name is not.
-            hint={name && !nameOk ? "3 to 32 lowercase letters, digits, - or _." : !name && password ? "Choose a name to continue." : undefined}
+            hint={name && !nameOk ? t("3 to 32 lowercase letters, digits, - or _.") : !name && password ? t("Choose a name to continue.") : undefined}
           >
             <input
               autoFocus
@@ -131,7 +134,7 @@ export function AccountStep({
           </WizardField>
         </div>
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          <WizardField label="Password">
+          <WizardField label={t("Password")}>
             <span className="flex h-[52px] items-center gap-2 rounded-2xl border border-line-strong bg-surface pr-1.5 pl-[18px] focus-within:border-2 focus-within:border-accent-fill">
               <input
                 type={show ? "text" : "password"}
@@ -142,7 +145,7 @@ export function AccountStep({
               />
               <button
                 type="button"
-                aria-label={show ? "Hide the password" : "Show the password"}
+                aria-label={show ? t("Hide the password") : t("Show the password")}
                 onClick={() => setShow((value) => !value)}
                 className="flex size-[38px] items-center justify-center rounded-xl text-fg-2 hover:bg-hover"
               >
@@ -150,18 +153,18 @@ export function AccountStep({
               </button>
             </span>
           </WizardField>
-          <WizardField label="Type it again">
+          <WizardField label={t("Type it again")}>
             <input
               type={show ? "text" : "password"}
               autoComplete="new-password"
-              placeholder="Same password"
+              placeholder={t("Same password")}
               className={WIZARD_FIELD}
               value={again}
               onChange={(event) => setAgain(event.target.value)}
             />
           </WizardField>
         </div>
-        <ul aria-label="Password checks" className="grid grid-cols-1 gap-x-3.5 gap-y-2 sm:grid-cols-2">
+        <ul aria-label={t("Password checks")} className="grid grid-cols-1 gap-x-3.5 gap-y-2 sm:grid-cols-2">
           {checks.map((check) => (
             <li key={check.text} className={cn("flex items-center gap-2 text-[13.5px] font-bold", check.ok ? "text-ok-ink" : "text-fg-3")}>
               <span

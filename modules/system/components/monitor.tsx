@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { useWindowHeaderSlots } from "@/components/ui/window-leading-slot";
 import type { AppActionTarget } from "@/modules/apps/components/app-grid-presenters";
 import type { AppWindowTab } from "@/modules/apps/components/app-window/app-window-model";
@@ -57,6 +58,7 @@ export type MonitorProps = {
 
 /** The Monitor window from the canvas: Overview, Apps, Network and Disks. */
 export function Monitor({ onOpenDiskManager, onOpenApp, onOpenTerminal }: MonitorProps = {}) {
+  const t = useT();
   const [tab, setTab] = useState<MonitorTab>("overview");
   const [range, setRange] = useState<MetricsHistoryRange>("15m");
   const slots = useWindowHeaderSlots();
@@ -89,7 +91,7 @@ export function Monitor({ onOpenDiskManager, onOpenApp, onOpenTerminal }: Monito
   );
 
   const tabs = (
-    <div role="tablist" aria-label="Section" className="flex gap-0.5 rounded-[20px] bg-window-control p-1">
+    <div role="tablist" aria-label={t("Section")} className="flex gap-0.5 rounded-[20px] bg-window-control p-1">
       {MONITOR_TABS.map((item) => (
         <button
           key={item.id}
@@ -102,7 +104,7 @@ export function Monitor({ onOpenDiskManager, onOpenApp, onOpenTerminal }: Monito
             tab === item.id ? "bg-surface font-extrabold shadow-[0_1px_3px_rgba(17,19,24,0.12)]" : "font-semibold hover:bg-hover",
           )}
         >
-          {item.label}
+          {t(item.label)}
         </button>
       ))}
     </div>

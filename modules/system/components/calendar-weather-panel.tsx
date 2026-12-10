@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg, uiLocale } from "@/lib/i18n";
 import {
   ChevronLeftIcon,
   ChevronRight,
@@ -49,7 +50,7 @@ function monthGrid(month: Date) {
   ];
 }
 
-const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+const WEEKDAYS = [msg("Mo"), msg("Tu"), msg("We"), msg("Th"), msg("Fr"), msg("Sa"), msg("Su")];
 
 export function CalendarWeatherPanel({
   className,
@@ -63,6 +64,7 @@ export function CalendarWeatherPanel({
    *  an animated parent would cut the panel's backdrop blur. */
   state?: "open" | "closed";
 }) {
+  const t = useT();
   const { data: weather, isError, hasLocation, locationPending } = useCurrentWeather();
   // Why there is no weather; nothing while it is still on its way.
   const problem = weather ? null : isError ? "failed" : !hasLocation && !locationPending ? "no-location" : null;
@@ -83,7 +85,7 @@ export function CalendarWeatherPanel({
   return (
     <section
       role="dialog"
-      aria-label="Calendar and weather"
+      aria-label={t("Calendar and weather")}
       data-state={state}
       className={cn(
         "homeio-anim-pop",
@@ -97,7 +99,7 @@ export function CalendarWeatherPanel({
             {formatShortTime(now, timeFormat)}
           </span>
           <span className="mt-1.5 text-[15px] font-semibold text-fg-2">
-            {now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
+            {now.toLocaleDateString(uiLocale(), { weekday: "long", day: "numeric", month: "long" })}
           </span>
         </span>
         <span className="text-[13px] font-bold text-fg-2">{timeZone.replace(/_/g, " ")}</span>
@@ -111,17 +113,17 @@ export function CalendarWeatherPanel({
               <path d="M10 10l28 28" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
             </svg>
             <span className="flex flex-col gap-0.5">
-              <span className="text-base font-extrabold">{problem === "failed" ? "Weather unavailable" : "No weather yet"}</span>
+              <span className="text-base font-extrabold">{problem === "failed" ? t("Weather unavailable") : t("No weather yet")}</span>
               <span className="text-[13px] leading-snug font-semibold text-fg-2">
                 {problem === "failed"
-                  ? "This browser couldn’t reach the weather service. Check its internet connection, or pick another place."
-                  : "This browser didn’t share where it is. Set one place for the whole server and every browser shows its weather."}
+                  ? t("This browser couldn’t reach the weather service. Check its internet connection, or pick another place.")
+                  : t("This browser didn’t share where it is. Set one place for the whole server and every browser shows its weather.")}
               </span>
             </span>
           </div>
           {onSetLocation ? (
             <button type="button" onClick={onSetLocation} className="-mt-1 h-[38px] self-start rounded-full bg-accent-fill px-4 text-sm font-extrabold text-white">
-              Set a location
+              {t("Set a location")}
             </button>
           ) : null}
         </>
@@ -135,15 +137,15 @@ export function CalendarWeatherPanel({
               </span>
               <span className="text-sm font-bold text-fg-2">
                 {weather
-                  ? `${weather.current.condition} · feels like ${degrees(weather.current.feelsLikeC)}`
-                  : "Weather needs your location"}
+                  ? t("{condition} · feels like {temperature}", { condition: t(weather.current.condition), temperature: degrees(weather.current.feelsLikeC) })
+                  : t("Weather needs your location")}
               </span>
             </span>
             <span className="flex flex-col items-end gap-0.5 text-[13px] font-bold text-fg-2">
-              <span>High {degrees(weather?.dailyForecast[0]?.tempMaxC)}</span>
-              <span>Low {degrees(weather?.dailyForecast[0]?.tempMinC)}</span>
+              <span>{t("High {temperature}", { temperature: degrees(weather?.dailyForecast[0]?.tempMaxC) })}</span>
+              <span>{t("Low {temperature}", { temperature: degrees(weather?.dailyForecast[0]?.tempMinC) })}</span>
               {typeof weather?.current.windSpeedKph === "number" ? (
-                <span>Wind {Math.round(weather.current.windSpeedKph)} km/h</span>
+                <span>{t("Wind {speed} km/h", { speed: Math.round(weather.current.windSpeedKph) })}</span>
               ) : null}
             </span>
           </div>
@@ -152,7 +154,7 @@ export function CalendarWeatherPanel({
               {forecast.map((day) => (
                 <span key={day.date} className="flex flex-col items-center gap-1.5 text-xs font-bold">
                   <span className="text-fg-2">
-                    {new Date(`${day.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" })}
+                    {new Date(`${day.date}T12:00:00`).toLocaleDateString(uiLocale(), { weekday: "short" })}
                   </span>
                   <WeatherGlyph code={day.weatherCode} className="size-5 text-fg-2" />
                   <span className="text-sm font-extrabold">{degrees(day.tempMaxC)}</span>
@@ -166,12 +168,12 @@ export function CalendarWeatherPanel({
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <span className="text-base font-extrabold">
-            {month.toLocaleDateString(undefined, { month: "long", year: month.getFullYear() === now.getFullYear() ? undefined : "numeric" })}
+            {month.toLocaleDateString(uiLocale(), { month: "long", year: month.getFullYear() === now.getFullYear() ? undefined : "numeric" })}
           </span>
           <span className="flex gap-1.5">
             <button
               type="button"
-              aria-label="Previous month"
+              aria-label={t("Previous month")}
               className="flex size-8 items-center justify-center rounded-full bg-window-control hover:bg-pressed"
               onClick={() => setMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
             >
@@ -179,7 +181,7 @@ export function CalendarWeatherPanel({
             </button>
             <button
               type="button"
-              aria-label="Next month"
+              aria-label={t("Next month")}
               className="flex size-8 items-center justify-center rounded-full bg-window-control hover:bg-pressed"
               onClick={() => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
             >
@@ -189,8 +191,8 @@ export function CalendarWeatherPanel({
         </div>
         <div className="grid grid-cols-7 gap-x-1 gap-y-0.5">
           {WEEKDAYS.map((day) => (
-            <span key={day} className="text-center text-xs font-extrabold text-fg-2">
-              {day}
+            <span key={t(day)} className="text-center text-xs font-extrabold text-fg-2">
+              {t(day)}
             </span>
           ))}
           {cells.map((date, index) =>

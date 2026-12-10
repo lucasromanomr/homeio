@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { Pencil } from "@/components/icons/platform-icons";
@@ -43,6 +44,7 @@ export function SectionHeader({
   onOpenNav?: () => void;
   children?: ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="flex shrink-0 flex-wrap items-end gap-3">
       <div className="flex min-w-[min(100%,220px)] flex-1 flex-col gap-0.5">
@@ -52,7 +54,7 @@ export function SectionHeader({
             onClick={onOpenNav}
             className="self-start text-[13px] font-bold text-link hover:underline @3xl/settings:hidden"
           >
-            ‹ All settings
+            {t("‹ All settings")}
           </button>
         ) : null}
         <span className="text-[13px] font-bold text-fg-2">{group}</span>
@@ -108,9 +110,10 @@ export function Hero({
   /** Anything else on the right, such as the network path. */
   aside?: ReactNode;
 }) {
+  const t = useT();
   return (
     <section
-      aria-label={`${label} summary`}
+      aria-label={t("{label} summary", { label })}
       className={cn("flex shrink-0 flex-wrap items-center gap-x-[22px] gap-y-4 rounded-[26px] bg-surface py-4 pr-[22px] pl-4", SHADOW)}
     >
       {icon ? (
@@ -129,7 +132,7 @@ export function Hero({
           {onRename ? (
             <button
               type="button"
-              aria-label="Rename"
+              aria-label={t("Rename")}
               onClick={onRename}
               className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-window-control text-fg hover:bg-hover"
             >
@@ -166,8 +169,9 @@ export function Hero({
 
 /** "Internet → Router → homeio": how the server reaches the internet. */
 export function NetworkPath({ steps }: { steps: { icon: HomeioIconName; label: string; sub: string }[] }) {
+  const t = useT();
   return (
-    <div aria-label="How this server reaches the internet" className="flex shrink-0 items-center rounded-[20px] bg-bg px-4 py-3">
+    <div aria-label={t("How this server reaches the internet")} className="flex shrink-0 items-center rounded-[20px] bg-bg px-4 py-3">
       {steps.map((step, index) => (
         <span key={step.label} className="flex items-center">
           <span className="flex w-[108px] flex-col items-center gap-1.5 text-center">
@@ -204,6 +208,7 @@ export function Card({
   children: ReactNode;
   className?: string;
 }) {
+  const t = useT();
   return (
     <section
       aria-label={title}
@@ -223,7 +228,7 @@ export function Card({
         ) : null}
         {roadmap ? (
           <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-roadmap-soft px-2.5 text-xs font-extrabold text-roadmap-ink">
-            Roadmap
+            {t("Roadmap")}
           </span>
         ) : null}
       </div>

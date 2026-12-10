@@ -1,3 +1,4 @@
+import { msg, t as translateNow, uiLocale } from "@/lib/i18n";
 import { findAppForContainer } from "@/lib/client/monitor-utils";
 import type { HostProcess } from "@/lib/shared/contracts/system";
 import type { MonitorRow } from "@/modules/system/components/monitor/monitor-model";
@@ -87,9 +88,21 @@ export function formatCpu(value: number): string {
   return `${value.toFixed(1)}%`;
 }
 
+/** The states systeminformation reports. */
+const PROCESS_STATES: Record<string, string> = {
+  running: msg("Running"),
+  sleeping: msg("Sleeping"),
+  blocked: msg("Blocked"),
+  stopped: msg("Stopped"),
+  zombie: msg("Zombie"),
+  idle: msg("Idle"),
+  unknown: msg("Unknown"),
+};
+
 export function stateLabel(state: string | null) {
   if (!state) return "—";
-  return state.charAt(0).toUpperCase() + state.slice(1);
+  const known = PROCESS_STATES[state.toLowerCase()];
+  return known ? translateNow(known) : state.charAt(0).toUpperCase() + state.slice(1);
 }
 
 /** An ISO time as a local date and time; the OS's own "YYYY-MM-DD HH:mm:ss" from older servers passes through. */
@@ -98,5 +111,5 @@ export function formatStarted(startedAt: string | null): string | null {
   if (!startedAt.includes("T")) return startedAt;
   const date = new Date(startedAt);
   if (Number.isNaN(date.getTime())) return startedAt;
-  return date.toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+  return date.toLocaleString(uiLocale(), { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 }
