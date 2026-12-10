@@ -72,6 +72,15 @@ export type SmartDiskInfo = {
   smartStatus: string;
   temperatureCelsius: number | null;
   powerOnHours: number | null;
+  /**
+   * Error counters from smartctl, null when the disk does not report one (or
+   * smartctl is missing). ATA: reallocated, pending and offline-uncorrectable
+   * sectors. NVMe: media errors.
+   */
+  reallocatedSectors?: number | null;
+  pendingSectors?: number | null;
+  uncorrectableSectors?: number | null;
+  mediaErrors?: number | null;
 };
 
 export type SmartHealthMetrics = {

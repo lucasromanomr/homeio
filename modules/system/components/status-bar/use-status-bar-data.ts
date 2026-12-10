@@ -75,7 +75,7 @@ export function useStatusBarData() {
     ? "size-4 text-status-red"
     : "size-4 text-status-green";
 
-  const { notifications: persistentNotifications, unreadCount: persistentUnreadCount, markAllRead: markPersistentAllRead, clearAll: clearPersistentAll } = useNotifications();
+  const { notifications: persistentNotifications, markAllRead: markPersistentAllRead, clearAll: clearPersistentAll } = useNotifications();
 
   const { notifications: ephemeralNotifications, unreadCount: ephemeralUnreadCount, markAllRead: markEphemeralAllRead, clearAll: clearEphemeralAll } = useStatusNotifications({
     metricsTimestamp: metrics?.timestamp ?? null,
@@ -92,25 +92,33 @@ export function useStatusBarData() {
     preferences: notificationPreferences,
   });
 
-  const mergedNotifications = useMemo(() => {
-    // The server records a failed-login burst whether or not anyone is watching
-    // — it has no session to read a preference from, and an audit trail that a
-    // setting can erase is not much of one. The toggle decides whether the
-    // desktop surfaces them.
-    const visiblePersistent = notificationPreferences.securityEventsEnabled
-      ? persistentNotifications
-      : persistentNotifications.filter(
-          (n) => n.title !== SECURITY_NOTIFICATION_TITLE,
-        );
+  const visiblePersistent = useMemo(
+    () =>
+      // The server records a failed-login burst whether or not anyone is
+      // watching — it has no session to read a preference from, and an audit
+      // trail that a setting can erase is not much of one. The toggle decides
+      // whether the desktop surfaces them. Disk health alerts are the same:
+      // written for every viewer, shown under "The server runs hot or fills up".
+      persistentNotifications.filter(
+        (n) =>
+          (notificationPreferences.securityEventsEnabled || n.title !== SECURITY_NOTIFICATION_TITLE) &&
+          (notificationPreferences.systemAlertsEnabled || n.category !== "hardware"),
+      ),
+    [
+      persistentNotifications,
+      notificationPreferences.securityEventsEnabled,
+      notificationPreferences.systemAlertsEnabled,
+    ],
+  );
 
-    return mergeNotifications(visiblePersistent, ephemeralNotifications);
-  }, [
-    persistentNotifications,
-    ephemeralNotifications,
-    notificationPreferences.securityEventsEnabled,
-  ]);
+  const mergedNotifications = useMemo(
+    () => mergeNotifications(visiblePersistent, ephemeralNotifications),
+    [visiblePersistent, ephemeralNotifications],
+  );
 
-  const mergedUnreadCount = persistentUnreadCount + ephemeralUnreadCount;
+  // Counted from what is shown, so a hidden alert does not light the badge.
+  const visiblePersistentUnread = visiblePersistent.filter((n) => !n.read).length;
+  const mergedUnreadCount = visiblePersistentUnread + ephemeralUnreadCount;
 
   function markAllRead() {
     markPersistentAllRead();

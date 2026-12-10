@@ -8,10 +8,13 @@ import type { McpApproval } from "@/lib/shared/contracts/mcp";
  */
 export const SECURITY_NOTIFICATION_TITLE = "Failed sign-in attempts";
 
-export type NotificationKind = "info" | "success" | "error";
+export type NotificationKind = "info" | "success" | "warning" | "error";
 
-/** What it is about; the phone app lets people choose which of these to push. */
-export const NOTIFICATION_CATEGORIES = ["apps", "security", "maintenance", "other"] as const;
+/**
+ * What it is about; the phone app lets people choose which of these to push.
+ * "hardware": the server's own disks (SMART failures, heat, bad sectors).
+ */
+export const NOTIFICATION_CATEGORIES = ["apps", "security", "maintenance", "hardware", "other"] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 export type NotificationRecord = {

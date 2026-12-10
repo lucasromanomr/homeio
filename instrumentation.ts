@@ -73,5 +73,11 @@ export async function register() {
       "@/lib/server/modules/system/metrics-history"
     );
     startMetricsHistory();
+
+    // SMART alerts: a first check a minute after start, then every 10 minutes.
+    const { startDiskHealthAlerts } = await import(
+      "@/lib/server/modules/system/disk-health-alerts"
+    );
+    startDiskHealthAlerts();
   }
 }
