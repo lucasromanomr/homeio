@@ -97,6 +97,10 @@ export function AppStore({
   const slots = useWindowHeaderSlots();
   const leadingSlot = slots.leading;
   const checkedUpdatesRef = useRef(false);
+  // The list stays mounted under an app's page, so coming back finds it as
+  // it was: scroll, carousel, "Show more" pages, search. Focus goes back to
+  // what opened the page.
+  const returnFocusRef = useRef<HTMLElement | null>(null);
 
   const { operationsByApp, installApp, updateApp, uninstallApp } = useSharedStoreActions();
   const catalogQuery = useStoreCatalog();
@@ -250,6 +254,7 @@ export function AppStore({
   }
 
   function navigate(next: StoreView) {
+    returnFocusRef.current = null;
     setView(next);
     setSearch("");
     setSelectedAppId(null);
@@ -257,10 +262,25 @@ export function AppStore({
     setActionError(null);
   }
 
+
   function showApp(appId: string) {
+    if (!selectedAppId && document.activeElement instanceof HTMLElement) {
+      returnFocusRef.current = document.activeElement;
+    }
     setSelectedAppId(appId);
     setActionError(null);
   }
+
+  function closeApp() {
+    setSelectedAppId(null);
+  }
+
+  useEffect(() => {
+    if (selectedAppId) return;
+    const target = returnFocusRef.current;
+    returnFocusRef.current = null;
+    if (target?.isConnected) target.focus({ preventScroll: true });
+  }, [selectedAppId]);
 
   async function run(action: () => Promise<unknown>, fallback: string) {
     setActionError(null);
@@ -347,7 +367,7 @@ export function AppStore({
   );
 
 
-  function renderPage() {
+  function renderAppPage() {
     if (selectedAppId) {
       const shown = selectedSummary ?? detailQuery.data ?? null;
       const backButton = (
@@ -376,7 +396,7 @@ export function AppStore({
             openUrl={shown ? appWebUrl(shown, installedById.get(shown.id)) : null}
             actionError={actionError}
             removingCustom={removingCustom}
-            onBack={() => setSelectedAppId(null)}
+            onBack={closeApp}
             onInstall={() => shown && getApp(shown)}
             onConfigure={() => detailQuery.data && setConfigureTemplate(detailQuery.data)}
             onUpdate={() => shown && update(shown)}
@@ -389,7 +409,10 @@ export function AppStore({
         </>
       );
     }
+    return null;
+  }
 
+  function renderPage() {
     if (!searching && view.kind === "sources") {
       return (
         <StoreSourcesPage
@@ -599,7 +622,20 @@ export function AppStore({
     <div className="@container/storewin flex h-full flex-col px-3.5 pb-3.5 font-sans text-fg">
       {slots.center ? createPortal(toolbar, slots.center) : <div className="flex shrink-0 pb-3">{toolbar}</div>}
       <main className="@container/store relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[24px] bg-bg">
-        {renderPage()}
+        {/* Hidden, not unmounted, while an app's page is open on top. */}
+        <div
+          className={cn("flex min-h-0 min-w-0 flex-1 flex-col", selectedAppId && "invisible")}
+          inert={selectedAppId ? true : undefined}
+          aria-hidden={selectedAppId ? true : undefined}
+          data-store-list
+        >
+          {renderPage()}
+        </div>
+        {selectedAppId ? (
+          <div className="absolute inset-0 z-10 flex min-h-0 min-w-0 flex-col bg-bg" data-store-app-page>
+            {renderAppPage()}
+          </div>
+        ) : null}
         {configureTemplate ? (
           <div className="homeio-anim-overlay absolute inset-0 z-20 flex items-center justify-center bg-scrim p-4 backdrop-blur-[4px]" data-state="open">
             <div className="relative h-full max-h-[640px] w-full max-w-[980px] overflow-hidden rounded-[28px] bg-surface shadow-[var(--shadow-panel)]">

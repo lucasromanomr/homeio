@@ -427,6 +427,38 @@ describe("AppStore", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Media" })).toBeTruthy();
   });
 
+  it("comes back from an app page to the list as it was left", () => {
+    const apps = Array.from({ length: 45 }, (_, index) => ({
+      ...summaryApp,
+      id: `app-${index}`,
+      name: `Tool ${String(index).padStart(2, "0")}`,
+    }));
+    setup({ apps, featuredAppIds: [], detail: { ...installableAppDetail, id: "app-42", name: "Tool 42" } });
+    fireEvent.change(screen.getByLabelText("Search apps"), { target: { value: "tool" } });
+    fireEvent.click(screen.getByRole("button", { name: "Show more apps" }));
+
+    const results = screen.getByRole("group", { name: "Search results" });
+    const scroller = results.closest(".overflow-y-auto") as HTMLElement;
+    scroller.scrollTop = 900;
+    const opener = within(results).getByRole("button", { name: /view details for tool 42/i });
+    opener.focus();
+    fireEvent.click(opener);
+
+    // The list stays in the page, hidden from the keyboard and screen readers.
+    expect(screen.queryByRole("group", { name: "Search results" })).toBeNull();
+    expect(scroller.isConnected).toBe(true);
+    expect(scroller.closest("[data-store-list]")?.hasAttribute("inert")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to the results" }));
+
+    const back = screen.getByRole("group", { name: "Search results" });
+    expect(back.closest(".overflow-y-auto")).toBe(scroller);
+    expect(scroller.scrollTop).toBe(900);
+    expect(within(back).getAllByRole("button", { name: /view details for/i })).toHaveLength(45);
+    expect((screen.getByLabelText("Search apps") as HTMLInputElement).value).toBe("tool");
+    expect(document.activeElement).toBe(opener);
+  });
+
   it("shows the install steps while an app installs", () => {
     setup({
       detail: installableAppDetail,
