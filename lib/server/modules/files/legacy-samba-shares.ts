@@ -90,7 +90,10 @@ function relativeToRoot(rootPath: string, absolutePath: string) {
 
 async function reloadSamba() {
   try {
-    await systemd.reloadUnit(SAMBA_UNIT);
+    // Restart, not reload: smbd crashed reloading usershare config.
+    if ((await systemd.isActive(SAMBA_UNIT)) === "active") {
+      await systemd.restart(SAMBA_UNIT);
+    }
   } catch (error) {
     logServerAction({
       level: "warn",

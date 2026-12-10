@@ -479,15 +479,18 @@ start_service() {
 	systemctl start "${SERVICE_UNIT}"
 }
 
-# The same adjustment install.sh makes, for servers installed before it
-# existed: an invalid `guest user` line and no `max log size` filled
-# /var/log/samba with one repeated warning. Best effort — sharing still works
-# with the old file, so it never fails the update.
-tune_samba_config() {
-	local samba_config="${INSTALL_DIR}/packages/os/samba-config.sh"
-	[[ -f "${samba_config}" ]] || return 0
-	if ! bash "${samba_config}"; then
-		print_warn "Could not adjust /etc/samba/smb.conf"
+# Windows lists a server under "Network" only through WS-Discovery. The
+# installer asks for wsdd2, which some distributions do not package (Debian
+# 12 has wsdd), so a server could end up with neither. Best effort: sharing
+# works without it, Windows just has to be given the address.
+ensure_wsdd() {
+	if command_exists wsdd || command_exists wsdd2 || ! command_exists apt-get; then
+		return 0
+	fi
+	print_status "Installing WS-Discovery (wsdd) so Windows can find shared folders..."
+	if ! DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wsdd >/dev/null 2>&1 \
+		&& ! DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wsdd2 >/dev/null 2>&1; then
+		print_warn "Could not install wsdd; Windows will not discover this server on its own."
 	fi
 }
 
@@ -869,7 +872,7 @@ main() {
 	install_go
 	install_dependencies_if_needed
 	run_database_migrations
-	tune_samba_config
+	ensure_wsdd
 	build_app
 	build_upload_server
 	start_service
