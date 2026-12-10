@@ -127,7 +127,10 @@ describe("Window", () => {
       const frame = renderAt(393, 852);
       const style = frame.getAttribute("style") ?? "";
       expect(style).toContain("top: var(--safe-top)");
-      expect(style).toContain("padding-left: var(--safe-left)");
+      // Clear of a notch held sideways: the wallpaper shows beside the window there.
+      expect(style).toContain("left: var(--safe-left)");
+      expect(style).toContain("right: var(--safe-right)");
+      expect(style).not.toContain("padding-left");
       expect(screen.queryByRole("button", { name: "Maximize" })).toBeNull();
       const tabs = screen.getByRole("tablist", { name: "Sections" });
       expect(frame.querySelector("header")?.contains(tabs)).toBe(false);

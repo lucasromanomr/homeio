@@ -246,18 +246,16 @@ export function Window({
     setIsInteracting(false);
   }, []);
 
-  // Filling the screen, a window stays below the status bar and above the
-  // taskbar; full screen on a phone it runs under a notch held sideways, its
-  // content padded clear of it. Every inset is 0 on a computer.
+  // Filling the screen, a window stays below the status bar, above the
+  // taskbar and clear of a notch or Dynamic Island held sideways: the
+  // wallpaper shows beside it there. Every inset is 0 on a computer.
   const placement: React.CSSProperties = fills
     ? isCompact
       ? {
           top: "var(--safe-top)",
-          left: 0,
-          right: 0,
+          left: "var(--safe-left)",
+          right: "var(--safe-right)",
           bottom: "var(--window-bottom)",
-          paddingLeft: "var(--safe-left)",
-          paddingRight: "var(--safe-right)",
         }
       : {
           top: `calc(${SCREEN_GAP}px + var(--safe-top))`,
