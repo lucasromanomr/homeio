@@ -4,6 +4,7 @@ import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import { TailscaleDialog, TunnelDialog } from "@/modules/settings/components/sections/network-dialogs";
 import { FixedAddressDialog, useAddress } from "@/modules/settings/components/sections/fixed-address-dialog";
+import { ConnectionsCard, useConnections, WifiCard } from "@/modules/settings/components/sections/network-connections";
 import { RemoteAccessDialog, useRemoteAccess } from "@/modules/settings/components/sections/remote-access-dialog";
 import { useTunnelExposures } from "@/modules/apps/components/app-window/app-access";
 import { linkSpeed } from "@/modules/system/components/monitor/monitor-network";
@@ -47,6 +48,7 @@ export function NetworkSection({
   const exposures = useTunnelExposures(tunnelReady);
   const { data: metrics } = useSystemMetrics();
   const address = useAddress();
+  const connections = useConnections();
   const [service, setService] = useState<"tailscale" | "tunnel" | null>(null);
   const [addressDialog, setAddressDialog] = useState<"fixed" | "auto" | null>(null);
   const remote = useRemoteAccess().data;
@@ -128,6 +130,8 @@ export function NetworkSection({
             <RowValue>{dns[0] ?? "—"}</RowValue>
           </Row>
         </Card>
+        {connections.data && connections.data.devices.length > 0 ? <ConnectionsCard state={connections.data} /> : null}
+        {connections.data?.wifi.present ? <WifiCard state={connections.data} /> : null}
         {/* Wide: the gallery counts its columns on the whole settings width, so a half card squeezed three tiles. */}
         <Card title={t("Reach it from anywhere")} wide>
           <Gallery cols={3}>

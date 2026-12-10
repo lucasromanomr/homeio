@@ -16,7 +16,14 @@ let helperServer = null;
 const networkService = createNetworkService({ log });
 const {
   attachDbusEventBridge,
+  confirmChange,
   confirmIpv4,
+  connectWifi,
+  enforcePolicy,
+  forgetWifi,
+  getNetworkDevices,
+  setPrimary,
+  setWifiEnabled,
   connectNetwork,
   disconnectNetwork,
   getIpv4Config,
@@ -35,6 +42,25 @@ function broadcastEvent(event) {
     if (!socket.writable) continue;
     socket.write(payload);
   }
+}
+
+let enforceTimer = null;
+
+/** Apply the saved main connection and forgotten networks again, a moment after the network settles. */
+function scheduleEnforcePolicy(delayMs = 3_000) {
+  if (enforceTimer) clearTimeout(enforceTimer);
+  enforceTimer = setTimeout(() => {
+    enforceTimer = null;
+    enforcePolicy().catch((error) => {
+      log({ level: "warn", action: "dbus.network.policy.enforce", status: "error", message: "Could not apply the saved network choices", error });
+    });
+  }, delayMs);
+  enforceTimer.unref?.();
+}
+
+function onNetworkEvent(event) {
+  broadcastEvent(event);
+  if (event.type === "network.connection.changed") scheduleEnforcePolicy();
 }
 
 async function handleRpcRequest(request) {
@@ -60,6 +86,30 @@ async function handleRpcRequest(request) {
 
   if (request.method === "network.confirmIpv4") {
     return withTimeout(confirmIpv4(request.params ?? {}));
+  }
+
+  if (request.method === "network.getDevices") {
+    return withTimeout(getNetworkDevices(), 15_000);
+  }
+
+  if (request.method === "network.setPrimary") {
+    return withTimeout(setPrimary(request.params), 25_000);
+  }
+
+  if (request.method === "network.setWifiEnabled") {
+    return withTimeout(setWifiEnabled(request.params), 15_000);
+  }
+
+  if (request.method === "network.connectWifi") {
+    return withTimeout(connectWifi(request.params, request.requestId), 50_000);
+  }
+
+  if (request.method === "network.forgetWifi") {
+    return withTimeout(forgetWifi(request.params), 15_000);
+  }
+
+  if (request.method === "network.confirmChange") {
+    return withTimeout(confirmChange(request.params));
   }
 
   if (request.method === "network.disconnect") {
@@ -195,7 +245,9 @@ async function start() {
     },
   });
 
-  attachDbusEventBridge(broadcastEvent).catch((error) => {
+  scheduleEnforcePolicy(5_000);
+
+  attachDbusEventBridge(onNetworkEvent).catch((error) => {
     const mapped = toCodeFromError(error);
     log({
       level: "warn",
