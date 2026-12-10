@@ -107,6 +107,19 @@ by hand. To check for drift, apply the migrations to an empty database and then
 run `npx drizzle-kit push` against it — anything other than `No changes
 detected` means the migrations no longer reproduce the schema.
 
+## Fork: desktop shortcuts from the 1.12.1 betas
+
+This fork's 1.12.1 betas stored desktop shortcuts in `desktop_shortcuts`.
+`0042_fork_shortcuts_to_links.sql` copies them into `desktop_links` (same id,
+name, icon and creation time, so the tiles keep their order) and renames the old
+table to `desktop_shortcuts_fork_backup`, so the next `db:init` has nothing left
+to copy and a link removed in 2.0 does not come back. It does nothing on a
+database that never had the table. A shortcut to a port becomes
+`http://<host>.local:<port>`: `scripts/db-migrate.ts` passes the server's name
+as the `homeio.lan_host` setting (falling back to `homeio.local`). Covered by
+`test/integration/fork-shortcuts-to-links.integration.ts`
+(`HOMEIO_INTEGRATION_DATABASE_URL=… npx vitest run --config vitest.integration.config.ts test/integration/fork-shortcuts-to-links.integration.ts`).
+
 ## Drizzle Patterns
 
 - Schema is centralized in `lib/server/db/schema.ts`.
