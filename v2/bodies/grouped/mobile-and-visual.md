@@ -29,6 +29,8 @@ Each change is in its own commits, so they can be reviewed one by one:
 - Appearance:
   - `fix(settings): let Accent colour wrap below the wallpapers in a narrow window`
 
+Based on the current `v2.0` (after #93, the clean-code refactor). The shell changes live in `desktop-shell.tsx` (safe-area insets, `useKeyboardInset`, `useViewportSettle`, the notification/calendar panel area), not in the hooks the refactor split out (`useDesktopLock`, `useDesktopShortcuts`, `usePowerActionCompletionNotice`, `useTaskbarEntries`), so none of those needed changes. New tests sit next to their modules, e.g. `modules/shell/lib/__tests__/terminal-keys.test.ts`, `modules/shell/hooks/__tests__/useKeyboardInset.test.tsx`, `modules/files/components/manager/__tests__/use-touch-entry-press.test.tsx`.
+
 The three changes touch different code except `app/globals.css`, where change 1 adds the safe-area and touch rules and change 2 appends its two `@supports` blocks at the end of the file; they applied without conflicts.
 
 ---
@@ -129,8 +131,8 @@ One line in `modules/settings/components/sections/appearance-section.tsx`. No AP
 
 ## Checklist
 
-- [x] `npm run test` passes (335 files, 1820 tests)
-- [x] `npm run lint` passes (0 errors; the 24 warnings are the ones already on `v2.0`)
+- [x] `npm run test` passes (346 files, 1872 tests)
+- [x] `npm run lint` passes (0 errors; the 197 warnings all come from the `complexity` / `max-lines-per-function` rules and unused vars already reported on `v2.0`. This PR adds no new warning; a few functions that were already over the limit get a little longer: `DesktopShellInner`, `SignInScreen`, `InteractiveTerminal`, `Window`, `FileManager`)
 - [x] If UI change — screenshot or description of how to verify included below
 
 Also checked on the combined branch: `npx tsc --noEmit` clean, `npm run build` passes.

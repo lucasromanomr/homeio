@@ -1,4 +1,4 @@
-> **Depends on the interface language PR (branch `fix/2.0-interface-language`); until it is merged this diff also shows its commits.** The 12 commits after `docs: how to add and translate UI strings` are this PR.
+> **Depends on the interface language PR (branch `fix/2.0-interface-language`); until it is merged this diff also shows its commits.** The 12 commits after `docs: how to add and translate UI strings` are this PR. Based on the current `v2.0` (after the `refactor/clean-code` merge).
 
 ## What this PR does
 
@@ -129,7 +129,7 @@ Adds two cards to **Settings › Network**: **Connections**, to choose which lin
 - Demo mode (`DEMO_MODE`) serves a made-up cable + Wi-Fi server and a few nearby networks, with the same confirm/undo flow in memory. No real interface is touched.
 
 **Files**
-- Helper (root, D-Bus): `services/dbus-helper/network-service.mjs` (devices, set primary, Wi-Fi on/off, guarded join, forget, confirm/undo, policy enforcement), `services/dbus-helper/network-policy.mjs` (policy file, metric plan, "is there another way out" check), `index.mjs` (new RPC methods, policy re-apply), `protocol.mjs` (allowed methods and parameter validation: interface names, SSID, UUID tokens), `config.mjs` (`CHANGE_ROLLBACK_SECONDS`).
+- Helper (root, D-Bus): `services/dbus-helper/network-service.mjs` (devices, set primary, Wi-Fi on/off, guarded join, forget, confirm/undo, policy enforcement), `services/dbus-helper/network-policy.mjs` (policy file, metric plan, "is there another way out" check), `index.mjs` (new RPC methods, policy re-apply), `protocol.mjs` (allowed methods and parameter validation, one validator per method in `PARAM_VALIDATORS`: interface names, SSID, UUID tokens), `config.mjs` (`CHANGE_ROLLBACK_SECONDS`).
 - Server: `lib/server/modules/network/connections.ts` (input checks, demo state, calls to the helper), `connections-http.ts` (error mapping), `helper-client.ts` (new helper calls), `service.ts` (demo Wi-Fi scan), `lib/shared/contracts/network.ts` (`NetworkDevicesState`, `PendingNetworkChange`).
 - UI: `modules/settings/components/sections/network-connections.tsx` (new), `network-section.tsx` (mounts it).
 - Strings: the new UI text is in all five catalogs in `lib/i18n/messages/`.
@@ -174,7 +174,7 @@ No API change, no database migration, no docs change.
 
 This builds on section 1: the share response's `shareName` and the `smb://<address>/<share>` address. The "Shared over network" notice from section 1 goes through `t()` with two strings (`Shared over network: smb://{address}/{shareName}` and `Shared over network as "{shareName}"`), which replace the old `Shared over network: /{sharedPath}` in all five catalogs.
 
-Tests: `components/desktop/__tests__/file-manager-sharing-actions.test.tsx` has two new cases. A folder `Media/Movies` shared as `Filmes` copies `smb://192.168.1.12/Filmes` and `\\192.168.1.12\Filmes`; a folder that is not shared has no "Copy network path" item.
+Tests: `modules/files/components/__tests__/file-manager-sharing-actions.test.tsx` has two new cases. A folder `Media/Movies` shared as `Filmes` copies `smb://192.168.1.12/Filmes` and `\\192.168.1.12\Filmes`; a folder that is not shared has no "Copy network path" item.
 
 **How to verify:**
 1. In Files, right click a folder (or touch and hold it) and pick **Share on the network**.
@@ -263,7 +263,7 @@ Overrides in `.env.example`: `MEDIA_ENCODER=auto|software|<ffmpeg encoder name>`
 - `GET /api/v1/files/media/audio` – a song, as is or converted to AAC, with byte ranges.
 - `GET /api/v1/files/media/subtitles` – one subtitle track as WebVTT.
 - `GET /api/v1/files/media/capabilities` – ffmpeg and the encoder in use.
-- `/api/v1/files/asset`: Range parsing fixed (suffix ranges, ends past the file, 416 on unsatisfiable), and file bodies are now pull-based streams that close the file when the client aborts (`lib/server/modules/media/file-stream.ts`).
+- `/api/v1/files/asset`: Range parsing fixed (suffix ranges, ends past the file, 416 on unsatisfiable), and file bodies are now pull-based streams that close the file when the client aborts (`lib/server/modules/media/file-stream.ts`). The route keeps `v2.0`'s `handleApiAction` wrapper; only the streaming inside it changed.
 
 **Other files**
 
@@ -299,8 +299,8 @@ None of the four changes has a database migration. New state on disk: `/var/lib/
 
 ## Checklist
 
-- [x] `npm run test` passes (1877 tests in 338 files)
-- [x] `npm run lint` passes (0 errors, 24 existing warnings)
+- [x] `npm run test` passes (1929 tests in 349 files)
+- [x] `npm run lint` passes (0 errors; 200 warnings: the 197 already on `v2.0`, plus complexity/length on `VideoPlayer` and on the new `WifiCard`)
 - [x] If UI change — screenshot or description of how to verify included below
 
 Also run on this branch: `npx tsc --noEmit` clean, `npm run build` passes. The i18n test (`lib/i18n/__tests__/i18n.test.ts`) passes: every new string is in all five catalogs and none is stale.

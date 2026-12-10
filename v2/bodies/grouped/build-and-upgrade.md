@@ -11,6 +11,7 @@ Each change is in its own commits, so they can be reviewed one by one:
 - `fix(appearance): carry a 1.x accent colour over to the nearest v2 accent`
 - `fix(update): back up the database before migrating and restore it on rollback`
 - `docs(system): describe the database backup taken by update.sh`
+- `test: type the new container takeover tests for TypeScript 7`
 
 ---
 
@@ -25,7 +26,7 @@ Each change is in its own commits, so they can be reviewed one by one:
 
 **Build.** `npm run build` is now `next build && npm run typecheck && npm run build:server`. The new `typecheck` script runs tsc 7 over the whole project in a few seconds. Next's own checker is skipped (`typescript.ignoreBuildErrors` in `next.config.mjs`, which replaces the `experimental.useTypeScriptCli: false` added for 16.3), since it would run the TS 6 compat package; the build still fails on any type error, through `typecheck`. The docs (`doc/architecture.md`, `doc/conventions.md`, `doc/contributing.md`) say so, so nobody reads `ignoreBuildErrors` as "type errors are allowed".
 
-**Tests are type-checked again.** 2.0 excluded test files from `tsconfig.json` when Next 16.3 started checking them (114 errors in fixtures). This PR fixes those errors instead and drops the exclude. The fixes are stale fixtures and mocks that drifted from the current contracts: missing fields (`locked`, `canSelfUpdate`, `architecture`, `availability`, `sources`, the store source fields, …), removed ones (`localDigest`/`remoteDigest`), route handlers now taking a `Request`, error-class mocks updated to the `(message, { code, statusCode })` constructor, `vi.stubEnv` instead of assigning `process.env.NODE_ENV`. One of them made a test real: the restore test in `useSettingsBackend.test.tsx` was calling `restoreBackup("backup-1")` and matching an old endpoint; it now sends a `SetupRestoreRequest` to `/api/v1/system/backups/restore-from`. The tests added by change 2 are type-checked too and pass.
+**Tests are type-checked again.** 2.0 excluded test files from `tsconfig.json` when Next 16.3 started checking them (114 errors in fixtures). This PR fixes those errors instead and drops the exclude. The fixes are stale fixtures and mocks that drifted from the current contracts: missing fields (`locked`, `canSelfUpdate`, `architecture`, `availability`, `sources`, the store source fields, …), removed ones (`localDigest`/`remoteDigest`), route handlers now taking a `Request`, error-class mocks updated to the `(message, { code, statusCode })` constructor, `vi.stubEnv` instead of assigning `process.env.NODE_ENV`. One of them made a test real: the restore test in `modules/settings/hooks/__tests__/useSettingsBackend.test.tsx` was calling `restoreBackup("backup-1")` and matching an old endpoint; it now sends a `SetupRestoreRequest` to `/api/v1/system/backups/restore-from`. The tests added by change 2 are type-checked too and pass. The last commit does the same for the tests that came with the container takeover feature (written while tests were excluded): a UUID operation id in the adopt route test, a typed `fetch` mock in `useUnmanagedContainers.test.tsx`, and the new `"adopt"` action in `lib/shared/__tests__/contracts.test.ts`.
 
 **tsconfig.json:** `allowJs: false` (the plain-JS `services/dbus-helper` sidecar is excluded from the TS project; its tests still run in Vitest), target `ES2022`, `noImplicitOverride` and `noFallthroughCasesInSwitch`.
 
@@ -88,8 +89,8 @@ This only protects future updates: the jump from 1.12 to 2.0 is run by the `upda
 
 ## Checklist
 
-- [x] `npm run test` passes (329 files, 1797 tests)
-- [x] `npm run lint` passes (0 errors; the 24 warnings are the ones already on `v2.0`)
+- [x] `npm run test` passes (340 files, 1849 tests)
+- [x] `npm run lint` passes (0 errors; the 197 `complexity` / `max-lines-per-function` / unused-var warnings are the ones already on `v2.0`; this PR adds none)
 - [x] If UI change — screenshot or description of how to verify included below
 
 Also checked on the combined branch: `npm run typecheck` (tsc 7, whole project including tests) is clean, and `npm run build` passes.

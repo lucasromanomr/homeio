@@ -6,7 +6,7 @@ This PR groups three changes to the System module. Each one is in its own commit
 2. **A fuller process list** — Monitor › Apps › System reads processes from `/proc`, shows threads, apps, totals and sortable columns, and no longer shows the host's processes in demo mode.
 3. **Backup options** — choose what a backup takes, skip folders, and run backups in the background with a progress card and a real Cancel.
 
-There is no database migration in any of them. Docs touched: `doc/modules/system.md` (new Processes and Backups sections, disk-health files) and `doc/api-reference.md`.
+Based on the current `v2.0` (after the clean-code refactor). There is no database migration in any of them. Docs touched: `doc/modules/system.md` (new Processes and Backups sections, disk-health files) and `doc/api-reference.md`.
 
 ---
 
@@ -105,6 +105,7 @@ Lets the user choose what a backup takes and skip big folders. Backups now run i
 - A run also stops before the disk fills.
 - `GET /api/v1/system/backups` returns `run`: running, since when, contents, bytes written, cancel requested, and how the last run ended (a dead process reads as interrupted).
 - The desktop shows a progress card above the taskbar (`modules/system/components/backup-run-indicator.tsx`, fed by `useBackupRun`) with Hide (per run) and Cancel (with a confirmation on its own row), and posts a desktop notification when the run ends (finished, cancelled or failed). The app menu's Back up now only starts the run and leaves the rest to the card. Settings shows the running backup with Stop and why the last one failed or was stopped.
+- On the client, the Settings side lives in `useBackupSection` (`modules/settings/hooks/backend/useBackupSection.ts`, behind `useSettingsBackend`): it no longer posts a "Backup Completed" notification when the request returns, exposes `run`, and saves `SystemBackupSettingsInput`. The Settings UI is `backup-section.tsx` (running/last-run notices and the contents card as their own components) and `backup-contents.tsx` (scope options and folder list split out of the dialog).
 
 **Encryption and off-site**
 - Off-site copies are made from the finished archive, so they leave out skipped folders too.
@@ -114,6 +115,7 @@ Lets the user choose what a backup takes and skip big folders. Backups now run i
 **API**
 - New: `GET /api/v1/system/backups/folders`, `DELETE /api/v1/system/backups/run`.
 - `PUT /settings` accepts optional `scope` / `excludedPaths` and answers 400 on an invalid folder.
+- The new folders route goes through `handleApiAction`; `POST`/`DELETE /run` keep the route's existing shell.
 - `POST /run` now answers 202 (409 for already running or unavailable on the host).
 
 There is no database migration: the schedule stays in `/etc/homeio/backup-schedule.json`. Docs: `doc/modules/system.md` (Backups) and `doc/api-reference.md`.
@@ -127,8 +129,8 @@ There is no database migration: the schedule stays in `/etc/homeio/backup-schedu
 
 ## Checklist
 
-- [x] `npm run test` passes (337 files, 1868 tests; new: disk-health rules, checker and counter parser, status-bar filter, `/proc` reader, process model, Monitor list, backup folders and run/cancel routes, backup service, progress card, `useBackupRun`, Settings contents dialog)
-- [x] `npm run lint` passes (0 errors; the 24 warnings are the ones already on `v2.0`); `npx tsc --noEmit` (0 errors) and `npm run build` pass
+- [x] `npm run test` passes (348 files, 1920 tests; new: disk-health rules, checker and counter parser, status-bar filter, `/proc` reader, process model, Monitor list, backup folders and run/cancel routes, backup service, progress card, `useBackupRun`, Settings contents dialog)
+- [x] `npm run lint` passes (0 errors; the 197 warnings are the ones already on `v2.0`: no new complexity or function-length warnings); `npx tsc --noEmit` (0 errors) and `npm run build` pass
 - [x] If UI change — screenshot or description of how to verify included below
 
 How to verify:
