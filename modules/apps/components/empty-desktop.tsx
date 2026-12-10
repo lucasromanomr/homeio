@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { formatBytesCompact } from "@/lib/client/format";
@@ -20,6 +21,7 @@ export function EmptyDesktop({
   onOpenStore: (appId?: string) => void;
   onRestore: () => void;
 }) {
+  const t = useT();
   const { data: user } = useCurrentUser();
   const { data: catalog } = useStoreCatalog();
   const { data: metrics } = useSystemMetrics();
@@ -44,17 +46,17 @@ export function EmptyDesktop({
 
   return (
     <section
-      aria-label="Your server is ready"
+      aria-label={t("Your server is ready")}
       className="glass-panel animate-homeio-in pointer-events-auto flex w-[min(780px,calc(100vw-32px))] flex-col gap-5 rounded-[32px] px-9 pt-[34px] pb-[30px] font-sans text-fg"
     >
       <div className="flex items-center gap-[18px]">
         <HomeioIcon name="homeio-box" size={84} className="animate-homeio-float" />
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-[32px] leading-tight font-extrabold tracking-[-0.02em]">
-            Your server is ready{name ? `, ${name}` : ""}
+            {name ? t("Your server is ready, {name}", { name }) : t("Your server is ready")}
           </h1>
           <span className="text-[15px] font-medium text-fg-2">
-            No app from the App Store yet. Start with one of these, or browse all {catalog?.apps.length ?? ""}.
+            {t("No app from the App Store yet. Start with one of these, or browse all {count}.", { count: catalog?.apps.length ?? "" })}
           </span>
         </div>
       </div>
@@ -87,13 +89,13 @@ export function EmptyDesktop({
           onClick={() => onOpenStore()}
           className="h-[52px] rounded-full bg-accent-fill px-5 text-[15px] font-extrabold text-white hover:brightness-110"
         >
-          Open App Store
+          {t("Open App Store")}
         </button>
         <button type="button" onClick={onRestore} className="text-sm font-bold text-link hover:underline">
-          Restore apps from a backup
+          {t("Restore apps from a backup")}
         </button>
         <span className="flex-1" />
-        {free ? <span className="text-[13px] font-semibold text-fg-2">{free} free on the data disk</span> : null}
+        {free ? <span className="text-[13px] font-semibold text-fg-2">{t("{size} free on the data disk", { size: free })}</span> : null}
       </div>
     </section>
   );

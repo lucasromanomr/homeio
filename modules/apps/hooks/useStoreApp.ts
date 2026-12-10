@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import type { StoreAppDetail } from "@/lib/shared/contracts/apps";
 import { queryKeys } from "@/lib/shared/query-keys";
@@ -26,7 +27,7 @@ export async function fetchStoreApp(appId: string) {
     });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
-      throw new Error("Failed to fetch store app (request timeout)");
+      throw new Error(translateNow("Failed to fetch store app (request timeout)"));
     }
     throw error;
   } finally {

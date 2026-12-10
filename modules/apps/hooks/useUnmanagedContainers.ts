@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   RemoveContainerResult,
@@ -80,7 +81,7 @@ export function useContainerDetails(name: string | null) {
   return useQuery({
     queryKey: ["docker", "container", name] as const,
     queryFn: async () =>
-      (await containerRequest<{ data: UnmanagedContainerDetails }>(containerPath(name!), "Failed to read the container", { cache: "no-store" })).data,
+      (await containerRequest<{ data: UnmanagedContainerDetails }>(containerPath(name!), translateNow("Failed to read the container"), { cache: "no-store" })).data,
     enabled: name !== null,
     staleTime: 10_000,
   });
@@ -93,7 +94,7 @@ export function useRemoveContainer() {
   return useMutation({
     mutationFn: async ({ containerName, deleteVolumes, deleteImage }: { containerName: string; deleteVolumes: boolean; deleteImage: boolean }) =>
       (
-        await containerRequest<{ data: RemoveContainerResult }>(`${containerPath(containerName)}/remove`, "Failed to remove the container", {
+        await containerRequest<{ data: RemoveContainerResult }>(`${containerPath(containerName)}/remove`, translateNow("Failed to remove the container"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ deleteVolumes, deleteImage }),
@@ -109,7 +110,7 @@ export function useAdoptContainer() {
 
   return useMutation({
     mutationFn: ({ containerName }: { containerName: string }) =>
-      containerRequest<{ appId: string; operationId: string }>(`${containerPath(containerName)}/adopt`, "Failed to take over the container", {
+      containerRequest<{ appId: string; operationId: string }>(`${containerPath(containerName)}/adopt`, translateNow("Failed to take over the container"), {
         method: "POST",
       }),
     onSuccess: () =>

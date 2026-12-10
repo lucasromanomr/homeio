@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { Check, Loader2, X } from "@/components/icons/platform-icons";
 import type { StoreAppDetail, StoreAppSummary } from "@/lib/shared/contracts/apps";
@@ -28,7 +29,7 @@ const CARD = "flex flex-col gap-4 rounded-[22px] bg-surface px-[22px] py-5 shado
 
 function sourceLine(app: StoreAppSummary) {
   const category = app.categories[0];
-  const from = app.sourceKind === "custom" ? "added by you" : `from the ${app.sourceName} catalogue`;
+  const from = app.sourceKind === "custom" ? translateNow("added by you") : translateNow("from the {source} catalogue", { source: app.sourceName });
   return [category, from].filter(Boolean).join(" · ");
 }
 
@@ -42,19 +43,20 @@ function OperationCard({
   operation: AppOperationState;
   onBackground: () => void;
 }) {
+  const t = useT();
   const percent = Math.max(2, Math.min(100, operation.progressPercent));
   const stepped = operation.action === "install" || operation.action === "update" || operation.action === "redeploy";
   const title = `${getStoreOperationActionLabel(operation.action)}…`;
 
   return (
-    <section aria-label={`${getStoreOperationActionLabel(operation.action)} ${app.name}`} className={CARD}>
+    <section aria-label={t("{action} {name}", { action: getStoreOperationActionLabel(operation.action), name: app.name })} className={CARD}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-extrabold">{title}</h2>
         <span className="text-sm font-bold text-fg-2 tabular-nums">{operation.progressPercent}%</span>
       </div>
       <div
         role="progressbar"
-        aria-label={`${title} ${app.name}`}
+        aria-label={t("{action} {name}", { action: title, name: app.name })}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={operation.progressPercent}
@@ -90,7 +92,7 @@ function OperationCard({
       ) : null}
       <div className="flex flex-wrap gap-2.5">
         <button type="button" onClick={onBackground} className={SECONDARY}>
-          Keep going in the background
+          {t("Keep going in the background")}
         </button>
       </div>
     </section>
@@ -115,18 +117,23 @@ function FailedCard({
   onRetryOnPort: (port: number) => void;
   onConfigure: () => void;
 }) {
+  const t = useT();
   const conflict = portConflict(operation.message);
   const freePort = conflict ? nextFreePort(conflict.port, [conflict.port, ...takenPorts]) : null;
   const host = typeof window !== "undefined" ? window.location.hostname : "homeio.local";
-  const why = conflict ? `Port ${conflict.port} is in use` : "Stopped here";
+  const why = conflict ? t("Port {port} is in use", { port: conflict.port }) : t("Stopped here");
   return (
     <section role="alert" className={cn(CARD, "border border-danger-edge")}>
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-extrabold">{app.name} didn’t start</h2>
+        <h2 className="text-lg font-extrabold">{t("{name} didn’t start", { name: app.name })}</h2>
         <span className="text-[15px] font-medium text-fg-2">
           {conflict
-            ? `Port ${conflict.port} is already used by ${conflict.owner ? ownerName(conflict.owner) : "another container"}, so ${app.name} could not open its web page.`
-            : (operation.message ?? "The install stopped before it finished.")}
+            ? t("Port {port} is already used by {owner}, so {name} could not open its web page.", {
+                port: conflict.port,
+                owner: conflict.owner ? ownerName(conflict.owner) : t("another container"),
+                name: app.name,
+              })
+            : (operation.message ?? t("The install stopped before it finished."))}
         </span>
       </div>
       <ol className="flex flex-col">
@@ -151,9 +158,9 @@ function FailedCard({
         <div className="flex items-center gap-3 rounded-[18px] bg-accent-soft px-4 py-3.5">
           <HomeioIcon name="network" size={34} />
           <span className="flex min-w-0 flex-col">
-            <span className="text-[15px] font-extrabold text-accent-ink">Use port {freePort} instead</span>
+            <span className="text-[15px] font-extrabold text-accent-ink">{t("Use port {freePort} instead", { freePort })}</span>
             <span className="text-[13px] font-semibold text-fg-2">
-              Nothing else changes. {app.name} opens at {host}:{freePort}.
+              {t("Nothing else changes. {name} opens at {host}:{freePort}.", { name: app.name, host, freePort })}
             </span>
           </span>
         </div>
@@ -162,19 +169,19 @@ function FailedCard({
         {freePort ? (
           <>
             <button type="button" onClick={() => onRetryOnPort(freePort)} className={PRIMARY}>
-              Use {freePort} and retry
+              {t("Use {freePort} and retry", { freePort })}
             </button>
             <button type="button" onClick={onConfigure} className={SECONDARY}>
-              Choose another port
+              {t("Choose another port")}
             </button>
           </>
         ) : (
           <>
             <button type="button" onClick={onRetry} className={PRIMARY}>
-              Try again
+              {t("Try again")}
             </button>
             <button type="button" onClick={onConfigure} className={SECONDARY}>
-              Change settings first
+              {t("Change settings first")}
             </button>
           </>
         )}
@@ -218,11 +225,12 @@ export function StoreAppPage({
   ownerName: (appId: string) => string;
   takenPorts: number[];
 }) {
+  const t = useT();
   const shown = detail ?? app;
   if (!shown) {
     return (
       <div className="flex flex-1 items-center justify-center text-[15px] font-semibold text-fg-2">
-        {isLoading ? <Loader2 className="size-6 animate-spin text-fg-3" /> : "This app is no longer in the store."}
+        {isLoading ? <Loader2 className="size-6 animate-spin text-fg-3" /> : t("This app is no longer in the store.")}
       </div>
     );
   }
@@ -235,22 +243,25 @@ export function StoreAppPage({
   const newVersion = shown.updateAvailable ? imageTag(shown.image) : null;
   const screenshots = detail?.screenshots.length ? detail.screenshots : shown.heroImageUrl ? [shown.heroImageUrl] : [];
   const facts = [
-    { k: "Version", v: version },
-    { k: "Category", v: shown.categories[0] ?? null },
-    { k: "Source", v: shown.sourceKind === "custom" ? "Added by you" : shown.sourceName },
-    { k: installed ? "Web address" : "Opens on", v: installed ? webAddressLabel(openUrl) : shown.webUiPort ? `Port ${shown.webUiPort}` : null },
+    { k: t("Version"), v: version },
+    { k: t("Category"), v: shown.categories[0] ?? null },
+    { k: t("Source"), v: shown.sourceKind === "custom" ? t("Added by you") : shown.sourceName },
+    {
+      k: installed ? t("Web address") : t("Opens on"),
+      v: installed ? webAddressLabel(openUrl) : shown.webUiPort ? t("Port {port}", { port: shown.webUiPort }) : null,
+    },
   ].filter((fact): fact is { k: string; v: string } => Boolean(fact.v));
 
   // The one big action beside the name, as on the app's page board.
   const mainAction = busy ? null : installed ? (
     openUrl ? (
       <a href={openUrl} target="_blank" rel="noreferrer" className={BIG}>
-        Open
+        {t("Open")}
       </a>
     ) : null
   ) : installFailed ? null : (
     <button type="button" onClick={onInstall} disabled={!detail} className={BIG}>
-      {failed ? "Try again" : "Install"}
+      {failed ? t("Try again") : t("Install")}
     </button>
   );
 
@@ -270,7 +281,7 @@ export function StoreAppPage({
               </span>
             ))}
             {installed ? (
-              <span className="flex h-[26px] items-center rounded-full bg-ok-soft px-2.5 text-[12.5px] font-bold text-ok-ink">Installed</span>
+              <span className="flex h-[26px] items-center rounded-full bg-ok-soft px-2.5 text-[12.5px] font-bold text-ok-ink">{t("Installed")}</span>
             ) : null}
           </div>
         </div>
@@ -308,13 +319,13 @@ export function StoreAppPage({
       ) : null}
 
       {screenshots.length > 0 ? (
-        <div aria-label="Screenshots" className="-mx-7 flex shrink-0 snap-x snap-mandatory gap-3.5 overflow-x-auto scroll-px-7 px-7 [scrollbar-width:none]">
+        <div aria-label={t("Screenshots")} className="-mx-7 flex shrink-0 snap-x snap-mandatory gap-3.5 overflow-x-auto scroll-px-7 px-7 [scrollbar-width:none]">
           {screenshots.map((src, at) => (
             <figure key={src} className="flex h-[262px] w-[min(640px,85%)] shrink-0 snap-start items-end justify-center overflow-hidden rounded-[26px] bg-accent-soft px-10 pt-7">
               {/* eslint-disable-next-line @next/next/no-img-element -- the catalogue's screenshot */}
               <img
                 src={src}
-                alt={`${shown.name} screenshot ${at + 1}`}
+                alt={t("{name} screenshot {number}", { name: shown.name, number: at + 1 })}
                 className="h-full w-full rounded-t-[14px] bg-surface object-cover object-left-top shadow-[0_10px_30px_rgba(0,0,0,0.18)]"
               />
             </figure>
@@ -323,11 +334,11 @@ export function StoreAppPage({
       ) : null}
 
       {busy || installFailed ? null : (
-        <section aria-label={`About ${shown.name}`} className="flex flex-col gap-3">
-          <h2 className="text-lg font-extrabold">About</h2>
+        <section aria-label={t("About {name}", { name: shown.name })} className="flex flex-col gap-3">
+          <h2 className="text-lg font-extrabold">{t("About")}</h2>
           {failed ? (
             <p role="alert" className="rounded-[16px] bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">
-              {getStoreOperationActionLabel(operation!.action)} didn’t finish
+              {t("{action} didn’t finish", { action: getStoreOperationActionLabel(operation!.action) })}
               {operation!.message ? `: ${operation!.message}` : "."}
             </p>
           ) : null}
@@ -343,21 +354,21 @@ export function StoreAppPage({
               <>
                 {shown.updateAvailable ? (
                   <button type="button" onClick={onUpdate} className={cn(PILL, "bg-accent-soft font-extrabold text-accent-ink hover:brightness-95")}>
-                    {newVersion ? `Update to ${newVersion}` : "Update"}
+                    {newVersion ? t("Update to {newVersion}", { newVersion }) : t("Update")}
                   </button>
                 ) : null}
                 <button type="button" onClick={onUninstall} className={QUIET_DANGER}>
-                  Uninstall
+                  {t("Uninstall")}
                 </button>
               </>
             ) : (
               <>
                 <button type="button" onClick={onConfigure} disabled={!detail} className={SECONDARY}>
-                  Change settings first
+                  {t("Change settings first")}
                 </button>
                 {shown.sourceKind === "custom" ? (
                   <button type="button" onClick={onRemoveCustom} disabled={removingCustom} className={QUIET_DANGER}>
-                    {removingCustom ? "Removing…" : "Remove from the store"}
+                    {removingCustom ? t("Removing…") : t("Remove from the store")}
                   </button>
                 ) : null}
               </>

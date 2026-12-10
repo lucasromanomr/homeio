@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg } from "@/lib/i18n";
 import { Loader2 } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
 import {
@@ -68,6 +69,7 @@ function SettingsEditor({
   initialState: ClassicConfigState;
   primaryServiceName?: string;
 }) {
+  const t = useT();
   const { saveAppSettings } = useSharedStoreActions();
   const [mode, setMode] = useState<"form" | "file">("form");
   const [draft, setDraft] = useState(initialCompose);
@@ -104,7 +106,7 @@ function SettingsEditor({
         primaryServiceName,
       });
       if (!parsed.state) {
-        setError("The file can’t be read, so it can’t be shown as a form. Fix it first.");
+        setError(t("The file can’t be read, so it can’t be shown as a form. Fix it first."));
         return;
       }
       setFormState(parsed.state);
@@ -128,7 +130,7 @@ function SettingsEditor({
       primaryServiceName,
     });
     if (!parsed.state) {
-      setError(parsed.error ?? "The file can’t be read.");
+      setError(parsed.error ?? t("The file can’t be read."));
       return;
     }
     setSaving(true);
@@ -145,7 +147,7 @@ function SettingsEditor({
       );
       onSaved?.();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "The settings weren’t saved.");
+      setError(failure instanceof Error ? failure.message : t("The settings weren’t saved."));
     } finally {
       setSaving(false);
     }
@@ -156,12 +158,12 @@ function SettingsEditor({
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex min-w-[min(100%,220px)] flex-1 flex-col gap-0.5">
           <span className="text-[13px] font-bold text-fg-2">{data.name}</span>
-          <h1 className="text-[30px] leading-tight font-extrabold tracking-[-0.02em]">Settings</h1>
+          <h1 className="text-[30px] leading-tight font-extrabold tracking-[-0.02em]">{t("Settings")}</h1>
         </div>
-        <div role="tablist" aria-label="Edit as" className="flex gap-0.5 rounded-[20px] bg-surface-2 p-1">
+        <div role="tablist" aria-label={t("Edit as")} className="flex gap-0.5 rounded-[20px] bg-surface-2 p-1">
           {(
             [
-              ["form", "Form"],
+              ["form", msg("Form")],
               ["file", "docker-compose.yml"],
             ] as const
           ).map(([id, label]) => (
@@ -176,7 +178,7 @@ function SettingsEditor({
                 mode === id ? "bg-surface font-extrabold shadow-[var(--shadow-hairline)]" : "font-semibold hover:bg-hover",
               )}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
@@ -215,8 +217,12 @@ function SettingsEditor({
         <span className={cn("size-[9px] shrink-0 rounded-full", changes > 0 ? "bg-accent-fill" : "bg-fg-3")} />
         <span className="min-w-0 flex-1 text-sm font-bold">
           {changes === 0
-            ? "No changes"
-            : `${changes} ${changes === 1 ? "change" : "changes"} · ${movesToHost ? "the app moves to the server’s network; " : ""}saving recreates the container, so it is offline for a moment`}
+            ? t("No changes")
+            : `${changes === 1 ? t("1 change") : t("{count} changes", { count: changes })} · ${
+                movesToHost
+                  ? t("the app moves to the server’s network; saving recreates the container, so it is offline for a moment")
+                  : t("saving recreates the container, so it is offline for a moment")
+              }`}
         </span>
         <button
           type="button"
@@ -224,7 +230,7 @@ function SettingsEditor({
           disabled={changes === 0 || saving}
           className="h-11 rounded-full bg-surface-2 px-[18px] text-sm font-bold hover:bg-surface-3 disabled:opacity-50"
         >
-          Discard
+          {t("Discard")}
         </button>
         <button
           type="button"
@@ -233,7 +239,7 @@ function SettingsEditor({
           className="flex h-11 items-center gap-2 rounded-full bg-accent-fill px-5 text-sm font-extrabold text-white hover:brightness-110 disabled:opacity-50"
         >
           {saving ? <Loader2 className="size-4 animate-spin" /> : null}
-          Save and restart
+          {t("Save and restart")}
         </button>
       </div>
     </div>
@@ -241,6 +247,7 @@ function SettingsEditor({
 }
 
 export function AppSettingsTab({ data, onSaved }: { data: AppWindowData; onSaved?: () => void }) {
+  const t = useT();
   const composeQuery = useAppCompose(data.appId, true, "installed");
   const compose = composeQuery.data?.compose;
   const primaryServiceName = composeQuery.data?.primaryServiceName;
@@ -272,15 +279,15 @@ export function AppSettingsTab({ data, onSaved }: { data: AppWindowData; onSaved
       <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
         <p className="text-[15px] font-semibold text-fg-2">
           {composeQuery.error instanceof Error && composeQuery.error.message.includes("installed_compose_missing")
-            ? "This app’s compose file is missing, so its settings can’t be shown."
-            : "The app’s compose file didn’t load."}
+            ? t("This app’s compose file is missing, so its settings can’t be shown.")
+            : t("The app’s compose file didn’t load.")}
         </p>
         <button
           type="button"
           onClick={() => void composeQuery.refetch()}
           className="h-11 rounded-full bg-surface-2 px-5 text-[15px] font-bold hover:bg-surface-3"
         >
-          Try again
+          {t("Try again")}
         </button>
       </div>
     );

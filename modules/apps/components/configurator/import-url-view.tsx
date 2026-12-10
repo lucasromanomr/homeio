@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 type ImportUrlViewProps = {
   url: string;
   /** Named sourceRef, not ref: React reserves `ref` and would not pass it through. */
@@ -14,11 +15,12 @@ type ImportUrlViewProps = {
  * the server anyway) — this view only collects where to look.
  */
 export function ImportUrlView({ url, sourceRef, name, onChange }: ImportUrlViewProps) {
+  const t = useT();
   return (
     <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="import-url" className="text-2xs font-medium text-muted-foreground">
-          Compose file URL
+          {t("Compose file URL")}
         </label>
         <input
           id="import-url"
@@ -29,27 +31,26 @@ export function ImportUrlView({ url, sourceRef, name, onChange }: ImportUrlViewP
           className="rounded-lg border border-glass-border bg-black/20 px-2.5 py-2 text-xs text-foreground outline-none transition-colors focus:border-primary/50"
         />
         <p className="text-2xs text-muted-foreground">
-          Point at the raw file, not the repository page. Private networks are refused unless
-          your server allows LAN sources.
+          {t("Point at the raw file, not the repository page. Private networks are refused unless your server allows LAN sources.")}
         </p>
       </div>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="import-name" className="text-2xs font-medium text-muted-foreground">
-          App name
+          {t("App name")}
         </label>
         <input
           id="import-name"
           value={name}
           onChange={(event) => onChange({ name: event.target.value })}
-          placeholder="Taken from the URL when left empty"
+          placeholder={t("Taken from the URL when left empty")}
           className="rounded-lg border border-glass-border bg-black/20 px-2.5 py-2 text-xs text-foreground outline-none transition-colors focus:border-primary/50"
         />
       </div>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="import-ref" className="text-2xs font-medium text-muted-foreground">
-          Pin to a commit or tag <span className="text-muted-foreground/60">(optional)</span>
+          {t("Pin to a commit or tag")} <span className="text-muted-foreground/60">{t("(optional)")}</span>
         </label>
         <input
           id="import-ref"
@@ -60,7 +61,7 @@ export function ImportUrlView({ url, sourceRef, name, onChange }: ImportUrlViewP
           className="rounded-lg border border-glass-border bg-black/20 px-2.5 py-2 text-xs text-foreground outline-none transition-colors focus:border-primary/50"
         />
         <p className="text-2xs text-muted-foreground">
-          Recorded with the app so a later re-import can tell whether upstream changed.
+          {t("Recorded with the app so a later re-import can tell whether upstream changed.")}
         </p>
       </div>
     </div>

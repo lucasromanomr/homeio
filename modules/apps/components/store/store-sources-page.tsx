@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import { AlertTriangle, Loader2, MoreHorizontal } from "@/components/icons/platform-icons";
 import {
@@ -33,6 +34,7 @@ function SourceCard({
   onRefresh: () => void;
   onRemove: () => void;
 }) {
+  const t = useT();
   const official = source.kind === "official";
   return (
     <article className="flex items-center gap-4 rounded-[22px] bg-surface px-[18px] py-4 shadow-[var(--shadow-hairline)]">
@@ -56,7 +58,7 @@ function SourceCard({
       </span>
       <span className="hidden shrink-0 flex-col items-end gap-0.5 @xl/store:flex">
         <span className="text-sm font-extrabold tabular-nums">
-          {source.enabled ? `${appCount} ${appCount === 1 ? "app" : "apps"}` : "—"}
+          {source.enabled ? (appCount === 1 ? t("1 app") : t("{count} apps", { count: appCount })) : "—"}
         </span>
         <span className="text-[12.5px] font-semibold text-fg-2">{formatSynced(source)}</span>
       </span>
@@ -65,22 +67,22 @@ function SourceCard({
         checked={source.enabled}
         disabled={pending}
         onCheckedChange={onToggle}
-        aria-label={`Use ${source.name}`}
+        aria-label={t("Use {name}", { name: source.name })}
       />
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label={`More for ${source.name}`}
+          aria-label={t("More for {name}", { name: source.name })}
           className="flex size-[34px] shrink-0 items-center justify-center rounded-full text-fg-2 hover:bg-hover hover:text-fg"
         >
           <MoreHorizontal className="size-[18px]" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem disabled={!source.enabled || pending} onSelect={onRefresh}>
-            Sync now
+            {t("Sync now")}
           </DropdownMenuItem>
           {!official ? (
             <DropdownMenuItem variant="destructive" disabled={pending} onSelect={onRemove}>
-              Remove
+              {t("Remove")}
             </DropdownMenuItem>
           ) : null}
         </DropdownMenuContent>
@@ -90,6 +92,7 @@ function SourceCard({
 }
 
 function AddSourceDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const { addSource } = useStoreSourceActions();
   const [address, setAddress] = useState("");
   const error = addSource.error instanceof Error ? addSource.error.message : null;
@@ -103,7 +106,7 @@ function AddSourceDialog({ onClose }: { onClose: () => void }) {
       <form
         role="dialog"
         aria-modal="true"
-        aria-label="Add a source"
+        aria-label={t("Add a source")}
         data-state="open"
         className="homeio-anim-dialog flex max-h-full w-full max-w-[520px] flex-col gap-3.5 overflow-y-auto rounded-[28px] bg-surface p-6 text-fg shadow-[var(--shadow-panel)]"
         onClick={(event) => event.stopPropagation()}
@@ -119,12 +122,12 @@ function AddSourceDialog({ onClose }: { onClose: () => void }) {
           addSource.mutate({ url: address.trim() }, { onSuccess: onClose });
         }}
       >
-        <h3 className="text-[22px] font-extrabold">Add an app source</h3>
+        <h3 className="text-[22px] font-extrabold">{t("Add an app source")}</h3>
         <p className="text-sm font-medium text-fg-2">
-          Paste the address of a store. CasaOS community stores work as they are, including their icons and screenshots.
+          {t("Paste the address of a store. CasaOS community stores work as they are, including their icons and screenshots.")}
         </p>
         <label className="flex flex-col gap-1.5 text-[13px] font-bold">
-          Address
+          {t("Address")}
           <input
             autoFocus
             type="url"
@@ -137,12 +140,12 @@ function AddSourceDialog({ onClose }: { onClose: () => void }) {
         </label>
         <div className="flex items-start gap-2.5 rounded-[16px] bg-warn-soft px-3.5 py-3 text-[13px] font-semibold text-warn-ink">
           <AlertTriangle className="mt-px size-[18px] shrink-0" />
-          Community sources are not reviewed by Homeio. Apps from them are marked so you can tell.
+          {t("Community sources are not reviewed by Homeio. Apps from them are marked so you can tell.")}
         </div>
         {error ? <p className="text-[13px] font-semibold text-danger-ink">{error}</p> : null}
         <div className="flex justify-end gap-2.5 pt-1">
           <button type="button" onClick={onClose} className={cn(PILL, "bg-surface-2 hover:bg-surface-3")}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="submit"
@@ -150,7 +153,7 @@ function AddSourceDialog({ onClose }: { onClose: () => void }) {
             className={cn(PILL, "bg-accent-fill font-extrabold text-white hover:brightness-110")}
           >
             {addSource.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-            {addSource.isPending ? "Reading the store…" : "Add source"}
+            {addSource.isPending ? t("Reading the store…") : t("Add source")}
           </button>
         </div>
       </form>
@@ -170,6 +173,7 @@ export function StoreSourcesPage({
   isLoading: boolean;
   error: string | null;
 }) {
+  const t = useT();
   const { updateSource, refreshSource, removeSource } = useStoreSourceActions();
   const [adding, setAdding] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -187,21 +191,21 @@ export function StoreSourcesPage({
     null;
 
   const report = (failure: unknown) =>
-    setActionError(failure instanceof Error ? failure.message : "That didn’t work. Try again.");
+    setActionError(failure instanceof Error ? failure.message : t("That didn’t work. Try again."));
 
   return (
     <>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-[22px]">
         <StorePageHeader
-          title="App sources"
-          subtitle="Homeio reads app stores in its own format and in CasaOS format"
+          title={t("App sources")}
+          subtitle={t("Homeio reads app stores in its own format and in CasaOS format")}
         >
           <button
             type="button"
             onClick={() => setAdding(true)}
             className={cn(PILL, "bg-accent-fill font-extrabold text-white hover:brightness-110")}
           >
-            Add a source
+            {t("Add a source")}
           </button>
         </StorePageHeader>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import type { StoreAppDetail } from "@/lib/shared/contracts/apps";
 import type { AppActionTarget } from "@/modules/apps/components/app-grid-presenters";
 import { ClassicFormView } from "@/modules/apps/components/configurator/classic-form-view";
@@ -60,18 +61,19 @@ function submitErrorMessage(error: unknown) {
   if (error instanceof ComposeConflictsError) {
     return error.conflicts.map((conflict) => conflict.detail).join(" · ");
   }
-  return error instanceof Error ? error.message : "Unable to submit app configuration.";
+  return error instanceof Error ? error.message : translateNow("Unable to submit app configuration.");
 }
 
 type InstallOperation = { status: string; step?: string | null; progressPercent: number };
 
 function InstallProgress({ operation }: { operation: InstallOperation }) {
+  const t = useT();
   const label =
     operation.status === "success"
-      ? "Installation complete"
+      ? t("Installation complete")
       : operation.status === "error"
-        ? "Installation failed"
-        : operation.step || "Installing…";
+        ? t("Installation failed")
+        : operation.step || t("Installing…");
   const barColor =
     operation.status === "success"
       ? "bg-status-green"
@@ -94,7 +96,7 @@ function InstallProgress({ operation }: { operation: InstallOperation }) {
       </div>
       {operation.status === "success" ? (
         <span className="text-2xs text-status-green">
-          Installed successfully — closing window…
+          {t("Installed successfully — closing window…")}
         </span>
       ) : null}
     </div>
@@ -102,8 +104,8 @@ function InstallProgress({ operation }: { operation: InstallOperation }) {
 }
 
 function submitButtonLabel(context: AppConfiguratorContext, isSaving: boolean) {
-  if (context === "installed_edit") return isSaving ? "Saving..." : "Save";
-  return isSaving ? "Installing..." : "Install";
+  if (context === "installed_edit") return isSaving ? translateNow("Saving…") : translateNow("Save");
+  return isSaving ? translateNow("Installing…") : translateNow("Install");
 }
 
 function defaultViewForContext(
@@ -117,9 +119,11 @@ function titleForContext(
   context: AppConfiguratorContext,
   currentTitle: string,
 ) {
-  if (context === "installed_edit") return `${currentTitle || "App"} Settings`;
-  if (context === "catalog_install") return `Install ${currentTitle || "App"}`;
-  return "Install Custom App";
+  if (context === "installed_edit")
+    return currentTitle ? translateNow("{name} Settings", { name: currentTitle }) : translateNow("App Settings");
+  if (context === "catalog_install")
+    return currentTitle ? translateNow("Install {name}", { name: currentTitle }) : translateNow("Install App");
+  return translateNow("Install Custom App");
 }
 
 export function AppConfiguratorPanel({
@@ -145,6 +149,7 @@ export function AppConfiguratorPanel({
     initialClassicState,
     initialDockerRunState,
   } = useConfiguratorSeed({ context, target, template, customDefaults });
+  const t = useT();
 
   const [activeView, setActiveView] = useState<ConfiguratorView>(
     defaultViewForContext(context),
@@ -182,7 +187,7 @@ export function AppConfiguratorPanel({
     }
 
     if (installingOperation.status === "error") {
-      setSaveError(installingOperation.message ?? "Installation failed");
+      setSaveError(installingOperation.message ?? translateNow("Installation failed"));
       setInstallingAppId(null);
     }
   }, [installingAppId, installingOperation, onClose]);
@@ -390,22 +395,21 @@ export function AppConfiguratorPanel({
 
       {shouldBlockOnTemplateLoading ? (
         <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-          Loading app configuration...
+          {t("Loading app configuration...")}
         </div>
       ) : (
         <>
           {context === "installed_edit" && composeQuery.isError ? (
             <div className="mx-3 mt-2 rounded-lg border border-status-red/40 bg-status-red/10 px-2 py-1 text-2xs text-status-red">
               {String(composeQuery.error).includes("installed_compose_missing")
-                ? "Installed compose file is unavailable for this app."
-                : "Unable to load compose source for this app."}
+                ? t("Installed compose file is unavailable for this app.")
+                : t("Unable to load compose source for this app.")}
             </div>
           ) : null}
 
           {context !== "custom_install" && !effectiveTemplate ? (
             <div className="mx-3 mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-2xs text-amber-200">
-              App template metadata is unavailable. You can still edit and
-              submit manually.
+              {t("App template metadata is unavailable. You can still edit and submit manually.")}
             </div>
           ) : null}
 
@@ -478,11 +482,11 @@ export function AppConfiguratorPanel({
                 <span className="truncate text-xs text-status-red">{saveError}</span>
               ) : context === "installed_edit" ? (
                 <span className="text-xs text-muted-foreground">
-                  {isSaving ? "Applying changes…" : "Edit and save to redeploy"}
+                  {isSaving ? t("Applying changes…") : t("Edit and save to redeploy")}
                 </span>
               ) : (
                 <span className="text-xs text-muted-foreground">
-                  {didSave ? "Installation started" : "Configure settings before installing"}
+                  {didSave ? t("Installation started") : t("Configure settings before installing")}
                 </span>
               )}
             </div>

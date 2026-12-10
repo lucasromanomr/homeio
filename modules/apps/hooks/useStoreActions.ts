@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow, msg } from "@/lib/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -121,7 +122,7 @@ function conflictErrorFrom(payload: ErrorResponsePayload | null) {
   const conflicts = (payload as { conflicts?: ComposeConflictDetail[] } | null)?.conflicts;
   if (!Array.isArray(conflicts) || conflicts.length === 0) return null;
   return new ComposeConflictsError(
-    payload?.error?.trim() || "This app conflicts with something already installed",
+    payload?.error?.trim() || translateNow("This app conflicts with something already installed"),
     conflicts,
   );
 }
@@ -130,7 +131,7 @@ function riskErrorFrom(payload: ErrorResponsePayload | null) {
   const risks = (payload as { risks?: ComposeRiskDetail[] } | null)?.risks;
   if (!Array.isArray(risks) || risks.length === 0) return null;
   return new ComposeRisksError(
-    payload?.error?.trim() || "This compose file asks for privileged access",
+    payload?.error?.trim() || translateNow("This compose file asks for privileged access"),
     risks,
   );
 }
@@ -182,28 +183,28 @@ function isTerminalStatus(status: StoreOperation["status"]) {
   return status === "success" || status === "error";
 }
 
-const ACTION_OUTCOME_LABEL: Record<StoreOperationAction, string> = {
-  install: "install",
-  update: "update",
-  redeploy: "redeploy",
-  uninstall: "uninstall",
-  start: "start",
-  stop: "stop",
-  restart: "restart",
-  "check-updates": "check for updates on",
-  adopt: "take over",
+const ACTION_FAILURE_MESSAGE: Record<StoreOperationAction, string> = {
+  install: msg("Failed to install {name}"),
+  update: msg("Failed to update {name}"),
+  redeploy: msg("Failed to redeploy {name}"),
+  uninstall: msg("Failed to uninstall {name}"),
+  start: msg("Failed to start {name}"),
+  stop: msg("Failed to stop {name}"),
+  restart: msg("Failed to restart {name}"),
+  "check-updates": msg("Failed to check for updates on {name}"),
+  adopt: msg("Failed to take over {name}"),
 };
 
-const ACTION_SUCCESS_LABEL: Record<StoreOperationAction, string> = {
-  install: "installed",
-  update: "updated",
-  redeploy: "redeployed",
-  uninstall: "uninstalled",
-  start: "started",
-  stop: "stopped",
-  restart: "restarted",
-  "check-updates": "checked for updates",
-  adopt: "taken over",
+const ACTION_SUCCESS_MESSAGE: Record<StoreOperationAction, string> = {
+  install: msg("{name} installed"),
+  update: msg("{name} updated"),
+  redeploy: msg("{name} redeployed"),
+  uninstall: msg("{name} uninstalled"),
+  start: msg("{name} started"),
+  stop: msg("{name} stopped"),
+  restart: msg("{name} restarted"),
+  "check-updates": msg("{name} checked for updates"),
+  adopt: msg("{name} taken over"),
 };
 
 function mapOperationToState(operation: StoreOperation): AppOperationState {
@@ -311,11 +312,11 @@ export function useStoreActions(): StoreActionsHandle {
       installed?.find((app) => app.id === state.appId)?.name ?? appNamesAtStart.current.get(state.appId) ?? state.appId;
 
     if (state.status === "success") {
-      toast.success(`${name} ${ACTION_SUCCESS_LABEL[state.action]}`);
+      toast.success(translateNow(ACTION_SUCCESS_MESSAGE[state.action], { name }));
       return;
     }
 
-    toast.error(`Failed to ${ACTION_OUTCOME_LABEL[state.action]} ${name}`, {
+    toast.error(translateNow(ACTION_FAILURE_MESSAGE[state.action], { name }), {
       description: state.message ?? undefined,
     });
   }, [queryClient]);
@@ -526,7 +527,7 @@ export function useStoreActions(): StoreActionsHandle {
                     status: event.status,
                     progressPercent: event.progressPercent,
                     currentStep: event.step,
-                    errorMessage: event.status === "error" ? (event.message ?? "Operation failed") : null,
+                    errorMessage: event.status === "error" ? (event.message ?? translateNow("Operation failed")) : null,
                     updatedAt: event.timestamp,
                   }
                 : null,

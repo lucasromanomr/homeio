@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, uiLocale } from "@/lib/i18n";
 import { useState } from "react";
 import { Download, RefreshCw } from "@/components/icons/platform-icons";
 
@@ -19,7 +20,7 @@ type CheckState =
 function formatWhen(value: string | null) {
   if (!value) return null;
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toLocaleDateString();
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toLocaleDateString(uiLocale());
 }
 
 /**
@@ -28,6 +29,7 @@ function formatWhen(value: string | null) {
  * runs the risk gate again.
  */
 export function CustomAppSourceActions({ appId, disabled = false }: CustomAppSourceActionsProps) {
+  const t = useT();
   const [state, setState] = useState<CheckState>({ phase: "idle" });
 
   async function check() {
@@ -50,7 +52,7 @@ export function CustomAppSourceActions({ appId, disabled = false }: CustomAppSou
       }
 
       if (!response.ok || !payload.data) {
-        setState({ phase: "error", message: payload.error ?? "Could not check for updates" });
+        setState({ phase: "error", message: payload.error ?? t("Could not check for updates") });
         return;
       }
 
@@ -60,7 +62,7 @@ export function CustomAppSourceActions({ appId, disabled = false }: CustomAppSou
           : { phase: "unchanged", lastImportedAt: payload.data.lastImportedAt },
       );
     } catch {
-      setState({ phase: "error", message: "Could not reach the server" });
+      setState({ phase: "error", message: t("Could not reach the server") });
     }
   }
 
@@ -76,7 +78,7 @@ export function CustomAppSourceActions({ appId, disabled = false }: CustomAppSou
           className="flex h-9 items-center justify-center gap-1.5 rounded-full bg-surface-2 px-4 text-sm font-bold text-fg transition-colors hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <RefreshCw className={`size-3.5 ${state.phase === "checking" ? "animate-spin" : ""}`} />
-          {state.phase === "checking" ? "Checking…" : "Check source"}
+          {state.phase === "checking" ? t("Checking…") : t("Check source")}
         </button>
 
         <a
@@ -84,26 +86,25 @@ export function CustomAppSourceActions({ appId, disabled = false }: CustomAppSou
           download
           className="flex h-9 items-center justify-center gap-1.5 rounded-full bg-surface-2 px-4 text-sm font-bold text-fg transition-colors hover:bg-surface-3"
         >
-          <Download className="size-3.5" /> Export
+          <Download className="size-3.5" /> {t("Export")}
         </a>
       </div>
 
       {state.phase === "unchanged" && (
         <p className="text-[13px] font-semibold text-fg-2">
-          Up to date with its source{importedOn ? ` · imported ${importedOn}` : ""}.
+          {t("Up to date with its source")}{importedOn ? t(" · imported {importedOn}", { importedOn }) : ""}.
         </p>
       )}
 
       {state.phase === "changed" && (
         <p className="text-[13px] font-semibold text-warn-ink">
-          The source has changed since this was imported. Import it again from the same URL to
-          take the update — you will be shown what it asks for before it installs.
+          {t("The source has changed since this was imported. Import it again from the same URL to take the update — you will be shown what it asks for before it installs.")}
         </p>
       )}
 
       {state.phase === "not_imported" && (
         <p className="text-[13px] font-semibold text-fg-2">
-          This app was pasted rather than imported, so there is no source to check.
+          {t("This app was pasted rather than imported, so there is no source to check.")}
         </p>
       )}
 

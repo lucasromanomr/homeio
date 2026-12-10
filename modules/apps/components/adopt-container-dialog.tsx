@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, withNodes } from "@/lib/i18n";
 import { AppTile } from "@/components/icons/homeio-icon";
 import { AlertTriangle, Check, Container } from "@/components/icons/platform-icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -31,19 +32,30 @@ export function ContainerDialogHeader({ iconUrl, title, children }: { iconUrl: s
 
 function foundRows(details: UnmanagedContainerDetails) {
   const rows: [string, string[]][] = [];
-  if (details.projectContainers.length > 1) rows.push(["Containers", details.projectContainers]);
-  rows.push(["Image", [details.image]]);
-  if (details.ports.length) rows.push(["Ports", details.ports]);
+  if (details.projectContainers.length > 1) rows.push([translateNow("Containers"), details.projectContainers]);
+  rows.push([translateNow("Image"), [details.image]]);
+  if (details.ports.length) rows.push([translateNow("Ports"), details.ports]);
   if (details.mounts.length) {
-    rows.push(["Data", details.mounts.map((m) => (m.kind === "volume" ? `volume ${m.source} → ${m.target}` : `${m.source} → ${m.target}`))]);
+    rows.push([
+      translateNow("Data"),
+      details.mounts.map((m) =>
+        m.kind === "volume"
+          ? translateNow("volume {source} → {target}", { source: m.source, target: m.target })
+          : `${m.source} → ${m.target}`,
+      ),
+    ]);
   }
-  const settings = [details.restart ? `restart ${details.restart}` : null, details.envCount ? `${details.envCount} environment values` : null];
-  if (settings.some(Boolean)) rows.push(["Settings", settings.filter((line): line is string => line !== null)]);
-  rows.push(["Started by", [details.composeWorkingDir ? `docker compose · ${details.composeWorkingDir}` : "docker run"]]);
+  const settings = [
+    details.restart ? translateNow("restart {policy}", { policy: details.restart }) : null,
+    details.envCount ? translateNow("{count} environment values", { count: details.envCount }) : null,
+  ];
+  if (settings.some(Boolean)) rows.push([translateNow("Settings"), settings.filter((line): line is string => line !== null)]);
+  rows.push([translateNow("Started by"), [details.composeWorkingDir ? `docker compose · ${details.composeWorkingDir}` : "docker run"]]);
   return rows;
 }
 
 function FoundDetails({ details, displayName }: { details: UnmanagedContainerDetails; displayName: string }) {
+  const t = useT();
   const several = details.projectContainers.length > 1;
   const hostPort = details.ports[0]?.split(" → ")[0];
   return (
@@ -66,14 +78,22 @@ function FoundDetails({ details, displayName }: { details: UnmanagedContainerDet
         <div className="flex gap-3 rounded-2xl bg-warn-soft px-4 py-3.5 text-warn-ink">
           <AlertTriangle className="mt-px size-5 shrink-0" />
           <span className="text-sm leading-normal font-semibold text-fg">
-            A compose file in <span className={MONO}>{details.composeWorkingDir}</span> started it. Afterwards, don’t run{" "}
-            <span className={MONO}>docker compose up</span> there again, or two copies of {displayName}{" "}
-            {hostPort ? `will fight over port ${hostPort}.` : "will run at once."}
+            {withNodes(
+              hostPort
+                ? t("A compose file in {dir} started it. Afterwards, don’t run {command} there again, or two copies of {name} will fight over port {port}.", { name: displayName, port: hostPort })
+                : t("A compose file in {dir} started it. Afterwards, don’t run {command} there again, or two copies of {name} will run at once.", { name: displayName }),
+              {
+                dir: <span className={MONO}>{details.composeWorkingDir}</span>,
+                command: <span className={MONO}>docker compose up</span>,
+              },
+            )}
           </span>
         </div>
       ) : null}
       <span className="text-sm font-semibold text-fg-2">
-        {displayName} stops for about 20 seconds while {several ? "its containers are" : "its container is"} rebuilt.
+        {several
+          ? t("{name} stops for about 20 seconds while its containers are rebuilt.", { name: displayName })
+          : t("{name} stops for about 20 seconds while its container is rebuilt.", { name: displayName })}
       </span>
     </>
   );
@@ -85,11 +105,12 @@ function TakeoverSteps({ operation, displayName, several }: { operation: StoreOp
   const stepIndex = STEPS.indexOf(operation?.currentStep as (typeof STEPS)[number]);
   if (stepIndex > reached) setReached(stepIndex);
   const failed = operation?.status === "error";
+  const t = useT();
   const labels = {
-    read: "Read how it runs",
-    saved: "Saved it as a Homeio app",
-    rebuild: several ? "Rebuilding the containers" : "Rebuilding the container",
-    check: `Checking ${displayName} opens`,
+    read: t("Read how it runs"),
+    saved: t("Saved it as a Homeio app"),
+    rebuild: several ? t("Rebuilding the containers") : t("Rebuilding the container"),
+    check: t("Checking {name} opens", { name: displayName }),
   };
 
   return (
@@ -120,13 +141,13 @@ function TakeoverSteps({ operation, displayName, several }: { operation: StoreOp
       </ol>
       {failed ? (
         <p role="alert" className={ALERT}>
-          {operation?.errorMessage ?? "The takeover didn’t finish."}
+          {operation?.errorMessage ?? t("The takeover didn’t finish.")}
         </p>
       ) : (
         <p className="text-sm leading-normal font-semibold text-fg-2">
           {several
-            ? "If the new containers don’t start, Homeio puts the old ones back as they were."
-            : "If the new container doesn’t start, Homeio puts the old one back as it was."}
+            ? t("If the new containers don’t start, Homeio puts the old ones back as they were.")
+            : t("If the new container doesn’t start, Homeio puts the old one back as it was.")}
         </p>
       )}
     </>
@@ -150,6 +171,7 @@ export function AdoptContainerDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   const details = useContainerDetails(open ? containerName : null);
   const adopt = useAdoptContainer();
   const operationId = adopt.data?.operationId ?? null;
@@ -158,7 +180,7 @@ export function AdoptContainerDialog({
 
   useEffect(() => {
     if (operation?.status !== "success") return;
-    toast.success(`${displayName} is now managed by Homeio`);
+    toast.success(translateNow("{name} is now managed by Homeio", { name: displayName }));
     onOpenChange(false);
   }, [operation?.status, displayName, onOpenChange]);
 
@@ -167,23 +189,23 @@ export function AdoptContainerDialog({
       <DialogContent showCloseButton={false} className="gap-[18px] p-7 pb-6 font-sans sm:max-w-[620px]">
         {operationId ? (
           <>
-            <ContainerDialogHeader iconUrl={iconUrl} title={`Taking over ${displayName}`}>
-              About 20 seconds. You can close this, it keeps going.
+            <ContainerDialogHeader iconUrl={iconUrl} title={t("Taking over {name}", { name: displayName })}>
+              {t("About 20 seconds. You can close this, it keeps going.")}
             </ContainerDialogHeader>
             <TakeoverSteps operation={operation} displayName={displayName} several={count > 1} />
             <div className="flex items-center gap-2.5">
               <span className="flex-1" />
               <button type="button" onClick={() => onOpenChange(false)} className={NEUTRAL_BUTTON}>
-                Close
+                {t("Close")}
               </button>
             </div>
           </>
         ) : (
           <>
-            <ContainerDialogHeader iconUrl={iconUrl} title={`Let Homeio manage ${displayName}`}>
+            <ContainerDialogHeader iconUrl={iconUrl} title={t("Let Homeio manage {name}", { name: displayName })}>
               {count > 1
-                ? `Homeio rebuilds its ${count} containers from how they run now. Their data stays where it is.`
-                : "Homeio rebuilds the container from how it runs now. Its data stays where it is."}
+                ? t("Homeio rebuilds its {count} containers from how they run now. Their data stays where it is.", { count })
+                : t("Homeio rebuilds the container from how it runs now. Its data stays where it is.")}
             </ContainerDialogHeader>
             {details.data ? (
               <FoundDetails details={details.data} displayName={displayName} />
@@ -192,7 +214,7 @@ export function AdoptContainerDialog({
                 {details.error.message}
               </p>
             ) : (
-              <Spinner size={22} label="Reading how it runs" />
+              <Spinner size={22} label={t("Reading how it runs")} />
             )}
             {adopt.error ? (
               <p role="alert" className={ALERT}>
@@ -202,7 +224,7 @@ export function AdoptContainerDialog({
             <div className="flex items-center gap-2.5">
               <span className="flex-1" />
               <button type="button" onClick={() => onOpenChange(false)} className={NEUTRAL_BUTTON}>
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 type="button"
@@ -210,7 +232,7 @@ export function AdoptContainerDialog({
                 onClick={() => adopt.mutate({ containerName })}
                 className="h-11 rounded-full bg-accent-fill px-[22px] text-[15px] font-extrabold text-white hover:brightness-110 disabled:opacity-50"
               >
-                {adopt.isPending ? "Starting…" : "Manage with Homeio"}
+                {adopt.isPending ? t("Starting…") : t("Manage with Homeio")}
               </button>
             </div>
           </>

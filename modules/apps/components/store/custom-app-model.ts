@@ -1,4 +1,5 @@
 import yaml from "js-yaml";
+import { t as translateNow, msg } from "@/lib/i18n";
 import { convertDockerRunToCompose } from "@/lib/shared/docker-run";
 import {
   safeComposeToClassicState,
@@ -24,24 +25,24 @@ export const STARTER_COMPOSE = `services:
 export const STARTER_RUN = "docker run -d --name my-app -p 8080:80 nginx:latest";
 
 export function readCompose(draft: string): ComposeReading {
-  if (!draft.trim()) return { ok: false, error: "Paste a docker-compose.yml" };
+  if (!draft.trim()) return { ok: false, error: translateNow("Paste a docker-compose.yml") };
   let services: Record<string, unknown> = {};
   try {
     const parsed = yaml.load(draft) as { services?: Record<string, unknown> } | null;
     services = parsed && typeof parsed === "object" && parsed.services && typeof parsed.services === "object" ? parsed.services : {};
   } catch (error) {
     const reason = error instanceof yaml.YAMLException ? error.reason : null;
-    return { ok: false, error: reason ? `Not valid YAML: ${reason}` : "Not valid YAML" };
+    return { ok: false, error: reason ? translateNow("Not valid YAML: {reason}", { reason }) : translateNow("Not valid YAML") };
   }
   const names = Object.keys(services);
-  if (names.length === 0) return { ok: false, error: "No services in this file" };
+  if (names.length === 0) return { ok: false, error: translateNow("No services in this file") };
 
   const result = safeComposeToClassicState({
     composeDraft: draft,
     seed: { title: "", iconUrl: "" },
   });
-  if (!result.state) return { ok: false, error: result.error ?? "Not a compose file Homeio can read" };
-  if (!result.state.dockerImage) return { ok: false, error: "The service has no image" };
+  if (!result.state) return { ok: false, error: result.error ?? translateNow("Not a compose file Homeio can read") };
+  if (!result.state.dockerImage) return { ok: false, error: translateNow("The service has no image") };
   return { ok: true, serviceCount: names.length, serviceName: names[0]!, state: result.state };
 }
 
@@ -50,12 +51,12 @@ export type RunReading =
   | { ok: false; error: string };
 
 export function readDockerRun(command: string): RunReading {
-  if (!command.trim()) return { ok: false, error: "Paste a docker run command" };
+  if (!command.trim()) return { ok: false, error: translateNow("Paste a docker run command") };
   let compose: string;
   try {
     compose = convertDockerRunToCompose(command, "app");
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message.replace(/^Invalid docker run command: /, "") : "Can’t read this command" };
+    return { ok: false, error: error instanceof Error ? error.message.replace(/^Invalid docker run command: /, "") : translateNow("Can’t read this command") };
   }
   const reading = readCompose(compose);
   if (!reading.ok) return reading;
@@ -84,14 +85,15 @@ export function suggestName(serviceName: string | null, image: string) {
 }
 
 export const RESTART_LABELS: Record<string, string> = {
-  "unless-stopped": "Unless stopped",
-  always: "Always",
-  "on-failure": "If it crashes",
-  no: "Never",
+  "unless-stopped": msg("Unless stopped"),
+  always: msg("Always"),
+  "on-failure": msg("If it crashes"),
+  no: msg("Never"),
 };
 
 export function restartLabel(policy: string) {
-  return RESTART_LABELS[policy] ?? policy;
+  const label = RESTART_LABELS[policy];
+  return label ? translateNow(label) : policy;
 }
 
 /** Variables with no value yet, or still pointing at a ${VARIABLE} nobody set. */
@@ -108,28 +110,30 @@ export function foundRows(state: ClassicConfigState, host: string): FoundRow[] {
   const port = state.ports[0];
   const folder = state.volumes[0];
   const missing = variablesNeedingValue(state);
-  const rows: FoundRow[] = [{ k: "Image", v: state.dockerImage }];
+  const rows: FoundRow[] = [{ k: translateNow("Image"), v: state.dockerImage }];
   rows.push({
-    k: "Web page",
-    v: port ? `Port ${port.container || port.host} → ${host}:${port.host || port.container}` : "None published",
+    k: translateNow("Web page"),
+    v: port
+      ? translateNow("Port {container} → {address}", { container: port.container || port.host, address: `${host}:${port.host || port.container}` })
+      : translateNow("None published"),
   });
   rows.push({
-    k: "Data",
+    k: translateNow("Data"),
     v: folder
-      ? `${folder.host || "a volume"} → ${folder.container}${state.volumes.length > 1 ? ` (+${state.volumes.length - 1})` : ""}`
-      : "None, nothing is kept",
+      ? `${folder.host || translateNow("a volume")} → ${folder.container}${state.volumes.length > 1 ? ` (+${state.volumes.length - 1})` : ""}`
+      : translateNow("None, nothing is kept"),
   });
   rows.push({
-    k: "Variables",
+    k: translateNow("Variables"),
     v:
       state.envVars.length === 0
-        ? "None"
+        ? translateNow("None")
         : missing.length > 0
-          ? `${state.envVars.length} · ${missing.length} ${missing.length === 1 ? "needs" : "need"} a value`
+          ? `${state.envVars.length} · ${missing.length === 1 ? translateNow("1 needs a value") : translateNow("{count} need a value", { count: missing.length })}`
           : String(state.envVars.length),
     warn: missing.length > 0 ? missing.join(", ") : undefined,
   });
-  rows.push({ k: "Restart", v: state.restartPolicy });
+  rows.push({ k: translateNow("Restart"), v: state.restartPolicy });
   return rows;
 }
 

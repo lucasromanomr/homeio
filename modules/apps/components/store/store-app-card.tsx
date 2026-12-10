@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { AppTile, HomeioIcon } from "@/components/icons/homeio-icon";
 import { Loader2 } from "@/components/icons/platform-icons";
 import type { StoreAppSummary } from "@/lib/shared/contracts/apps";
@@ -41,6 +42,7 @@ export function StoreAppAction({
   onUpdate: () => void;
   onShow: () => void;
 }) {
+  const t = useT();
   if (isOperationBusy(operation)) {
     return (
       <button type="button" onClick={onShow} className={cn(SMALL_PILL, "bg-accent-soft text-accent-ink")}>
@@ -52,7 +54,7 @@ export function StoreAppAction({
   if (operation?.status === "error" || app.status === "error") {
     return (
       <button type="button" onClick={onShow} className={cn(SMALL_PILL, "bg-danger-soft text-danger-ink")}>
-        Failed
+        {t("Failed")}
       </button>
     );
   }
@@ -60,16 +62,16 @@ export function StoreAppAction({
     if (app.updateAvailable) {
       return (
         <button type="button" onClick={onUpdate} className={cn(SMALL_PILL, "bg-accent-soft text-accent-ink hover:brightness-95")}>
-          Update
+          {t("Update")}
         </button>
       );
     }
     return openUrl ? (
       <a href={openUrl} target="_blank" rel="noreferrer" className={cn(SMALL_PILL, "bg-surface-2 text-fg hover:bg-surface-3")}>
-        Open
+        {t("Open")}
       </a>
     ) : (
-      <span className={cn(SMALL_PILL, "bg-surface-2 text-fg-2")}>Installed</span>
+      <span className={cn(SMALL_PILL, "bg-surface-2 text-fg-2")}>{t("Installed")}</span>
     );
   }
   if (app.status !== "not_installed") {
@@ -81,7 +83,7 @@ export function StoreAppAction({
   }
   return (
     <button type="button" onClick={onGet} className={cn(SMALL_PILL, "bg-accent-soft text-accent-ink hover:brightness-95")}>
-      Get
+      {t("Get")}
     </button>
   );
 }
@@ -96,6 +98,7 @@ export function StoreAppCard({
   action: React.ReactNode;
   onShow: () => void;
 }) {
+  const t = useT();
   return (
     <article
       className="relative flex items-center gap-3.5 rounded-[22px] bg-surface px-4 py-3.5 shadow-[var(--shadow-hairline)] transition-shadow hover:shadow-[var(--shadow-float)]"
@@ -105,7 +108,7 @@ export function StoreAppCard({
       <button
         type="button"
         onClick={onShow}
-        aria-label={`View details for ${app.name}`}
+        aria-label={t("View details for {name}", { name: app.name })}
         className="flex min-w-0 flex-1 items-center gap-3.5 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 rounded-[17px]"
       >
         <StoreLogo app={app} size={56} lift />

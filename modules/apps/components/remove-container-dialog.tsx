@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, withNodes } from "@/lib/i18n";
 import { AlertTriangle } from "@/components/icons/platform-icons";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/progress";
@@ -23,8 +24,10 @@ function removeOptions(data: UnmanagedContainerDetails, choice: Choice) {
   if (volumes.length) {
     options.push({
       key: "data",
-      title: "Also delete its data",
-      text: `${several ? "Volumes" : "Volume"} ${volumes.map((mount) => mount.source).join(", ")}. What ${several ? "they hold" : "it holds"} is lost for good.`,
+      title: translateNow("Also delete its data"),
+      text: several
+        ? translateNow("Volumes {names}. What they hold is lost for good.", { names: volumes.map((mount) => mount.source).join(", ") })
+        : translateNow("Volume {names}. What it holds is lost for good.", { names: volumes.map((mount) => mount.source).join(", ") }),
       size: size(volumes.reduce((sum, mount) => sum + (mount.sizeBytes ?? 0), 0)),
       checked: choice.deleteVolumes,
       disabled: false,
@@ -33,10 +36,10 @@ function removeOptions(data: UnmanagedContainerDetails, choice: Choice) {
   }
   options.push({
     key: "image",
-    title: "Also delete its image",
+    title: translateNow("Also delete its image"),
     text: data.imageUsedElsewhere
-      ? `${data.image}. Another container uses it, so it stays.`
-      : `${data.image}, when no other container uses it. Downloaded again if needed.`,
+      ? translateNow("{image}. Another container uses it, so it stays.", { image: data.image })
+      : translateNow("{image}, when no other container uses it. Downloaded again if needed.", { image: data.image }),
     size: size(data.imageSizeBytes),
     checked: choice.deleteImage && !data.imageUsedElsewhere,
     disabled: data.imageUsedElsewhere,
@@ -59,6 +62,7 @@ export function RemoveContainerDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   const details = useContainerDetails(open ? containerName : null);
   const remove = useRemoveContainer();
   const [deleteVolumes, setDeleteVolumes] = useState(false);
@@ -76,9 +80,14 @@ export function RemoveContainerDialog({
       {
         onSuccess: (result) => {
           if (result.keptVolumes.length) {
-            toast(`${displayName} is removed. Kept ${result.keptVolumes.join(", ")}: another container uses them.`);
+            toast(
+              translateNow("{name} is removed. Kept {volumes}: another container uses them.", {
+                name: displayName,
+                volumes: result.keptVolumes.join(", "),
+              }),
+            );
           } else {
-            toast.success(`${displayName} is removed`);
+            toast.success(translateNow("{name} is removed", { name: displayName }));
           }
           onOpenChange(false);
         },
@@ -89,8 +98,10 @@ export function RemoveContainerDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false} className="gap-[18px] p-7 pb-6 font-sans sm:max-w-[620px]">
-        <ContainerDialogHeader iconUrl={iconUrl} title={`Remove ${displayName}?`}>
-          Stops and deletes the container <span className={MONO}>{containerName}</span>. Homeio didn’t deploy it, so check nothing else needs it.
+        <ContainerDialogHeader iconUrl={iconUrl} title={t("Remove {name}?", { name: displayName })}>
+          {withNodes(t("Stops and deletes the container {container}. Homeio didn’t deploy it, so check nothing else needs it."), {
+            container: <span className={MONO}>{containerName}</span>,
+          })}
         </ContainerDialogHeader>
         {data ? (
           <>
@@ -114,14 +125,18 @@ export function RemoveContainerDialog({
             </div>
             {binds.length ? (
               <span className="text-sm leading-normal font-semibold text-fg-2">
-                Folders on your disks, like <span className={MONO}>{binds.map((mount) => mount.source).join(", ")}</span>, are never deleted from here.
+                {withNodes(t("Folders on your disks, like {folders}, are never deleted from here."), {
+                  folders: <span className={MONO}>{binds.map((mount) => mount.source).join(", ")}</span>,
+                })}
               </span>
             ) : null}
             {data.composeWorkingDir ? (
               <div className="flex gap-3 rounded-2xl bg-warn-soft px-4 py-3.5 text-warn-ink">
                 <AlertTriangle className="mt-px size-5 shrink-0" />
                 <span className="text-sm leading-normal font-semibold text-fg">
-                  A compose file in <span className={MONO}>{data.composeWorkingDir}</span> started it. Running it again brings {displayName} back.
+                  {withNodes(t("A compose file in {dir} started it. Running it again brings {name} back.", { name: displayName }), {
+                    dir: <span className={MONO}>{data.composeWorkingDir}</span>,
+                  })}
                 </span>
               </div>
             ) : null}
@@ -131,7 +146,7 @@ export function RemoveContainerDialog({
             {details.error.message}
           </p>
         ) : (
-          <Spinner size={22} label="Reading the container" />
+          <Spinner size={22} label={t("Reading the container")} />
         )}
         {remove.error ? (
           <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">
@@ -141,7 +156,7 @@ export function RemoveContainerDialog({
         <div className="flex items-center gap-2.5">
           <span className="flex-1" />
           <button type="button" onClick={() => onOpenChange(false)} className="h-11 rounded-full bg-surface-2 px-5 text-[15px] font-bold hover:bg-surface-3">
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
@@ -149,7 +164,7 @@ export function RemoveContainerDialog({
             onClick={submit}
             className="h-11 rounded-full bg-danger-fill px-[22px] text-[15px] font-extrabold text-white hover:brightness-110 disabled:opacity-50"
           >
-            {remove.isPending ? "Removing…" : "Remove"}
+            {remove.isPending ? t("Removing…") : t("Remove")}
           </button>
         </div>
       </DialogContent>

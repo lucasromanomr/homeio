@@ -1,3 +1,4 @@
+import { t as translateNow } from "@/lib/i18n";
 import yaml from "js-yaml";
 
 import type { AppComposeData } from "@/modules/apps/hooks/useAppCompose";
@@ -677,7 +678,7 @@ export function composeToClassicState(input: {
 }): ClassicConfigState {
   const parsed = yaml.load(input.composeDraft) as ComposeLike;
   if (!parsed || typeof parsed !== "object") {
-    throw new Error("Compose is empty or invalid");
+    throw new Error(translateNow("Compose is empty or invalid"));
   }
 
   const { service } = getPrimaryService({

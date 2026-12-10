@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import type {
   InstalledApp,
   StoreAppSummary,
@@ -253,17 +254,17 @@ const PLAIN = { imageClass: COLOUR, ringClass: "border-transparent", badgeIcon: 
 
 function withCode(label: string, exitCode: number | null | undefined, skipZero = true) {
   if (exitCode === null || exitCode === undefined || (skipZero && exitCode === 0)) return label;
-  return `${label} (exit ${exitCode})`;
+  return translateNow("{label} (exit {code})", { label, code: exitCode });
 }
 
 function conditionVisual(condition: AppCondition, exitCode: number | null): AppVisualState {
   switch (condition) {
     case "running":
-      return { ...PLAIN, title: "Running" };
+      return { ...PLAIN, title: translateNow("Running") };
     case "starting":
-      return { ...PLAIN, title: "Starting" };
+      return { ...PLAIN, title: translateNow("Starting") };
     case "unhealthy":
-      return { ...PLAIN, badgeIcon: AlertTriangle, badgeClass: "text-status-red", title: "Running but unhealthy" };
+      return { ...PLAIN, badgeIcon: AlertTriangle, badgeClass: "text-status-red", title: translateNow("Running but unhealthy") };
     case "restarting":
       return {
         ...PLAIN,
@@ -271,32 +272,32 @@ function conditionVisual(condition: AppCondition, exitCode: number | null): AppV
         badgeIcon: RefreshCw,
         badgeClass: "text-white",
         badgeIconClass: "animate-spin",
-        title: withCode("Restarting", exitCode),
+        title: withCode(translateNow("Restarting"), exitCode),
       };
     case "partial":
       return {
         ...PLAIN,
         badgeIcon: AlertTriangle,
         badgeClass: "text-status-amber",
-        title: exitCode === null ? "Degraded: a service is not running" : `Degraded: a service exited (code ${exitCode})`,
+        title: exitCode === null ? translateNow("Degraded: a service is not running") : translateNow("Degraded: a service exited (code {exitCode})", { exitCode }),
       };
     case "paused":
-      return { ...PLAIN, imageClass: GREY, badgeIcon: Pause, badgeClass: "text-white", title: "Paused" };
+      return { ...PLAIN, imageClass: GREY, badgeIcon: Pause, badgeClass: "text-white", title: translateNow("Paused") };
     case "crashed":
       return {
         ...PLAIN,
         imageClass: GREY,
         badgeIcon: AlertTriangle,
         badgeClass: "text-status-red",
-        title: withCode("Crashed", exitCode, false),
+        title: withCode(translateNow("Crashed"), exitCode, false),
       };
     case "stopped":
-      return { ...PLAIN, imageClass: GREY, title: withCode("Stopped", exitCode) };
+      return { ...PLAIN, imageClass: GREY, title: withCode(translateNow("Stopped"), exitCode) };
     case "created":
-      return { ...PLAIN, imageClass: GREY, ringClass: "border-dashed border-muted-foreground/30", title: "Never started" };
+      return { ...PLAIN, imageClass: GREY, ringClass: "border-dashed border-muted-foreground/30", title: translateNow("Never started") };
     case "unknown":
     default:
-      return { ...PLAIN, imageClass: GREY, title: "Status unknown" };
+      return { ...PLAIN, imageClass: GREY, title: translateNow("Status unknown") };
   }
 }
 
@@ -323,7 +324,7 @@ export function getAppVisualState(app: AppItem): AppVisualState {
       badgeIcon: RefreshCw,
       badgeClass: "text-white",
       badgeIconClass: "animate-spin",
-      title: "Processing",
+      title: translateNow("Processing"),
     };
   }
 
@@ -336,7 +337,7 @@ export function getAppVisualState(app: AppItem): AppVisualState {
       ringClass: visual.ringClass.includes("border-transparent")
         ? "border-dashed border-muted-foreground/40"
         : `${visual.ringClass} border-dashed`,
-      title: `${visual.title} · not managed by Homeio`,
+      title: translateNow("{title} · not managed by Homeio", { title: visual.title }),
     };
   }
 
