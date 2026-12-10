@@ -69,6 +69,10 @@ vi.mock("@/lib/server/modules/files/local-shares-repository", () => ({
   deleteLocalShareFromDb: vi.fn(),
 }));
 
+vi.mock("@/lib/server/modules/files/samba-config", () => ({
+  ensureHomeioSambaConfig: vi.fn(async () => false),
+}));
+
 vi.mock("node:child_process", () => ({
   execFile: vi.fn(),
 }));
@@ -102,6 +106,26 @@ function getExecInvocation(restArgs: unknown[]) {
   };
 }
 
+/**
+ * `net usershare add` / `info` as Samba answers them: `info` exits 0 either
+ * way and only its output says whether the share exists.
+ */
+const usershares = new Map<string, string>();
+
+function fakeUsershare(command: string, args: string[], callback: ExecFileCallback) {
+  if (command !== "net" || args[0] !== "usershare") return false;
+  if (args[1] === "add") {
+    usershares.set(args[2]!.toLowerCase(), `[${args[2]}]\npath=${args[3]}\nguest_ok=y\n`);
+    callback(null, "", "");
+    return true;
+  }
+  if (args[1] === "info") {
+    callback(null, usershares.get(args[2]!.toLowerCase()) ?? "", "");
+    return true;
+  }
+  return false;
+}
+
 function uniqueViolation(constraint: string, detail: string) {
   const error = new Error("duplicate key value violates unique constraint") as Error & {
     code?: string;
@@ -120,6 +144,7 @@ describe("local sharing service", () => {
     await mkdir(path.join(mockDataRoot, "Media"), { recursive: true });
     await mkdir(path.join(mockDataRoot, "Shared"), { recursive: true });
     vi.clearAllMocks();
+    usershares.clear();
   });
 
   afterEach(async () => {
@@ -246,6 +271,7 @@ describe("local sharing service", () => {
 
     vi.mocked(execFile).mockImplementation((command: string, ...restArgs: unknown[]) => {
       const { args, callback } = getExecInvocation(restArgs);
+      if (fakeUsershare(command, args, callback)) return {} as never;
 
       if (command === "mountpoint") {
         const error = new Error("not mounted") as Error & { code?: number };
@@ -729,6 +755,7 @@ describe("local sharing service", () => {
 
     vi.mocked(execFile).mockImplementation((command: string, ...restArgs: unknown[]) => {
       const { args, callback } = getExecInvocation(restArgs);
+      if (fakeUsershare(command, args, callback)) return {} as never;
 
       if (command === "mountpoint") {
         const error = new Error("not mounted") as Error & { code?: number };
@@ -787,6 +814,12 @@ describe("local sharing service", () => {
     vi.mocked(execFile).mockImplementation((command: string, ...restArgs: unknown[]) => {
       const { args, callback } = getExecInvocation(restArgs);
       calls.push([command, ...args].join(" "));
+      if (fakeUsershare(command, args, callback)) return {} as never;
+      if (command === "systemctl" && args[0] === "is-enabled") {
+        // wsdd2 installed but off; wsdd absent.
+        callback(null, args[1] === "wsdd2" ? "disabled\n" : "", "");
+        return {} as never;
+      }
       if (command === "systemctl" && args[0] === "is-active") {
         const error = new Error("inactive") as Error & { code?: number };
         error.code = 3;
@@ -876,6 +909,7 @@ describe("local sharing service", () => {
     vi.mocked(execFile).mockImplementation((command: string, ...restArgs: unknown[]) => {
       const { args, callback } = getExecInvocation(restArgs);
       calls.push([command, ...args].join(" "));
+      if (fakeUsershare(command, args, callback)) return {} as never;
       if (command === "systemctl" && args[0] === "is-active") {
         callback(null, "active\n", "");
         return {} as never;
@@ -905,5 +939,83 @@ describe("local sharing service", () => {
     vi.mocked(listLocalSharesFromDb).mockResolvedValueOnce([]);
     await expect(restoreLocalFolderShares()).resolves.toEqual({ restored: 0, failed: 0 });
     expect(execFile).not.toHaveBeenCalled();
+  });
+});
+
+describe("usershare publishing", () => {
+  beforeEach(async () => {
+    mockDataRoot = await mkdtemp(path.join(os.tmpdir(), "home-server-local-sharing-"));
+    await mkdir(path.join(mockDataRoot, "Media"), { recursive: true });
+    vi.clearAllMocks();
+  });
+
+  afterEach(async () => {
+    await rm(mockDataRoot, { recursive: true, force: true });
+  });
+
+  it("adds the usershare even though `net usershare info` exits 0 for a missing one", async () => {
+    vi.mocked(getLocalShareBySourcePathFromDb).mockResolvedValueOnce(null);
+    vi.mocked(insertLocalShareInDb).mockResolvedValueOnce({
+      id: "local-info",
+      shareName: "Media",
+      sourcePath: "Media",
+      sharedPath: "Shared/Media",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const published = new Set<string>();
+    vi.mocked(execFile).mockImplementation((command: string, ...restArgs: unknown[]) => {
+      const { args, callback } = getExecInvocation(restArgs);
+      if (command === "net" && args[1] === "add") {
+        published.add(args[2]!);
+        callback(null, "", "");
+        return {} as never;
+      }
+      if (command === "net" && args[1] === "info") {
+        // What Samba really prints: nothing, with exit code 0, when absent.
+        callback(null, published.has(args[2]!) ? `[${args[2]}]\npath=${args[3] ?? path.join(mockDataRoot, "Shared/Media")}\n` : "", "");
+        return {} as never;
+      }
+      if (command === "mountpoint") {
+        const error = new Error("no") as Error & { code?: number };
+        error.code = 1;
+        callback(error, "", "");
+        return {} as never;
+      }
+      callback(null, "", "");
+      return {} as never;
+    });
+
+    await addLocalFolderShare({ path: "Media" });
+    expect(published.has("Media")).toBe(true);
+  });
+
+  it("fails instead of reporting success when Samba does not list the new share", async () => {
+    vi.mocked(getLocalShareBySourcePathFromDb).mockResolvedValueOnce(null);
+    vi.mocked(insertLocalShareInDb).mockResolvedValueOnce({
+      id: "local-silent",
+      shareName: "Media",
+      sourcePath: "Media",
+      sharedPath: "Shared/Media",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    vi.mocked(deleteLocalShareFromDb).mockResolvedValueOnce(undefined as never);
+    vi.mocked(execFile).mockImplementation((command: string, ...restArgs: unknown[]) => {
+      const { callback } = getExecInvocation(restArgs);
+      if (command === "mountpoint") {
+        const error = new Error("no") as Error & { code?: number };
+        error.code = 1;
+        callback(error, "", "");
+        return {} as never;
+      }
+      callback(null, "", "");
+      return {} as never;
+    });
+
+    await expect(addLocalFolderShare({ path: "Media" })).rejects.toMatchObject({
+      code: "mount_failed",
+    });
+    expect(deleteLocalShareFromDb).toHaveBeenCalledWith("local-silent");
   });
 });
