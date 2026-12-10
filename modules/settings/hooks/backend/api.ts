@@ -1,7 +1,9 @@
 import type { SetupBackupSources, SetupRestoreRequest } from "@/lib/shared/contracts/onboarding";
 import type {
+  SystemBackupFoldersResponse,
   SystemBackupListResponse,
   SystemBackupSettings,
+  SystemBackupSettingsInput,
   SystemPreferences,
   SystemRestoreAcceptedResponse,
   SystemSecuritySettings,
@@ -286,7 +288,7 @@ export function fetchSystemBackupsRequest(): Promise<SystemBackupListResponse> {
 }
 
 export function saveBackupSettingsRequest(
-  input: SystemBackupSettings,
+  input: SystemBackupSettingsInput,
 ): Promise<SystemBackupSettings> {
   return requestSettingsData<SystemBackupSettings>({
     endpoint: "/api/v1/system/backups/settings",
@@ -308,6 +310,23 @@ export function runBackupNowRequest(): Promise<BackupRunAcceptedResponse> {
     init: {
       method: "POST",
     },
+  });
+}
+
+/** Asks the running backup to stop; with `runId`, only if it is still that run. */
+export function cancelBackupRunRequest(runId?: string | null): Promise<{ cancelRequested: true }> {
+  return requestSettingsData<{ cancelRequested: true }>({
+    endpoint: `/api/v1/system/backups/run${runId ? `?runId=${encodeURIComponent(runId)}` : ""}`,
+    errorMessage: "The backup couldn’t be stopped",
+    init: { method: "DELETE" },
+  });
+}
+
+export function backupFoldersRequest(): Promise<SystemBackupFoldersResponse> {
+  return requestSettingsData<SystemBackupFoldersResponse>({
+    endpoint: "/api/v1/system/backups/folders",
+    errorMessage: "The folders couldn’t be read",
+    init: { cache: "no-store" },
   });
 }
 

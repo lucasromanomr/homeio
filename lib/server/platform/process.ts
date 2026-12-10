@@ -28,6 +28,7 @@ export const ALLOWED_BINARIES = {
   docker: "container and compose operations",
   git: "app store catalog checkouts",
   tar: "backup archives",
+  du: "folder sizes for choosing what a backup skips",
   unzip: "app store archive extraction",
   mount: "removable and network storage",
   mountpoint: "asking whether a path is already a mount",
@@ -111,6 +112,8 @@ export type RunOptions = {
    * connector token pasted into an argument does not end up in the journal.
    */
   loggableArgs?: readonly string[];
+  /** Stops the command (SIGTERM) when aborted: a backup the owner cancelled. */
+  signal?: AbortSignal;
 };
 
 export type RunResult = {
@@ -220,6 +223,7 @@ export async function run(
       timeout: timeoutMs,
       maxBuffer: options.maxBuffer ?? 1024 * 1024,
       env: options.env,
+      signal: options.signal,
     });
 
     // `promisify(execFile)` normally resolves with `{ stdout, stderr }`,

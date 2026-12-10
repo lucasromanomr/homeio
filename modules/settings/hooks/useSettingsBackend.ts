@@ -12,7 +12,7 @@ import {
   SYSTEM_SECURITY_POLICY_OPTIONS,
   SYSTEM_TIMEZONE_OPTIONS,
   type SystemBackupListResponse,
-  type SystemBackupSettings,
+  type SystemBackupSettingsInput,
   type SystemPreferences,
   type SystemSecuritySettings,
   type SystemUpdateStatus,
@@ -233,13 +233,9 @@ export function useSettingsBackend() {
 
   const backupRunMutation = useMutation({
     mutationFn: runBackupNowRequest,
-    onSuccess: async (data) => {
-      dispatchDesktopNotificationEvent({
-        id: `backup-run-${data.backup.id}`,
-        title: "Backup Completed",
-        message: `Backup ${data.backup.id} finished successfully.`,
-        kind: "backup-report",
-      });
+    // The backup goes on in the background: the desktop's progress card
+    // follows it and reports how it ended.
+    onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.systemBackups });
     },
     onError: (error) => {
@@ -619,6 +615,8 @@ export function useSettingsBackend() {
       dayOfWeek: "sunday" as const,
       time: "03:00",
       retentionCount: 7,
+      scope: "full" as const,
+      excludedPaths: [] as string[],
     };
 
     return {
@@ -636,6 +634,7 @@ export function useSettingsBackend() {
       backups: snapshot?.backups ?? [],
       backupRoot: snapshot?.backupRoot ?? DEFAULT_BACKUP_ROOT,
       availability: snapshot?.availability ?? null,
+      run: snapshot?.run ?? null,
       isLoading: backupsQuery.isLoading,
       runNow: {
         isPending: backupRunMutation.isPending,
@@ -807,7 +806,7 @@ export function useSettingsBackend() {
       saveSecuritySettings: async (input: SystemSecuritySettings) => {
         await systemSecurityMutation.mutateAsync(input);
       },
-      saveBackupSettings: async (input: SystemBackupSettings) => {
+      saveBackupSettings: async (input: SystemBackupSettingsInput) => {
         await backupSettingsMutation.mutateAsync(input);
       },
       runBackupNow: async () => {

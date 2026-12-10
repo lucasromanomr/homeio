@@ -19,8 +19,9 @@ import { run } from "@/lib/server/platform/process";
  * host, not the database name, nothing. There is no argument here worth a log
  * line, and one of them would leak the credential.
  */
-export async function dumpDatabase(connectionString: string, outputPath: string) {
+export async function dumpDatabase(connectionString: string, outputPath: string, signal?: AbortSignal) {
   await run("pg_dump", ["--file", outputPath, connectionString], {
+    signal,
     // A dump of a large install is minutes, not seconds.
     timeoutMs: 30 * 60_000,
     env: process.env,
@@ -37,8 +38,9 @@ export async function dumpDatabase(connectionString: string, outputPath: string)
  * archive. What this adds is the timeout, the environment, and a log line that
  * records the destination without the whole tree.
  */
-export async function createArchive(args: readonly string[], { archivePath }: { archivePath: string }) {
+export async function createArchive(args: readonly string[], { archivePath, signal }: { archivePath: string; signal?: AbortSignal }) {
   await run("tar", ["--warning=no-file-changed", ...args], {
+    signal,
     timeoutMs: 60 * 60_000,
     env: process.env,
     loggableArgs: ["-czf", archivePath],
@@ -50,10 +52,23 @@ export async function createArchive(args: readonly string[], { archivePath }: { 
 }
 
 /** An uncompressed tar of one folder, for staging an app while it is stopped. */
-export async function createPlainArchive(archivePath: string, parent: string, name: string) {
+export async function createPlainArchive(archivePath: string, parent: string, name: string, signal?: AbortSignal) {
   await run("tar", ["-cf", archivePath, "-C", parent, name], {
+    signal,
     timeoutMs: 60 * 60_000,
     env: process.env,
     loggableArgs: ["-cf", archivePath, name],
   });
+}
+
+/** A folder's size in bytes (`du -sk -x`), or null when it can't be measured in time. */
+export async function measureFolder(target: string, timeoutMs: number): Promise<number | null> {
+  try {
+    // -k is the one unit GNU and BusyBox du agree on; -x stays on one filesystem.
+    const { stdout } = await run("du", ["-sk", "-x", target], { timeoutMs, allowedExitCodes: [1], loggableArgs: ["-sk", "-x", target] });
+    const kilobytes = Number.parseInt(stdout.trim().split(/\s+/)[0] ?? "", 10);
+    return Number.isFinite(kilobytes) ? kilobytes * 1024 : null;
+  } catch {
+    return null;
+  }
 }

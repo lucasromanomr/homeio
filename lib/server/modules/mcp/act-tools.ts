@@ -3,7 +3,7 @@ import "server-only";
 import { logServerAction } from "@/lib/server/logging/logger";
 import { findApp, McpToolError } from "@/lib/server/modules/mcp/tools";
 import { getStoreAppDetail, startAppLifecycleAction } from "@/lib/server/modules/store/service";
-import { runSystemBackupNow } from "@/lib/server/modules/system/backup-service";
+import { startSystemBackup } from "@/lib/server/modules/system/backup-service";
 import type { StoreOperationAction } from "@/lib/shared/contracts/apps";
 
 // The tools a "Read and act" key adds. None of them runs on the call: each one
@@ -144,17 +144,20 @@ const backupRun: McpActTool = {
       logoUrl: null,
       happens: "Homeio backs up its settings and apps now, where Settings › Backup says. Apps keep running.",
       async perform() {
-        // A backup takes minutes: started here, followed through the backups list.
-        void runSystemBackupNow().catch((error) =>
+        // A backup takes minutes: started in the background, where the desktop shows its progress.
+        try {
+          await startSystemBackup();
+        } catch (error) {
           logServerAction({
             level: "error",
             layer: "service",
             action: "mcp.backup-run",
             status: "error",
-            message: "Backup asked by an AI assistant failed",
+            message: "Backup asked by an AI assistant failed to start",
             error,
-          }),
-        );
+          });
+          return `The backup didn't start: ${error instanceof Error ? error.message : "unknown error"}`;
+        }
         return "Backup started. homeio_overview shows the last backup once it is done.";
       },
     };

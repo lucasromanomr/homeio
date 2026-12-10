@@ -55,6 +55,7 @@ import {
   useDesktopTour,
 } from "@/modules/shell/components/desktop-tour";
 import { UpdateReminder } from "@/modules/system/components/update-reminder";
+import { BackupRunIndicator } from "@/modules/system/components/backup-run-indicator";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { resolveWallpaperSrc } from "@/lib/desktop/appearance";
@@ -909,6 +910,8 @@ function DesktopShellInner() {
         enabled={!isLocked && !currentUser?.isDemoMode}
         onOpenDetails={() => openSettingsSection("updates")}
       />
+
+      <BackupRunIndicator enabled={!isLocked && !currentUser?.isDemoMode} onOpenDetails={() => openSettingsSection("backup")} />
 
       {isLocked && (
         <SignInScreen

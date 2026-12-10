@@ -169,6 +169,8 @@ function createBackendMock() {
         dayOfWeek: "sunday" as const,
         time: "03:00",
         retentionCount: 7,
+        scope: "full" as const,
+        excludedPaths: ["Downloads"] as string[],
         isLoading: false,
         isSaving: false,
         error: null,
@@ -413,6 +415,77 @@ describe("SettingsPanel", () => {
     expect(backend.actions.restoreBackup).not.toHaveBeenCalled();
     fireEvent.click(within(confirm).getByRole("button", { name: "Restore" }));
     expect(backend.actions.restoreBackup).toHaveBeenCalledWith({ source: "usb", driveId: "sdb1", backupId: "usb-1" });
+  });
+
+  it("chooses what a backup takes and which folders it skips", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).includes("/backups/folders")
+          ? new Response(
+              JSON.stringify({
+                data: {
+                  dataRoot: "/DATA",
+                  folders: [
+                    { path: "AppData", sizeBytes: 4e9, usedByApps: true },
+                    { path: "Downloads", sizeBytes: 80e9, usedByApps: false },
+                    { path: "Media", sizeBytes: 300e9, usedByApps: false },
+                  ],
+                  sizesComplete: true,
+                },
+              }),
+            )
+          : new Response(JSON.stringify({ error: "not here" }), { status: 404 }),
+      ),
+    );
+    renderSettings("backup");
+    const card = screen.getByRole("region", { name: "What’s backed up" });
+    expect(within(card).getByText("Everything")).toBeTruthy();
+    expect(within(card).getByText("Downloads")).toBeTruthy();
+
+    fireEvent.click(within(card).getByRole("button", { name: "Change" }));
+    const dialog = await screen.findByRole("dialog", { name: "What’s backed up" });
+    const media = (await within(dialog).findByRole("checkbox", { name: "Skip Media" })) as HTMLInputElement;
+    expect((within(dialog).getByRole("checkbox", { name: "Skip Downloads" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(media);
+    expect(within(dialog).getByText("380 GB left out")).toBeTruthy();
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Folder to skip" }), { target: { value: "AppData/jellyfin/cache/" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Skip" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(backend.actions.saveBackupSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ scope: "full", excludedPaths: ["AppData/jellyfin/cache", "Downloads", "Media"], retentionCount: 7 }),
+      ),
+    );
+
+    fireEvent.click(within(card).getByRole("button", { name: "Change" }));
+    const again = await screen.findByRole("dialog", { name: "What’s backed up" });
+    fireEvent.click(within(again).getByRole("radio", { name: /Settings only/ }));
+    // Skipped folders are for Everything only.
+    expect(within(again).queryByRole("checkbox", { name: "Skip Downloads" })).toBeNull();
+    fireEvent.click(within(again).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(backend.actions.saveBackupSettings).toHaveBeenLastCalledWith(expect.objectContaining({ scope: "settings" })));
+  });
+
+  it("shows a running backup, stops it when asked, and says why the last one failed", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ data: { cancelRequested: true } }), { status: 202 }));
+    vi.stubGlobal("fetch", fetchMock);
+    Object.assign(backend.backup, {
+      run: { running: true, runId: "run-7", startedAt: new Date(Date.now() - 125_000).toISOString(), scope: "apps", bytesWritten: 3e9, cancelRequested: false, lastResult: null },
+    });
+    const { unmount } = renderSettings("backup");
+
+    expect(screen.getByRole("status").textContent).toMatch(/Backing up · apps and settings · for 2 min · 3\.0 GB written/);
+    expect((screen.getByRole("button", { name: "Backing up…" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/v1/system/backups/run?runId=run-7", expect.objectContaining({ method: "DELETE" })));
+    unmount();
+
+    Object.assign(backend.backup, {
+      run: { running: false, runId: null, startedAt: null, scope: null, bytesWritten: null, cancelRequested: false, lastResult: { status: "failed", finishedAt: "2026-12-01T03:10:00.000Z", backupId: null, error: "Backup stopped: the disk is almost full." } },
+    });
+    renderSettings("backup");
+    expect(screen.getByRole("alert").textContent).toContain("Backup stopped: the disk is almost full.");
   });
 
   it("saves intrusion prevention in minutes as seconds", async () => {
