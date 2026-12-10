@@ -19,7 +19,8 @@ vi.mock("@/lib/server/modules/files/local-shares-repository", () => ({
 }));
 
 vi.mock("@/lib/server/platform/systemd", () => ({
-  reloadUnit: vi.fn(async () => undefined),
+  isActive: vi.fn(async () => "active"),
+  restart: vi.fn(async () => undefined),
 }));
 
 vi.mock("@/lib/server/logging/logger", () => ({
@@ -35,7 +36,7 @@ import {
   migrateLegacySambaShares,
   parseSambaConf,
 } from "@/lib/server/modules/files/legacy-samba-shares";
-import { reloadUnit } from "@/lib/server/platform/systemd";
+import { restart as reloadUnit } from "@/lib/server/platform/systemd";
 
 function casaConf(dataRoot: string) {
   return [

@@ -45,14 +45,16 @@ export async function register() {
     // boot, so put them back, after taking over any shares left by CasaOS. Off the startup path: it waits on the database
     // and systemctl, and a failure only affects sharing.
     if (process.platform === "linux" && process.env.DEMO_MODE !== "true") {
-      const { restoreLocalFolderShares } = await import(
+      const { applySambaConfig, restoreLocalFolderShares } = await import(
         "@/lib/server/modules/files/local-sharing"
       );
       const { migrateLegacySambaShares } = await import(
         "@/lib/server/modules/files/legacy-samba-shares"
       );
-      // CasaOS shares first: they become Home io shares the restore then sees.
-      void migrateLegacySambaShares()
+      // Samba settings first, then CasaOS's shares become Home io shares,
+      // then every Home io share is put back.
+      void applySambaConfig()
+        .then(() => migrateLegacySambaShares())
         .catch((error: unknown) => {
           console.warn("[local-sharing] CasaOS share migration failed", error);
         })

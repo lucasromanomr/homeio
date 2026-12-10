@@ -926,7 +926,9 @@ describe("local sharing service", () => {
 
     const result = await restoreLocalFolderShares();
 
-    expect(result).toEqual({ restored: 1, failed: 1 });
+    // "Gone" points at a folder that no longer exists: its share is dropped.
+    expect(result).toEqual({ restored: 1, failed: 1, removed: 1 });
+    expect(deleteLocalShareFromDb).toHaveBeenCalledWith("s-gone");
     expect(calls).not.toContain("systemctl enable --now smbd");
     expect(calls).toContain(
       `mount --bind ${path.join(mockDataRoot, "Media")} ${path.join(mockDataRoot, "Shared/Media")}`,
@@ -937,7 +939,7 @@ describe("local sharing service", () => {
 
   it("does nothing on restart when no folder is shared", async () => {
     vi.mocked(listLocalSharesFromDb).mockResolvedValueOnce([]);
-    await expect(restoreLocalFolderShares()).resolves.toEqual({ restored: 0, failed: 0 });
+    await expect(restoreLocalFolderShares()).resolves.toEqual({ restored: 0, failed: 0, removed: 0 });
     expect(execFile).not.toHaveBeenCalled();
   });
 });
