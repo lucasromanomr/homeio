@@ -65,6 +65,7 @@ import {
   initialState,
 } from "@/modules/files/components/manager/file-manager-state";
 import { FileManagerView } from "@/modules/files/components/manager/file-manager-view";
+import { useTouchEntryPress } from "@/modules/files/components/manager/use-touch-entry-press";
 import {
   clickItem,
   contextClickItem,
@@ -77,6 +78,7 @@ import {
 
 export function FileManager({ openRequest }: { openRequest?: { nonce: number; path: string[] } | null } = {}) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const lastPointerType = useTouchEntryPress(rootRef);
   const statusNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const uploadAbortControllerRef = useRef<AbortController | null>(null);
@@ -333,6 +335,13 @@ export function FileManager({ openRequest }: { openRequest?: { nonce: number; pa
 
   function handleEntryClick(event: MouseEvent, entry: FileEntry) {
     rootRef.current?.focus({ preventScroll: true });
+    // A finger has no double-click: a tap opens, as in any phone's file app,
+    // unless items are already being picked (then it adds or removes this one).
+    const modified = event.ctrlKey || event.metaKey || event.shiftKey;
+    if (lastPointerType.current !== "mouse" && !modified && state.selection.selected.size === 0) {
+      navigateTo(entry);
+      return;
+    }
     setSelection(
       clickItem(state.selection, entry.path, order, {
         toggle: event.ctrlKey || event.metaKey,
