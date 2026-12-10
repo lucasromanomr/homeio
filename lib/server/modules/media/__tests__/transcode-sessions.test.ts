@@ -83,4 +83,21 @@ describe.skipIf(!hasFfmpeg())("media sessions with ffmpeg", () => {
     expect(first.endsWith(".m4a")).toBe(true);
     expect(existsSync(first)).toBe(true);
   }, 60_000);
+
+  it("makes one thumbnail per video, at low priority, and remembers it", async () => {
+    const { existingThumbnail, requestThumbnail, thumbnailSeekSeconds } = await import("@/lib/server/modules/media/thumbnails");
+    expect(thumbnailSeekSeconds(null)).toBe(0);
+    expect(thumbnailSeekSeconds(12)).toBeCloseTo(1.2);
+    expect(thumbnailSeekSeconds(7200)).toBe(120);
+    requestThumbnail(input, "thumb-test");
+    const deadline = Date.now() + 20_000;
+    while (!existingThumbnail(input, "thumb-test") && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    const file = existingThumbnail(input, "thumb-test");
+    expect(file).not.toBeNull();
+    const { readFile } = await import("node:fs/promises");
+    const bytes = await readFile(file!);
+    expect([bytes[0], bytes[1]]).toEqual([0xff, 0xd8]);
+  }, 30_000);
 });

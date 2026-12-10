@@ -120,3 +120,6 @@ export type MediaErrorCode =
   | "no_video"
   | "session_not_found"
   | "transcode_failed";
+
+/** Files › video thumbnails. */
+export type MediaThumbnailMode = "off" | "opened" | "background";

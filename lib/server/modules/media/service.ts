@@ -21,6 +21,7 @@ import {
 import { detectMediaHardware } from "@/lib/server/modules/media/hardware";
 import { containerOf, outputHeightFor, planPlayback } from "@/lib/server/modules/media/playback-plan";
 import { audioStreams, defaultAudioStream, keyframeAtOrBefore, probeMedia, type ProbeResult } from "@/lib/server/modules/media/probe";
+import { thumbnailOnOpen } from "@/lib/server/modules/media/thumbnails";
 import { startMediaSession } from "@/lib/server/modules/media/transcode-sessions";
 
 export class MediaError extends Error {
@@ -102,6 +103,7 @@ export async function listSubtitles(file: MediaFile, probe: ProbeResult): Promis
 export async function playMedia(userId: string, request: MediaPlayRequest): Promise<MediaPlayResponse> {
   const file = await resolveMediaFile(request.path);
   const probe = await probeOrThrow(file);
+  void thumbnailOnOpen(file.absolutePath, file.fingerprint).catch(() => undefined);
   const capabilities: MediaClientCapabilities = request.capabilities;
   const plan = planPlayback({
     probe,

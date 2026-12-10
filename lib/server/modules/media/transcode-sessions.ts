@@ -364,3 +364,8 @@ export async function readMediaSessionFile(id: string, userId: string, name: str
 export async function stopAllMediaSessions() {
   await Promise.all([...sessions.values()].map((session) => stopSession(session)));
 }
+
+/** How many players are streaming now; background work waits while any is. */
+export function activeMediaSessionCount() {
+  return sessions.size;
+}

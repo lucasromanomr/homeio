@@ -3058,4 +3058,10 @@ export const messages: MessageCatalog = {
   "Audio and subtitles": "Áudio e legendas",
   "Audio": "Áudio",
   "Subtitles": "Legendas",
+  "Files shows the film icon for videos": "O Ficheiros mostra o ícone de filme nos vídeos",
+  "A frame from each video you play, made when it opens": "Uma imagem de cada vídeo que reproduz, criada ao abrir",
+  "Every video, found slowly in the background when the server is idle": "Todos os vídeos, procurados aos poucos em segundo plano quando o servidor está inativo",
+  "Video thumbnails": "Miniaturas de vídeo",
+  "Videos you play": "Vídeos que abre",
+  "All videos": "Todos os vídeos",
 };

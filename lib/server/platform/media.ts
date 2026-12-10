@@ -26,3 +26,27 @@ export function spawnFfmpeg(args: readonly string[]): ChildProcess {
   }
   return child;
 }
+
+/**
+ * Runs a short ffmpeg job (a video thumbnail) below normal priority and waits
+ * for it. Rejects on a non-zero exit or after `timeoutMs`.
+ */
+export function runFfmpegLowPriority(args: readonly string[], timeoutMs: number): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawnFfmpeg(args);
+    let stderr = "";
+    child.stderr?.on("data", (chunk: Buffer) => {
+      stderr = (stderr + chunk.toString()).slice(-1_000);
+    });
+    const timer = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.on("exit", (code, signal) => {
+      clearTimeout(timer);
+      if (code === 0) resolve();
+      else reject(new Error(stderr.trim().split("\n").pop() || `ffmpeg exited with ${code ?? signal}`));
+    });
+  });
+}
