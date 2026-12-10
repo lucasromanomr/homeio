@@ -1091,3 +1091,159 @@
     animation: none;
   }
 }
+
+/* Continuous corners (squircles), on the desktop and on phones and tablets:
+   cards, panels, menus, popovers, inputs, buttons and windows. Pills and
+   circles (rounded-full) stay round; shapes rounded on some sides only, and
+   elements whose radius changes with a variant (md:rounded-…), are left
+   alone. A squircle of radius r reads like a circle of about r / 1.5, so the
+   radius grows by 1.5 and every corner keeps its visual size.
+
+   Chromium draws them natively (corner-shape). WebKit, where it has no
+   corner-shape, cuts the corners with a 9-slice mask of a squircle
+   (public/images/squircle-corners.svg) and keeps the ordinary radius for the
+   border line. A mask also cuts outer shadows, so shadowed surfaces keep
+   plain corners there, and floating layers (menus, popovers, toasts) take
+   their shadow from their wrapper instead. */
+@supports (corner-shape: squircle) {
+  .rounded-\[7px\]:not([class*=":rounded"]),
+  .rounded-\[9px\]:not([class*=":rounded"]),
+  .rounded-\[10px\]:not([class*=":rounded"]),
+  .rounded-\[11px\]:not([class*=":rounded"]),
+  .rounded-\[12px\]:not([class*=":rounded"]),
+  .rounded-\[13px\]:not([class*=":rounded"]),
+  .rounded-\[14px\]:not([class*=":rounded"]),
+  .rounded-\[15px\]:not([class*=":rounded"]),
+  .rounded-\[16px\]:not([class*=":rounded"]),
+  .rounded-\[17px\]:not([class*=":rounded"]),
+  .rounded-\[18px\]:not([class*=":rounded"]),
+  .rounded-\[20px\]:not([class*=":rounded"]),
+  .rounded-\[21px\]:not([class*=":rounded"]),
+  .rounded-\[22px\]:not([class*=":rounded"]),
+  .rounded-\[23px\]:not([class*=":rounded"]),
+  .rounded-\[24px\]:not([class*=":rounded"]),
+  .rounded-\[26px\]:not([class*=":rounded"]),
+  .rounded-\[28px\]:not([class*=":rounded"]),
+  .rounded-\[30px\]:not([class*=":rounded"]),
+  .rounded-\[32px\]:not([class*=":rounded"]),
+  .rounded-\[34px\]:not([class*=":rounded"]),
+  .rounded-\[38px\]:not([class*=":rounded"]),
+  .rounded-\[40px\]:not([class*=":rounded"]),
+  .rounded-\[50px\]:not([class*=":rounded"]),
+  .rounded-sm:not([class*=":rounded"]),
+  .rounded-md:not([class*=":rounded"]),
+  .rounded-lg:not([class*=":rounded"]),
+  .rounded-xl:not([class*=":rounded"]),
+  .rounded-2xl:not([class*=":rounded"]),
+  .rounded-3xl:not([class*=":rounded"]),
+  .rounded-tile:not([class*=":rounded"]),
+  .rounded-control:not([class*=":rounded"]),
+  .rounded-card:not([class*=":rounded"]),
+  .rounded-widget:not([class*=":rounded"]),
+  .rounded-panel:not([class*=":rounded"]),
+  .rounded-\[var\(--radius\)\]:not([class*=":rounded"]),
+  .rounded-\[var\(--r-card\)\]:not([class*=":rounded"]),
+  .rounded-\[calc\(var\(--radius\)\+0\.375rem\)\]:not([class*=":rounded"]),
+  .rounded-\[calc\(var\(--radius\)\+0\.125rem\)\]:not([class*=":rounded"]) {
+    corner-shape: squircle;
+  }
+  .rounded-\[7px\]:not([class*=":rounded"]) { border-radius: calc(7px * 1.5); }
+  .rounded-\[9px\]:not([class*=":rounded"]) { border-radius: calc(9px * 1.5); }
+  .rounded-\[10px\]:not([class*=":rounded"]) { border-radius: calc(10px * 1.5); }
+  .rounded-\[11px\]:not([class*=":rounded"]) { border-radius: calc(11px * 1.5); }
+  .rounded-\[12px\]:not([class*=":rounded"]) { border-radius: calc(12px * 1.5); }
+  .rounded-\[13px\]:not([class*=":rounded"]) { border-radius: calc(13px * 1.5); }
+  .rounded-\[14px\]:not([class*=":rounded"]) { border-radius: calc(14px * 1.5); }
+  .rounded-\[15px\]:not([class*=":rounded"]) { border-radius: calc(15px * 1.5); }
+  .rounded-\[16px\]:not([class*=":rounded"]) { border-radius: calc(16px * 1.5); }
+  .rounded-\[17px\]:not([class*=":rounded"]) { border-radius: calc(17px * 1.5); }
+  .rounded-\[18px\]:not([class*=":rounded"]) { border-radius: calc(18px * 1.5); }
+  .rounded-\[20px\]:not([class*=":rounded"]) { border-radius: calc(20px * 1.5); }
+  .rounded-\[21px\]:not([class*=":rounded"]) { border-radius: calc(21px * 1.5); }
+  .rounded-\[22px\]:not([class*=":rounded"]) { border-radius: calc(22px * 1.5); }
+  .rounded-\[23px\]:not([class*=":rounded"]) { border-radius: calc(23px * 1.5); }
+  .rounded-\[24px\]:not([class*=":rounded"]) { border-radius: calc(24px * 1.5); }
+  .rounded-\[26px\]:not([class*=":rounded"]) { border-radius: calc(26px * 1.5); }
+  .rounded-\[28px\]:not([class*=":rounded"]) { border-radius: calc(28px * 1.5); }
+  .rounded-\[30px\]:not([class*=":rounded"]) { border-radius: calc(30px * 1.5); }
+  .rounded-\[32px\]:not([class*=":rounded"]) { border-radius: calc(32px * 1.5); }
+  .rounded-\[34px\]:not([class*=":rounded"]) { border-radius: calc(34px * 1.5); }
+  .rounded-\[38px\]:not([class*=":rounded"]) { border-radius: calc(38px * 1.5); }
+  .rounded-\[40px\]:not([class*=":rounded"]) { border-radius: calc(40px * 1.5); }
+  .rounded-\[50px\]:not([class*=":rounded"]) { border-radius: calc(50px * 1.5); }
+  .rounded-sm:not([class*=":rounded"]) { border-radius: calc(var(--radius-sm) * 1.5); }
+  .rounded-md:not([class*=":rounded"]) { border-radius: calc(var(--radius-md) * 1.5); }
+  .rounded-lg:not([class*=":rounded"]) { border-radius: calc(var(--radius-lg) * 1.5); }
+  .rounded-xl:not([class*=":rounded"]) { border-radius: calc(var(--radius-xl) * 1.5); }
+  .rounded-2xl:not([class*=":rounded"]) { border-radius: calc(1rem * 1.5); }
+  .rounded-3xl:not([class*=":rounded"]) { border-radius: calc(1.5rem * 1.5); }
+  .rounded-tile:not([class*=":rounded"]) { border-radius: calc(var(--r-tile) * 1.5); }
+  .rounded-control:not([class*=":rounded"]) { border-radius: calc(var(--r-control) * 1.5); }
+  .rounded-card:not([class*=":rounded"]) { border-radius: calc(var(--r-card) * 1.5); }
+  .rounded-widget:not([class*=":rounded"]) { border-radius: calc(var(--r-widget) * 1.5); }
+  .rounded-panel:not([class*=":rounded"]) { border-radius: calc(var(--r-panel) * 1.5); }
+  .rounded-\[var\(--radius\)\]:not([class*=":rounded"]) { border-radius: calc(var(--radius) * 1.5); }
+  .rounded-\[var\(--r-card\)\]:not([class*=":rounded"]) { border-radius: calc(var(--r-card) * 1.5); }
+  .rounded-\[calc\(var\(--radius\)\+0\.375rem\)\]:not([class*=":rounded"]) { border-radius: calc(calc(var(--radius) + 0.375rem) * 1.5); }
+  .rounded-\[calc\(var\(--radius\)\+0\.125rem\)\]:not([class*=":rounded"]) { border-radius: calc(calc(var(--radius) + 0.125rem) * 1.5); }
+
+  .homeio-app-tile {
+    border-radius: calc(var(--tile-r) * 1.5) !important;
+    corner-shape: squircle;
+  }
+}
+
+@supports not (corner-shape: squircle) {
+  :is(.rounded-\[7px\]:not([class*=":rounded"]), .rounded-\[9px\]:not([class*=":rounded"]), .rounded-\[10px\]:not([class*=":rounded"]), .rounded-\[11px\]:not([class*=":rounded"]), .rounded-\[12px\]:not([class*=":rounded"]), .rounded-\[13px\]:not([class*=":rounded"]), .rounded-\[14px\]:not([class*=":rounded"]), .rounded-\[15px\]:not([class*=":rounded"]), .rounded-\[16px\]:not([class*=":rounded"]), .rounded-\[17px\]:not([class*=":rounded"]), .rounded-\[18px\]:not([class*=":rounded"]), .rounded-\[20px\]:not([class*=":rounded"]), .rounded-\[21px\]:not([class*=":rounded"]), .rounded-\[22px\]:not([class*=":rounded"]), .rounded-\[23px\]:not([class*=":rounded"]), .rounded-\[24px\]:not([class*=":rounded"]), .rounded-\[26px\]:not([class*=":rounded"]), .rounded-\[28px\]:not([class*=":rounded"]), .rounded-\[30px\]:not([class*=":rounded"]), .rounded-\[32px\]:not([class*=":rounded"]), .rounded-\[34px\]:not([class*=":rounded"]), .rounded-\[38px\]:not([class*=":rounded"]), .rounded-\[40px\]:not([class*=":rounded"]), .rounded-\[50px\]:not([class*=":rounded"]), .rounded-sm:not([class*=":rounded"]), .rounded-md:not([class*=":rounded"]), .rounded-lg:not([class*=":rounded"]), .rounded-xl:not([class*=":rounded"]), .rounded-2xl:not([class*=":rounded"]), .rounded-3xl:not([class*=":rounded"]), .rounded-tile:not([class*=":rounded"]), .rounded-control:not([class*=":rounded"]), .rounded-card:not([class*=":rounded"]), .rounded-widget:not([class*=":rounded"]), .rounded-panel:not([class*=":rounded"]), .rounded-\[var\(--radius\)\]:not([class*=":rounded"]), .rounded-\[var\(--r-card\)\]:not([class*=":rounded"]), .rounded-\[calc\(var\(--radius\)\+0\.375rem\)\]:not([class*=":rounded"]), .rounded-\[calc\(var\(--radius\)\+0\.125rem\)\]:not([class*=":rounded"])):not([class*="shadow-"]:not([class*="shadow-none"]), [role="dialog"], [role="alertdialog"], :focus-visible) {
+    -webkit-mask-box-image: url("/images/squircle-corners.svg") 49% fill / var(--sq-mask) stretch;
+  }
+
+  /* Inside a floating layer's wrapper the mask stays; the wrapper draws the shadow. */
+  [data-radix-popper-content-wrapper] > :is(.rounded-\[7px\]:not([class*=":rounded"]), .rounded-\[9px\]:not([class*=":rounded"]), .rounded-\[10px\]:not([class*=":rounded"]), .rounded-\[11px\]:not([class*=":rounded"]), .rounded-\[12px\]:not([class*=":rounded"]), .rounded-\[13px\]:not([class*=":rounded"]), .rounded-\[14px\]:not([class*=":rounded"]), .rounded-\[15px\]:not([class*=":rounded"]), .rounded-\[16px\]:not([class*=":rounded"]), .rounded-\[17px\]:not([class*=":rounded"]), .rounded-\[18px\]:not([class*=":rounded"]), .rounded-\[20px\]:not([class*=":rounded"]), .rounded-\[21px\]:not([class*=":rounded"]), .rounded-\[22px\]:not([class*=":rounded"]), .rounded-\[23px\]:not([class*=":rounded"]), .rounded-\[24px\]:not([class*=":rounded"]), .rounded-\[26px\]:not([class*=":rounded"]), .rounded-\[28px\]:not([class*=":rounded"]), .rounded-\[30px\]:not([class*=":rounded"]), .rounded-\[32px\]:not([class*=":rounded"]), .rounded-\[34px\]:not([class*=":rounded"]), .rounded-\[38px\]:not([class*=":rounded"]), .rounded-\[40px\]:not([class*=":rounded"]), .rounded-\[50px\]:not([class*=":rounded"]), .rounded-sm:not([class*=":rounded"]), .rounded-md:not([class*=":rounded"]), .rounded-lg:not([class*=":rounded"]), .rounded-xl:not([class*=":rounded"]), .rounded-2xl:not([class*=":rounded"]), .rounded-3xl:not([class*=":rounded"]), .rounded-tile:not([class*=":rounded"]), .rounded-control:not([class*=":rounded"]), .rounded-card:not([class*=":rounded"]), .rounded-widget:not([class*=":rounded"]), .rounded-panel:not([class*=":rounded"]), .rounded-\[var\(--radius\)\]:not([class*=":rounded"]), .rounded-\[var\(--r-card\)\]:not([class*=":rounded"]), .rounded-\[calc\(var\(--radius\)\+0\.375rem\)\]:not([class*=":rounded"]), .rounded-\[calc\(var\(--radius\)\+0\.125rem\)\]:not([class*=":rounded"])) {
+    -webkit-mask-box-image: url("/images/squircle-corners.svg") 49% fill / var(--sq-mask) stretch;
+    box-shadow: none !important;
+  }
+
+  [data-radix-popper-content-wrapper] {
+    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.22)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.12));
+  }
+  .rounded-\[7px\] { --sq-mask: calc(7px * 1.6); }
+  .rounded-\[9px\] { --sq-mask: calc(9px * 1.6); }
+  .rounded-\[10px\] { --sq-mask: calc(10px * 1.6); }
+  .rounded-\[11px\] { --sq-mask: calc(11px * 1.6); }
+  .rounded-\[12px\] { --sq-mask: calc(12px * 1.6); }
+  .rounded-\[13px\] { --sq-mask: calc(13px * 1.6); }
+  .rounded-\[14px\] { --sq-mask: calc(14px * 1.6); }
+  .rounded-\[15px\] { --sq-mask: calc(15px * 1.6); }
+  .rounded-\[16px\] { --sq-mask: calc(16px * 1.6); }
+  .rounded-\[17px\] { --sq-mask: calc(17px * 1.6); }
+  .rounded-\[18px\] { --sq-mask: calc(18px * 1.6); }
+  .rounded-\[20px\] { --sq-mask: calc(20px * 1.6); }
+  .rounded-\[21px\] { --sq-mask: calc(21px * 1.6); }
+  .rounded-\[22px\] { --sq-mask: calc(22px * 1.6); }
+  .rounded-\[23px\] { --sq-mask: calc(23px * 1.6); }
+  .rounded-\[24px\] { --sq-mask: calc(24px * 1.6); }
+  .rounded-\[26px\] { --sq-mask: calc(26px * 1.6); }
+  .rounded-\[28px\] { --sq-mask: calc(28px * 1.6); }
+  .rounded-\[30px\] { --sq-mask: calc(30px * 1.6); }
+  .rounded-\[32px\] { --sq-mask: calc(32px * 1.6); }
+  .rounded-\[34px\] { --sq-mask: calc(34px * 1.6); }
+  .rounded-\[38px\] { --sq-mask: calc(38px * 1.6); }
+  .rounded-\[40px\] { --sq-mask: calc(40px * 1.6); }
+  .rounded-\[50px\] { --sq-mask: calc(50px * 1.6); }
+  .rounded-sm { --sq-mask: calc(var(--radius-sm) * 1.6); }
+  .rounded-md { --sq-mask: calc(var(--radius-md) * 1.6); }
+  .rounded-lg { --sq-mask: calc(var(--radius-lg) * 1.6); }
+  .rounded-xl { --sq-mask: calc(var(--radius-xl) * 1.6); }
+  .rounded-2xl { --sq-mask: calc(1rem * 1.6); }
+  .rounded-3xl { --sq-mask: calc(1.5rem * 1.6); }
+  .rounded-tile { --sq-mask: calc(var(--r-tile) * 1.6); }
+  .rounded-control { --sq-mask: calc(var(--r-control) * 1.6); }
+  .rounded-card { --sq-mask: calc(var(--r-card) * 1.6); }
+  .rounded-widget { --sq-mask: calc(var(--r-widget) * 1.6); }
+  .rounded-panel { --sq-mask: calc(var(--r-panel) * 1.6); }
+  .rounded-\[var\(--radius\)\] { --sq-mask: calc(var(--radius) * 1.6); }
+  .rounded-\[var\(--r-card\)\] { --sq-mask: calc(var(--r-card) * 1.6); }
+  .rounded-\[calc\(var\(--radius\)\+0\.375rem\)\] { --sq-mask: calc(calc(var(--radius) + 0.375rem) * 1.6); }
+  .rounded-\[calc\(var\(--radius\)\+0\.125rem\)\] { --sq-mask: calc(calc(var(--radius) + 0.125rem) * 1.6); }
+}
