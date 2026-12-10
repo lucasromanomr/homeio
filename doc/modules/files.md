@@ -56,6 +56,9 @@ The file manager browses `FILES_ROOT`, reads and writes text files, streams uplo
 - `GET /api/v1/files/root`
 - `GET/PUT /api/v1/files/content`
 - `GET /api/v1/files/asset`
+- `POST /api/v1/files/media/play`
+- `GET/POST/DELETE /api/v1/files/media/sessions/[id]` and `GET .../[id]/[file]`
+- `GET /api/v1/files/media/audio`, `GET /api/v1/files/media/subtitles`, `GET /api/v1/files/media/capabilities`
 - `GET /api/v1/files/download`
 - `POST /api/v1/files/upload`
 - `POST /api/v1/files/ops`
@@ -71,6 +74,19 @@ The file manager browses `FILES_ROOT`, reads and writes text files, streams uplo
 - `POST /api/v1/files/usb/[driveId]/mount|unmount|eject`
 - `GET/POST/PATCH/DELETE /api/v1/files/google-drive/*`
 - `GET/PUT/DELETE /api/v1/settings/google-oauth`
+
+## Video And Music Playback
+
+Code: `lib/server/modules/media/`, `lib/client/media-capabilities.ts`, `modules/files/components/viewers/video-player.tsx`.
+
+1. The browser reports what it decodes (`canPlayType`, `MediaSource.isTypeSupported`) and whether HLS plays natively (Safari) or through hls.js.
+2. The server probes the file with `ffprobe` and picks the cheapest way (`playback-plan.ts`): the file as is (`/files/asset`, byte ranges), the same streams in fMP4 HLS (remux: MKV/AVI/TS with H.264 or, for Safari and browsers with HEVC, HEVC), only the audio converted to stereo AAC (AC-3, DTS, TrueHD, FLAC, Opus), or the video converted to H.264.
+3. The encoder is chosen once per process (`hardware.ts`): NVENC, Quick Sync, VAAPI (each `/dev/dri/renderD*`), V4L2 M2M, then libx264, each tried with a one-second test clip. A Raspberry Pi 5 has no H.264 encoder, so it converts on the CPU, limited to 720p. A hardware encoder that fails on a file retries on the CPU.
+4. One ffmpeg per open player (`transcode-sessions.ts`), at lower priority, at most `MEDIA_MAX_TRANSCODES` conversions at once (the same person's older one gives way). ffmpeg pauses (SIGSTOP) two minutes ahead of the player, segments five minutes behind are deleted, and the session ends on close, on `pagehide` (beacon) or after a minute without a heartbeat.
+5. A stream starts at an offset into the file; the player shows the file's own time and starts a new stream when a seek leaves what is ready. Copied video starts on the keyframe before the requested time.
+6. If the browser fails on the file itself, the player asks again without direct play, then without copying.
+7. Songs the browser can't decode (ALAC, WMA, APE, AIFF…) are converted once to AAC and cached (2 GB, oldest first). Text subtitles inside the file and `.srt/.vtt/.ass` files with the video's name are converted to WebVTT (Windows-1252 files detected) and drawn by the player.
+8. Cache: `<stacks root>/.media-cache` or `MEDIA_CACHE_DIR`, never `/tmp` (RAM on Raspberry Pi OS).
 
 ## Known Issues
 

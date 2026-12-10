@@ -1,5 +1,6 @@
 "use client";
 
+import { playableAudioUrl } from "@/lib/client/media-capabilities";
 import { useT } from "@/lib/i18n";
 import { Music, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
@@ -86,7 +87,7 @@ export function MusicPlayer({ entry, assetUrl, siblings, folderLabel, onOpen }: 
     const index = songs.findIndex((song) => song.path === entry.path);
     if (index < 0) return;
     nowPlaying.play(
-      songs.map((song) => ({ path: song.path, name: song.name, url: assetUrl(song.path) })),
+      songs.map((song) => ({ path: song.path, name: song.name, url: playableAudioUrl(song.path) })),
       index,
       folderLabel,
       coverUrl,
