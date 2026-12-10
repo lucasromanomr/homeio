@@ -118,6 +118,7 @@ Use `cn()` from `@/lib/utils`.
 - New APIs have contracts in `lib/shared/contracts/`.
 - New query keys are in `lib/shared/query-keys.ts`.
 - Server files under `lib/server/` import `"server-only"`.
+- User-visible text goes through `t()` / `msg()` and is in every catalog under `lib/i18n/messages/` ([i18n.md](./i18n.md)).
 - Tests cover service logic, route validation, and critical UI behavior.
 - `npm run lint`, `npm run test`, and relevant build/db commands were run.
 - Docs were updated when public routes, modules, env vars, or schemas changed.
