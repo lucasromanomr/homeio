@@ -1,7 +1,7 @@
 import "server-only";
 
-import os from "node:os";
 import { serverEnv } from "@/lib/server/env";
+import { displayHostname } from "@/lib/server/modules/system/demo-host";
 import { readAppearanceSettings } from "@/lib/server/modules/settings/appearance-repository";
 
 /**
@@ -12,7 +12,7 @@ import { readAppearanceSettings } from "@/lib/server/modules/settings/appearance
 export async function readFirstRunPageProps() {
   const { wallpaper } = await readAppearanceSettings();
   return {
-    hostname: os.hostname().replace(/\.local$/, "") || "homeio",
+    hostname: displayHostname().replace(/\.local$/, "") || "homeio",
     version: process.env.NEXT_PUBLIC_APP_VERSION ?? "",
     wallpaper,
     telemetryNote: serverEnv.HOMEIO_TELEMETRY
