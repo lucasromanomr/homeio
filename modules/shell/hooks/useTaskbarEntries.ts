@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { useCallback, useMemo } from "react";
 import { useDesktopPreferences } from "@/hooks/useDesktopPreferences";
 import type { Machine } from "@/lib/shared/contracts/machines";
@@ -25,14 +26,15 @@ export function useTaskbarEntries(
   const installedApps = useInstalledApps();
   const { pinnedApps } = useDesktopPreferences().preferences;
   const focusedWindow = topWindow(windows);
+  const t = useT();
 
   const windowTitle = useCallback(
     (id: DesktopWindowId) => {
       if (id === "app" && appWindowTarget) return appWindowTarget.appName;
       if (id === "machine-console" && consoleMachine) return consoleMachine.name;
-      return DESKTOP_WINDOWS_BY_ID.get(id)!.title;
+      return t(DESKTOP_WINDOWS_BY_ID.get(id)!.title);
     },
-    [appWindowTarget, consoleMachine],
+    [appWindowTarget, consoleMachine, t],
   );
 
   const taskbarEntry = useCallback(

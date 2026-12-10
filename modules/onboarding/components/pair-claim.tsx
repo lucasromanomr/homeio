@@ -1,15 +1,17 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 type State = "claiming" | "failed";
 
 export function PairClaim() {
+  const t = useT();
   const searchParams = useSearchParams();
   const code = searchParams.get("code");
   const [state, setState] = useState<State>("claiming");
-  const [message, setMessage] = useState("Signing this device in…");
+  const [message, setMessage] = useState(() => translateNow("Signing this device in…"));
   // A code is spent by the first request that reaches it, so a second attempt
   // would fail and show an error for a pairing that actually worked. React's
   // development double-effect makes that a certainty rather than a race.
@@ -21,7 +23,7 @@ export function PairClaim() {
 
     if (!code) {
       setState("failed");
-      setMessage("This link has no pairing code.");
+      setMessage(translateNow("This link has no pairing code."));
       return;
     }
 
@@ -38,7 +40,7 @@ export function PairClaim() {
           setState("failed");
           setMessage(
             body.error ??
-              "That pairing code is not valid. Show a new QR on the server and scan again.",
+              translateNow("That pairing code is not valid. Show a new QR on the server and scan again."),
           );
           return;
         }
@@ -48,7 +50,7 @@ export function PairClaim() {
         window.location.replace("/");
       } catch {
         setState("failed");
-        setMessage("Could not reach the server to finish pairing.");
+        setMessage(translateNow("Could not reach the server to finish pairing."));
       }
     }
 
@@ -61,7 +63,7 @@ export function PairClaim() {
 
       {state === "failed" && (
         <a href="/login" className="text-xs text-primary">
-          Sign in instead
+          {t("Sign in instead")}
         </a>
       )}
     </main>

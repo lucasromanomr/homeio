@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { imageTag } from "@/modules/apps/components/store/store-model";
 import { StoreLogo } from "@/modules/apps/components/store/store-app-card";
 import { useSharedStoreActions } from "@/modules/apps/hooks/StoreActionsContext";
@@ -28,6 +29,7 @@ const AUTO_UPDATE_QUERY_KEY = ["settings", "apps-auto-update"] as const;
 const RELEASES = "https://github.com/doctor-io/homeio/releases";
 
 export function UpdatesSection({ backend, preferences }: { backend: SettingsBackend; preferences: DesktopPreferencesApi }) {
+  const t = useT();
   const updates = backend.updates;
   const catalog = useStoreCatalog({ installedOnly: true });
   const { updateApp, operationsByApp } = useSharedStoreActions();
@@ -78,7 +80,7 @@ export function UpdatesSection({ backend, preferences }: { backend: SettingsBack
       try {
         await updateApp({ appId });
       } catch (reason) {
-        setAppError(errorText(reason, "The update couldn’t start."));
+        setAppError(errorText(reason, t("The update couldn’t start.")));
         return;
       }
     }
@@ -94,63 +96,63 @@ export function UpdatesSection({ backend, preferences }: { backend: SettingsBack
       {updates.checkError ? <Notice tone="bad">{updates.checkError}</Notice> : null}
       {updates.applyError ? <Notice tone="bad">{updates.applyError}</Notice> : null}
       {updates.isRecoveryActive ? (
-        <Notice tone="info">Homeio is restarting to finish the update. This page reconnects by itself.</Notice>
+        <Notice tone="info">{t("Homeio is restarting to finish the update. This page reconnects by itself.")}</Notice>
       ) : null}
       <Hero
-        label="Updates"
+        label={t("Updates")}
         icon="homeio-box"
         iconSize={104}
-        title={ready ? `Homeio ${updates.latestVersion} is ready` : `Homeio ${updates.currentVersion} is up to date`}
+        title={ready ? t("Homeio {latestVersion} is ready", { latestVersion: updates.latestVersion }) : t("Homeio {currentVersion} is up to date", { currentVersion: updates.currentVersion })}
         sub={
           ready
-            ? `You have ${updates.currentVersion} · your apps keep running`
+            ? t("You have {currentVersion} · your apps keep running", { currentVersion: updates.currentVersion })
             : lastChecked
-              ? `Checked ${lastChecked}`
-              : "Not checked yet"
+              ? t("Checked {lastChecked}", { lastChecked })
+              : t("Not checked yet")
         }
         chips={
           ready
-            ? [{ text: "New version", tone: "info" }]
+            ? [{ text: t("New version"), tone: "info" }]
             : []
         }
         actions={
           ready ? (
             updates.canSelfUpdate ? (
               <button type="button" className={PRIMARY_BUTTON} disabled={applying} onClick={() => void backend.actions.applySystemUpdate()}>
-                {applying ? "Updating…" : "Update now"}
+                {applying ? t("Updating…") : t("Update now")}
               </button>
             ) : (
-              <span className="text-sm font-semibold text-fg-2">This server runs in Docker: pull the new image to update.</span>
+              <span className="text-sm font-semibold text-fg-2">{t("This server runs in Docker: pull the new image to update.")}</span>
             )
           ) : (
             <button type="button" className={SECONDARY_BUTTON} disabled={updates.isChecking} onClick={() => void checkForUpdates().catch(() => undefined)}>
-              {updates.isChecking ? "Checking…" : "Check now"}
+              {updates.isChecking ? t("Checking…") : t("Check now")}
             </button>
           )
         }
       />
       <CardGrid>
-        <Card title={ready ? `What’s new in ${updates.latestVersion}` : "What’s new"}>
-          <Row icon="update" label="Release notes" hint="Every change, on GitHub">
+        <Card title={ready ? t("What’s new in {latestVersion}", { latestVersion: updates.latestVersion }) : t("What’s new")}>
+          <Row icon="update" label={t("Release notes")} hint={t("Every change, on GitHub")}>
             <a href={RELEASES} target="_blank" rel="noreferrer" className="h-[34px] shrink-0 content-center rounded-full bg-surface-2 px-3.5 text-[13px] font-extrabold hover:bg-surface-3">
-              Read
+              {t("Read")}
             </a>
           </Row>
         </Card>
         <Card
-          title={apps.length === 0 ? "Apps" : `Apps · ${apps.length} ${apps.length === 1 ? "update" : "updates"}`}
-          cta={apps.length > 1 ? { label: "Update all", onClick: () => void update(apps.map((app) => app.id)) } : undefined}
+          title={apps.length === 0 ? t("Apps") : apps.length === 1 ? t("Apps · 1 update") : t("Apps · {count} updates", { count: apps.length })}
+          cta={apps.length > 1 ? { label: t("Update all"), onClick: () => void update(apps.map((app) => app.id)) } : undefined}
         >
           {apps.length === 0 ? (
-            <Row icon="apps" label="Every app is up to date" hint={catalog.isLoading ? "Checking…" : "Compared with each app’s store"} />
+            <Row icon="apps" label={t("Every app is up to date")} hint={catalog.isLoading ? t("Checking…") : t("Compared with each app’s store")} />
           ) : (
             apps.map((app) => {
               const from = imageTag(app.installedImage);
               const to = imageTag(app.image);
               return (
-                <Row key={app.id} logo={<StoreLogo app={app} size={36} />} label={app.name} hint={from && to && from !== to ? `${from} → ${to}` : "New image available"}>
+                <Row key={app.id} logo={<StoreLogo app={app} size={36} />} label={app.name} hint={from && to && from !== to ? `${from} → ${to}` : t("New image available")}>
                   <RowButton onClick={() => void update([app.id])} disabled={busy(app.id)}>
-                    {busy(app.id) ? "Updating…" : "Update"}
+                    {busy(app.id) ? t("Updating…") : t("Update")}
                   </RowButton>
                 </Row>
               );
@@ -158,25 +160,25 @@ export function UpdatesSection({ backend, preferences }: { backend: SettingsBack
           )}
           {appError ? <p role="alert" className="pb-2 text-[13px] font-semibold text-danger-ink">{appError}</p> : null}
         </Card>
-        <Card title="How updates happen" wide>
-          <Row icon="containers" label="Install app updates by themselves" hint="At night, after the backup, one app at a time">
+        <Card title={t("How updates happen")} wide>
+          <Row icon="containers" label={t("Install app updates by themselves")} hint={t("At night, after the backup, one app at a time")}>
             <RowSwitch
-              label="Install app updates by themselves"
+              label={t("Install app updates by themselves")}
               checked={autoUpdate.data ?? false}
               disabled={!autoUpdate.isSuccess || setAutoUpdate.isPending}
               onChange={(on) => setAutoUpdate.mutate(on)}
             />
           </Row>
-          <Row icon="homeio-box" label="Homeio updates" hint="You choose when Homeio itself updates">
-            <RowValue>Ask me first</RowValue>
+          <Row icon="homeio-box" label={t("Homeio updates")} hint={t("You choose when Homeio itself updates")}>
+            <RowValue>{t("Ask me first")}</RowValue>
           </Row>
           <Row
             icon="category-developer"
-            label="Channel"
-            hint={channel?.disabledReason ?? (channel?.channel === "beta" ? "Pre-releases too" : "Published releases only")}
+            label={t("Channel")}
+            hint={channel?.disabledReason ?? (channel?.channel === "beta" ? t("Pre-releases too") : t("Published releases only"))}
           >
-            <RowValue>{channel?.channel === "beta" ? "Beta" : "Stable"}</RowValue>
-            {channel && !channel.disabledReason ? <RowButton onClick={() => setChannelOpen(true)}>Change</RowButton> : null}
+            <RowValue>{channel?.channel === "beta" ? t("Beta") : t("Stable")}</RowValue>
+            {channel && !channel.disabledReason ? <RowButton onClick={() => setChannelOpen(true)}>{t("Change")}</RowButton> : null}
           </Row>
         </Card>
       </CardGrid>

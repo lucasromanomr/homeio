@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import type {
   ServerConnectionPhase,
@@ -11,8 +12,8 @@ import type {
 const LONG_WAIT_MS = 45_000;
 
 const RESTART_COMMANDS: Record<Exclude<ServerRuntime, null>, { label: string; command: string }> = {
-  host: { label: "Installed with the install script", command: "sudo systemctl restart home-server" },
-  docker: { label: "Running in Docker", command: "docker restart homeio" },
+  host: { label: msg("Installed with the install script"), command: "sudo systemctl restart home-server" },
+  docker: { label: msg("Running in Docker"), command: "docker restart homeio" },
 };
 
 type ConnectionLostScreenProps = {
@@ -93,6 +94,7 @@ export async function copyText(text: string) {
 }
 
 function RestartCommand({ label, command }: { label: string; command: string }) {
+  const t = useT();
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   const commandRef = useRef<HTMLSpanElement>(null);
 
@@ -131,19 +133,19 @@ function RestartCommand({ label, command }: { label: string; command: string }) 
           type="button"
           onClick={() => void copy()}
           className="inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold text-[#e6e8ee] transition hover:bg-white/10"
-          aria-label={`Copy ${command}`}
+          aria-label={t("Copy {command}", { command })}
         >
           {copyState === "copied" ? (
             <CheckGlyph className="size-3.5 text-ok" />
           ) : (
             <CopyGlyph className="size-3.5" />
           )}
-          {copyState === "copied" ? "Copied" : "Copy"}
+          {copyState === "copied" ? t("Copied") : t("Copy")}
         </button>
       </div>
       {copyState === "manual" ? (
         <p className="mt-1.5 text-xs font-semibold text-fg-2" role="status">
-          Your browser blocked copying. The command is selected — press Ctrl+C (⌘C on a Mac).
+          {t("Your browser blocked copying. The command is selected — press Ctrl+C (⌘C on a Mac).")}
         </p>
       ) : null}
     </div>
@@ -158,24 +160,24 @@ function getCopy(
 ) {
   if (phase === "restored") {
     return serverRestarted
-      ? { title: "Homeio is back", body: "The server restarted. Loading the latest version for you…" }
-      : { title: "Back online", body: "Reconnected to Homeio. Everything is where you left it." };
+      ? { title: translateNow("Homeio is back"), body: translateNow("The server restarted. Loading the latest version for you…") }
+      : { title: translateNow("Back online"), body: translateNow("Reconnected to Homeio. Everything is where you left it.") };
   }
   if (isBrowserOffline) {
     return {
-      title: "You're offline",
-      body: "This device lost its network connection. Homeio will pick up where you left off as soon as you're back online.",
+      title: translateNow("You're offline"),
+      body: translateNow("This device lost its network connection. Homeio will pick up where you left off as soon as you're back online."),
     };
   }
   if (isLongWait) {
     return {
-      title: "Homeio is still unreachable",
-      body: "This is taking longer than a normal restart. Homeio keeps trying in the background, and you can also restart it yourself.",
+      title: translateNow("Homeio is still unreachable"),
+      body: translateNow("This is taking longer than a normal restart. Homeio keeps trying in the background, and you can also restart it yourself."),
     };
   }
   return {
-    title: "Reconnecting to Homeio…",
-    body: "The server stopped answering — it may be restarting or updating. Your apps and files are safe, and this page reconnects on its own.",
+    title: translateNow("Reconnecting to Homeio…"),
+    body: translateNow("The server stopped answering — it may be restarting or updating. Your apps and files are safe, and this page reconnects on its own."),
   };
 }
 
@@ -188,6 +190,7 @@ export function ConnectionLostScreen({
   logoSrc,
   onCheckNow,
 }: ConnectionLostScreenProps) {
+  const t = useT();
   const [now, setNow] = useState(() => Date.now());
   const [showHelp, setShowHelp] = useState(false);
 
@@ -276,7 +279,7 @@ export function ConnectionLostScreen({
               <p className="text-[13px] font-semibold text-fg-3 tabular-nums">
                 {/* No countdown to the next check: with a try every two
                     seconds it only loops 3, 2, 1 and reads as a glitch. */}
-                Offline for {formatDuration(elapsedMs)} · reconnecting automatically
+                {t("Offline for {duration} · reconnecting automatically", { duration: formatDuration(elapsedMs) })}
               </p>
             ) : null}
           </div>
@@ -285,7 +288,7 @@ export function ConnectionLostScreen({
             <>
               <div
                 role="progressbar"
-                aria-label="Reconnecting"
+                aria-label={t("Reconnecting")}
                 className="h-1.5 w-full overflow-hidden rounded-full bg-surface-3"
               >
                 <div className="animate-homeio-slide h-1.5 w-2/5 rounded-full bg-accent-fill" />
@@ -296,7 +299,7 @@ export function ConnectionLostScreen({
                   onClick={onCheckNow}
                   className="h-11 rounded-full bg-accent-fill px-6 text-[15px] font-extrabold text-white transition-colors hover:bg-accent-hover"
                 >
-                  Try now
+                  {t("Try now")}
                 </button>
                 {!isLongWait && !isBrowserOffline ? (
                   <button
@@ -305,7 +308,7 @@ export function ConnectionLostScreen({
                     aria-expanded={showHelp}
                     className="h-11 rounded-full bg-surface-2 px-5 text-[15px] font-bold text-fg transition-colors hover:bg-surface-3"
                   >
-                    What to check
+                    {t("What to check")}
                   </button>
                 ) : null}
               </div>
@@ -314,13 +317,12 @@ export function ConnectionLostScreen({
 
           {(isLongWait || showHelp) && !restored ? (
             <div className="animate-homeio-in flex w-full flex-col gap-3 rounded-[20px] bg-bg p-4 text-left">
-              <p className="text-[15px] font-extrabold">Restart Homeio on the server</p>
+              <p className="text-[15px] font-extrabold">{t("Restart Homeio on the server")}</p>
               {commands.map((entry) => (
                 <RestartCommand key={entry.command} label={entry.label} command={entry.command} />
               ))}
               <p className="text-[13px] font-medium text-fg-2">
-                If the server itself doesn&apos;t respond, check that the machine is powered on
-                and connected to your network.
+                {t("If the server itself doesn't respond, check that the machine is powered on and connected to your network.")}
               </p>
             </div>
           ) : null}

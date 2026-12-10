@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Notice } from "@/modules/settings/components/settings-parts";
@@ -13,7 +14,7 @@ const SETTINGS_PANEL_INSET = "rounded-2xl bg-bg";
 export async function fetchGoogleOAuthConfig(): Promise<GoogleOAuthConfigPublic> {
   const res = await fetch("/api/v1/settings/google-oauth", { cache: "no-store" });
   const json = (await res.json()) as { data?: GoogleOAuthConfigPublic; error?: string };
-  if (!res.ok) throw new Error(json.error ?? "This couldn’t be read");
+  if (!res.ok) throw new Error(json.error ?? translateNow("This couldn’t be read"));
   return json.data!;
 }
 
@@ -24,13 +25,13 @@ async function saveGoogleOAuthConfig(payload: { clientId: string; clientSecret: 
     body: JSON.stringify(payload),
   });
   const json = (await res.json()) as { data?: GoogleOAuthConfigPublic; error?: string };
-  if (!res.ok) throw new Error(json.error ?? "This couldn’t be saved");
+  if (!res.ok) throw new Error(json.error ?? translateNow("This couldn’t be saved"));
   return json.data!;
 }
 
 async function clearGoogleOAuthConfig(): Promise<void> {
   const res = await fetch("/api/v1/settings/google-oauth", { method: "DELETE" });
-  if (!res.ok) throw new Error("This couldn’t be removed");
+  if (!res.ok) throw new Error(translateNow("This couldn’t be removed"));
 }
 
 function InputRow({ label, description, children }: { label: string; description?: string; children: React.ReactNode }) {
@@ -48,6 +49,7 @@ function InputRow({ label, description, children }: { label: string; description
 const inputCls = "h-10 w-full min-w-0 rounded-[12px] border border-line-strong bg-surface px-3 text-sm font-semibold text-fg outline-none placeholder:text-fg-3 focus:border-accent-fill focus:ring-[3px] focus:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 @lg/form:w-64";
 
 export function GoogleDriveConfig() {
+  const t = useT();
   const queryClient = useQueryClient();
   const { data: saved, isLoading } = useQuery({
     queryKey: queryKeys.googleOAuthConfig,
@@ -105,7 +107,7 @@ export function GoogleDriveConfig() {
     <div className="flex flex-col gap-1">
       {/* Status banner */}
       {isConfigured && !saveMutation.error && (
-        <Notice tone="info">{savedOk ? "Saved." : `OAuth app configured · Client ID: ${saved?.clientId?.slice(0, 20)}...`}</Notice>
+        <Notice tone="info">{savedOk ? t("Saved.") : t("OAuth app configured · Client ID: {clientId}...", { clientId: saved?.clientId?.slice(0, 20) })}</Notice>
       )}
       {saveMutation.error && (
         <Notice tone="warn">{(saveMutation.error as Error).message}</Notice>
@@ -117,7 +119,7 @@ export function GoogleDriveConfig() {
       {/* Setup guide link */}
       <div className={cn(SETTINGS_PANEL_INSET, "flex items-center justify-between px-4 py-2.5")}>
         <div className="text-[12.5px] text-fg-2">
-          You need a Google Cloud project with the Drive API enabled and an OAuth 2.0 Client ID.
+          {t("You need a Google Cloud project with the Drive API enabled and an OAuth 2.0 Client ID.")}
         </div>
         <a
           href="https://console.cloud.google.com/apis/credentials"
@@ -125,7 +127,7 @@ export function GoogleDriveConfig() {
           rel="noopener noreferrer"
           className="ml-4 flex shrink-0 items-center gap-1 text-[12.5px] text-link hover:underline"
         >
-          Google Cloud Console
+          {t("Google Cloud Console")}
           <ExternalLink className="size-3" />
         </a>
       </div>
@@ -133,8 +135,8 @@ export function GoogleDriveConfig() {
       {/* Redirect URI (read-only hint) */}
       <div className={cn(SETTINGS_PANEL_INSET, "flex items-center justify-between gap-4 px-4 py-2.5")}>
         <div className="min-w-0 flex-1">
-          <div className="text-sm text-fg">Redirect URI</div>
-          <div className="mt-0.5 text-[12.5px] text-fg-2">Add this exact URI to your OAuth client&apos;s Authorized redirect URIs</div>
+          <div className="text-sm text-fg">{t("Redirect URI")}</div>
+          <div className="mt-0.5 text-[12.5px] text-fg-2">{t("Add this exact URI to your OAuth client's Authorized redirect URIs")}</div>
         </div>
         <code className="rounded bg-surface px-2 py-1 font-mono text-xs text-fg">
           {effectiveRedirectUri}
@@ -144,8 +146,8 @@ export function GoogleDriveConfig() {
       <form onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
         {/* Custom redirect URI override */}
         <InputRow
-          label="Custom redirect URI"
-          description="Override only if you need a different URL than the one shown above"
+          label={t("Custom redirect URI")}
+          description={t("Override only if you need a different URL than the one shown above")}
         >
           <input
             value={redirectUri}
@@ -157,7 +159,7 @@ export function GoogleDriveConfig() {
         </InputRow>
 
         {/* Client ID */}
-        <InputRow label="Client ID" description="From Google Cloud Console → OAuth 2.0 Client IDs">
+        <InputRow label={t("Client ID")} description={t("From Google Cloud Console → OAuth 2.0 Client IDs")}>
           <input
             value={clientId}
             onChange={(e) => setClientId(e.target.value)}
@@ -168,7 +170,7 @@ export function GoogleDriveConfig() {
         </InputRow>
 
         {/* Client Secret */}
-        <InputRow label="Client secret" description="Kept encrypted in the database">
+        <InputRow label={t("Client secret")} description={t("Kept encrypted in the database")}>
           <div className="relative">
             <input
               value={clientSecret}
@@ -198,7 +200,7 @@ export function GoogleDriveConfig() {
               disabled={isBusy}
               className="text-[12.5px] text-danger-ink hover:underline disabled:opacity-50"
             >
-              {clearMutation.isPending ? "Removing…" : "Remove credentials"}
+              {clearMutation.isPending ? t("Removing…") : t("Remove credentials")}
             </button>
           ) : (
             <span />
@@ -209,7 +211,7 @@ export function GoogleDriveConfig() {
             className="flex h-9 items-center gap-1.5 rounded-full bg-accent-fill px-4 text-[13px] font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-40"
           >
             {savedOk && <Check className="size-3" />}
-            {saveMutation.isPending ? "Saving…" : savedOk ? "Saved" : "Save credentials"}
+            {saveMutation.isPending ? t("Saving…") : savedOk ? t("Saved") : t("Save credentials")}
           </button>
         </div>
       </form>

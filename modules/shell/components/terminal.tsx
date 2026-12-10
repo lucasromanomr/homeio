@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import "xterm/css/xterm.css";
 
 import { AppTile, HomeioIcon } from "@/components/icons/homeio-icon";
@@ -187,6 +188,7 @@ export function TerminalBanner({ logo, icon, title, children, action }: {
 }
 
 function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachRequest }) {
+  const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<XTerm | null>(null);
   const attachRef = useRef<((container: string) => void) | null>(null);
@@ -299,7 +301,7 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
             return;
           }
           if (control.type === "error") {
-            term.write(`\r\n${RED}${control.message ?? "Terminal error"}${RESET}\r\n`);
+            term.write(`\r\n${RED}${control.message ?? translateNow("Terminal error")}${RESET}\r\n`);
           }
         };
 
@@ -307,7 +309,7 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
           if (disposed) return;
           exited = true;
           setSession(null);
-          term.write(`\r\n${YELLOW}[Session ended. Press Enter to start a new one.]${RESET}\r\n`);
+          term.write(`\r\n${YELLOW}[${translateNow("Session ended. Press Enter to start a new one.")}]${RESET}\r\n`);
         };
       };
 
@@ -382,27 +384,27 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
     <div className="flex w-full min-w-0 items-center gap-2.5">
       {session ? (
         inside ? (
-          <SessionChip tone="warn">Inside {appName}</SessionChip>
+          <SessionChip tone="warn">{t("Inside {name}", { name: appName })}</SessionChip>
         ) : (
-          <SessionChip tone="ok">This server · {session.user}</SessionChip>
+          <SessionChip tone="ok">{t("This server ·")} {session.user}</SessionChip>
         )
       ) : null}
       <span className="flex-1" />
       {inside ? (
         <button type="button" className={HEADER_BUTTON} onClick={() => detachRef.current?.()}>
-          Back to the server
+          {t("Back to the server")}
         </button>
       ) : (
         <DropdownMenu>
           <DropdownMenuTrigger className={HEADER_BUTTON} disabled={!session}>
             <HomeioIcon name="apps" size={20} />
-            Open inside an app
+            {t("Open inside an app")}
             <ChevronDownIcon className="size-3" strokeWidth={2.8} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-[320px]">
-            <DropdownMenuLabel className="text-[12.5px] font-extrabold text-fg-2">Running apps · opens a shell in its container</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-[12.5px] font-extrabold text-fg-2">{t("Running apps · opens a shell in its container")}</DropdownMenuLabel>
             {targets.length === 0 ? (
-              <p className="px-2.5 py-2 text-sm font-semibold text-fg-2">No app is running.</p>
+              <p className="px-2.5 py-2 text-sm font-semibold text-fg-2">{t("No app is running.")}</p>
             ) : (
               targets.map((target) => (
                 <DropdownMenuItem key={target.container} className="h-[46px] gap-3" onSelect={() => attach(target.container)}>
@@ -413,13 +415,13 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
               ))
             )}
             <DropdownMenuSeparator />
-            <p className="px-2.5 pt-1 pb-2 text-[12.5px] font-semibold text-fg-2">Type exit to come back to the server.</p>
+            <p className="px-2.5 pt-1 pb-2 text-[12.5px] font-semibold text-fg-2">{t("Type exit to come back to the server.")}</p>
           </DropdownMenuContent>
         </DropdownMenu>
       )}
       <button
         type="button"
-        aria-label="Clear the screen"
+        aria-label={t("Clear the screen")}
         className={ICON_BUTTON}
         onClick={() => {
           termRef.current?.clear();
@@ -437,14 +439,14 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
       {inside ? (
         <TerminalBanner
           logo={<AppTile src={app?.logo ?? null} size={40} fallback={<Container className="size-5 text-fg-2" />} />}
-          title={`You are inside ${appName}’s container`}
+          title={t("You are inside {appName}’s container", { appName })}
         >
-          Changes here are lost when {appName} is updated or reinstalled. Its data folders are kept.
+          {t("Changes here are lost when {appName} is updated or reinstalled. Its data folders are kept.", { appName })}
         </TerminalBanner>
       ) : null}
       <div
         role="log"
-        aria-label="Terminal output"
+        aria-label={t("Terminal output")}
         className="min-h-0 flex-1 overflow-hidden rounded-[20px] px-[22px] py-[18px]"
         style={{ background: pane }}
         onClick={() => termRef.current?.focus()}
@@ -455,13 +457,13 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
         <span className="truncate">
           {session
             ? inside
-              ? `Container ${inside} · type exit to come back to the server`
-              : `Login shell · ${session.shell} · ${session.user} on ${session.host}`
-            : "Connecting…"}
+              ? t("Container {inside} · type exit to come back to the server", { inside })
+              : t("Login shell · {shell} · {user} on {host}", { shell: session.shell, user: session.user, host: session.host })
+            : t("Connecting…")}
         </span>
         <span className="flex-1" />
         <span className="shrink-0">
-          Ctrl+Shift+C copy · Ctrl+Shift+V paste{size ? ` · ${size.cols} × ${size.rows}` : ""}
+          {t("Ctrl+Shift+C copy · Ctrl+Shift+V paste")}{size ? ` · ${size.cols} × ${size.rows}` : ""}
         </span>
       </div>
     </div>
@@ -470,6 +472,7 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
 
 /** The Docker image has no node-pty: commands run one at a time, said plainly. */
 function BasicTerminal({ commandRequest }: { commandRequest: { id: number; command: string } | null }) {
+  const t = useT();
   const slots = useWindowHeaderSlots();
   const [clearSignal, setClearSignal] = useState(0);
   return (
@@ -477,11 +480,11 @@ function BasicTerminal({ commandRequest }: { commandRequest: { id: number; comma
       {slots.center
         ? createPortal(
             <div className="flex w-full items-center gap-2">
-              <SessionChip tone="warn">One command at a time</SessionChip>
+              <SessionChip tone="warn">{t("One command at a time")}</SessionChip>
               <span className="flex-1" />
               <button
                 type="button"
-                aria-label="Clear the screen"
+                aria-label={t("Clear the screen")}
                 className={ICON_BUTTON}
                 onClick={() => setClearSignal((value) => value + 1)}
               >
@@ -497,17 +500,17 @@ function BasicTerminal({ commandRequest }: { commandRequest: { id: number; comma
             <AlertTriangle className="size-5" strokeWidth={2.4} />
           </span>
         }
-        title="The Docker image has no live shell"
+        title={t("The Docker image has no live shell")}
       >
-        Commands run one by one and show their output. Programs that need a screen, like htop or nano, need Homeio installed on the server itself.
+        {t("Commands run one by one and show their output. Programs that need a screen, like htop or nano, need Homeio installed on the server itself.")}
       </TerminalBanner>
       <div className="min-h-0 flex-1">
         <CommandTerminal commandRequest={commandRequest} clearSignal={clearSignal} />
       </div>
       <div className="flex shrink-0 items-center gap-4 px-1.5 text-[12.5px] font-bold text-fg-2">
-        <span>Runs in the Homeio container · each command stops after 12 s</span>
+        <span>{t("Runs in the Homeio container · each command stops after 12 s")}</span>
         <span className="flex-1" />
-        <span>Enter to run · ↑ ↓ history</span>
+        <span>{t("Enter to run · ↑ ↓ history")}</span>
       </div>
     </div>
   );

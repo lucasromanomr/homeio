@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -66,7 +67,7 @@ export function useDesktopLock(serverLocked: boolean | undefined, onLock: () => 
         const json = (await response.json().catch(() => ({}))) as {
           error?: string;
         };
-        throw new Error(json.error ?? "That password didn't work.");
+        throw new Error(json.error ?? translateNow("That password didn't work."));
       }
       // The cached user still says locked; refetch so it cannot lock the desktop again.
       void queryClient.invalidateQueries({ queryKey: queryKeys.currentUser });

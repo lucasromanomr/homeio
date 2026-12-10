@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { dispatchDesktopNotificationEvent } from "@/lib/desktop/notification-events";
@@ -19,6 +20,7 @@ import { persistPowerActionState } from "@/modules/settings/hooks/useUpdateRecov
 
 /** Backups: the schedule, the list, running one now and restoring one. */
 export function useBackupSection() {
+  const t = useT();
   const { runElevated } = useElevation();
   const queryClient = useQueryClient();
   const backupsQuery = useQuery({
@@ -46,8 +48,8 @@ export function useBackupSection() {
     onSuccess: async (data) => {
       dispatchDesktopNotificationEvent({
         id: `backup-run-${data.backup.id}`,
-        title: "Backup Completed",
-        message: `Backup ${data.backup.id} finished successfully.`,
+        title: t("Backup Completed"),
+        message: t("Backup {id} finished successfully.", { id: data.backup.id }),
         kind: "backup-report",
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.systemBackups });
@@ -55,8 +57,8 @@ export function useBackupSection() {
     onError: (error) => {
       dispatchDesktopNotificationEvent({
         id: `backup-run-error-${Date.now()}`,
-        title: "Backup Failed",
-        message: error instanceof Error ? error.message : "Backup run failed.",
+        title: t("Backup Failed"),
+        message: error instanceof Error ? error.message : t("Backup run failed."),
         kind: "backup-report",
       });
     },
@@ -67,8 +69,8 @@ export function useBackupSection() {
     onSuccess: (data, request) => {
       dispatchDesktopNotificationEvent({
         id: `backup-restore-${request.backupId}`,
-        title: "Restoring",
-        message: "Homeio restarts to finish the restore.",
+        title: t("Restoring"),
+        message: t("Homeio restarts to finish the restore."),
         kind: "backup-report",
       });
       persistPowerActionState("restore", { restoreId: data.restoreId });
@@ -76,8 +78,8 @@ export function useBackupSection() {
     onError: (error, request) => {
       dispatchDesktopNotificationEvent({
         id: `backup-restore-error-${request.backupId}-${Date.now()}`,
-        title: "The restore didn’t start",
-        message: error instanceof Error ? error.message : "Try again in a moment.",
+        title: t("The restore didn’t start"),
+        message: error instanceof Error ? error.message : t("Try again in a moment."),
         kind: "backup-report",
       });
     },

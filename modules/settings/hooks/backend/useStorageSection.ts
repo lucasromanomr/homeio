@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow, msg } from "@/lib/i18n";
 import { useMemo } from "react";
 import { formatBytes } from "@/modules/settings/hooks/backend/formatters";
 import { useLocalFolderShares } from "@/modules/files/hooks/useLocalFolderShares";
@@ -35,10 +36,10 @@ export function useStorageSection() {
         protocol: "SMB usershare",
         status:
           share.isMounted && share.isExported
-            ? "Mounted"
+            ? msg("Mounted")
             : share.isMounted
-              ? "Partially configured"
-              : "Unmounted",
+              ? msg("Partially configured")
+              : msg("Unmounted"),
       })),
       ...networkShares.map((share) => ({
         id: share.id,
@@ -46,17 +47,17 @@ export function useStorageSection() {
         path: `/${share.mountPath}`,
         source: `//${share.host}/${share.share}`,
         protocol: "SMB/CIFS",
-        status: share.isMounted ? "Mounted" : "Unmounted",
+        status: share.isMounted ? msg("Mounted") : msg("Unmounted"),
       })),
     ].sort((left, right) => left.name.localeCompare(right.name));
 
     const warnings: string[] = [];
-    if (systemMetricsQuery.error) warnings.push("Storage metrics unavailable.");
+    if (systemMetricsQuery.error) warnings.push(translateNow("Storage metrics unavailable."));
     if (localFolderSharesQuery.error) {
-      warnings.push("Local shared folders list unavailable.");
+      warnings.push(translateNow("Local shared folders list unavailable."));
     }
     if (networkSharesQuery.error) {
-      warnings.push("Network shares list unavailable.");
+      warnings.push(translateNow("Network shares list unavailable."));
     }
 
     return {

@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { SYSTEM_TIMEZONE_OPTIONS, type SystemPreferences } from "@/lib/shared/contracts/system";
@@ -67,11 +68,11 @@ export function useGeneralSection() {
       unavailable: Boolean(systemMetricsQuery.error) || Boolean(systemPreferencesQuery.error),
       warning:
         systemMetricsQuery.error instanceof Error
-          ? "System metrics unavailable. Showing placeholders where needed."
+          ? translateNow("System metrics unavailable. Showing placeholders where needed.")
           : systemPreferencesQuery.error instanceof Error
-            ? "System preferences unavailable."
+            ? translateNow("System preferences unavailable.")
             : currentUserQuery.error instanceof Error
-              ? "User identity unavailable."
+              ? translateNow("User identity unavailable.")
               : null,
     };
   }, [

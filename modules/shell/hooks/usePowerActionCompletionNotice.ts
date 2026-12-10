@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { dispatchDesktopNotificationEvent } from "@/lib/desktop/notification-events";
@@ -20,13 +21,13 @@ export function usePowerActionCompletionNotice(recovery: { isHydrated: boolean; 
     clearPersistedPowerActionCompletion(window.localStorage);
 
     if (completion.action === "update") {
-      toast.success("Homeio update completed.");
+      toast.success(translateNow("Homeio update completed."));
       return;
     }
 
     if (completion.tone === "error" || completion.tone === "warning") {
-      const title = completion.tone === "error" ? "Restore Failed" : "Restore Outcome Unknown";
-      const message = completion.message ?? "The system action did not complete.";
+      const title = completion.tone === "error" ? translateNow("Restore Failed") : translateNow("Restore Outcome Unknown");
+      const message = completion.message ?? translateNow("The system action did not complete.");
       // Kept on screen until dismissed, and in the notification centre after:
       // this is the one place the person learns their machine is not in the
       // state they asked for.
@@ -43,6 +44,6 @@ export function usePowerActionCompletionNotice(recovery: { isHydrated: boolean; 
       return;
     }
 
-    toast.success(completion.message ?? "System action completed.");
+    toast.success(completion.message ?? translateNow("System action completed."));
   }, [recovery.isActive, recovery.isHydrated]);
 }

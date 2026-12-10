@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow, msg } from "@/lib/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { reloadBrowserWindow } from "@/lib/desktop/browser-reload";
@@ -26,7 +27,7 @@ const RESTORE_NO_RECORD_GRACE_MS = 2 * 60_000;
 // going (the server has not been stopped yet) or never got to say how it
 // ended. Past this, it is reported as the second.
 const RESTORE_RUNNING_LIMIT_MS = 60 * 60_000;
-const RESTORE_LOG_HINT = "The details are in /var/log/homeio-restore.log on the server.";
+const RESTORE_LOG_HINT = msg("The details are in /var/log/homeio-restore.log on the server.");
 
 /**
  * A restore that failed and one that worked both end with the server answering
@@ -42,23 +43,23 @@ async function readRestoreCompletion(
     action: "restore",
     completedAt,
     tone: "warning",
-    message: `${message} ${RESTORE_LOG_HINT}`,
+    message: `${translateNow(message)} ${translateNow(RESTORE_LOG_HINT)}`,
   });
 
   let outcome: SystemRestoreOutcome | null = null;
   try {
     const response = await fetch("/api/v1/system/backups/restore-status", { cache: "no-store" });
     if (!response.ok) {
-      return unknown("Homeio is back, but it could not read how the restore ended.");
+      return unknown(msg("Homeio is back, but it could not read how the restore ended."));
     }
     outcome = ((await response.json()) as { data: SystemRestoreOutcome | null }).data;
   } catch {
-    return unknown("Homeio is back, but it could not read how the restore ended.");
+    return unknown(msg("Homeio is back, but it could not read how the restore ended."));
   }
 
   if (!restoreId || !outcome || outcome.restoreId !== restoreId) {
     if (restoreId && elapsedMs < RESTORE_NO_RECORD_GRACE_MS) return "wait";
-    return unknown("Homeio is back, but found no record of this restore: it may never have started.");
+    return unknown(msg("Homeio is back, but found no record of this restore: it may never have started."));
   }
 
   if (outcome.status === "running") {

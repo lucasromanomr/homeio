@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import { useMemo } from "react";
 import { useNetworkStatus } from "@/modules/system/hooks/useNetworkStatus";
 import { useWifiNetworks } from "@/modules/system/hooks/useWifiNetworks";
@@ -31,9 +32,9 @@ export function useNetworkSection() {
       unavailable: Boolean(networkStatusQuery.error),
       warning:
         networkStatusQuery.error instanceof Error
-          ? "Network status unavailable."
+          ? translateNow("Network status unavailable.")
           : wifiNetworksQuery.error instanceof Error
-            ? "Wi-Fi scan unavailable."
+            ? translateNow("Wi-Fi scan unavailable.")
             : null,
     };
   }, [

@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { queryKeys } from "@/lib/shared/query-keys";
@@ -51,9 +52,9 @@ export function useDockerSection() {
       isLoading: dockerStatsSnapshot.isLoading || dockerInfoQuery.isLoading,
       unavailable: Boolean(dockerStatsSnapshot.error),
       warning: dockerStatsSnapshot.error
-        ? "Docker stats unavailable."
+        ? translateNow("Docker stats unavailable.")
         : dockerInfoQuery.error
-          ? "Docker engine info unavailable."
+          ? translateNow("Docker engine info unavailable.")
           : null,
       pruneImages: {
         isPending: pruneImagesMutation.isPending,

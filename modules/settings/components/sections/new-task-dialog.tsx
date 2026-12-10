@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow, msg, uiLocale } from "@/lib/i18n";
 import { AppTile, HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -16,30 +17,30 @@ import { useState } from "react";
 type Kind = "restart-app" | "backup" | "pull-images" | "command";
 
 const KINDS: { id: Kind; label: string; icon: HomeioIconName }[] = [
-  { id: "restart-app", label: "Restart an app", icon: "auto-heal" },
-  { id: "backup", label: "Run a backup", icon: "backup" },
-  { id: "pull-images", label: "Update app images", icon: "apps" },
-  { id: "command", label: "Run a command", icon: "terminal-tool" },
+  { id: "restart-app", label: msg("Restart an app"), icon: "auto-heal" },
+  { id: "backup", label: msg("Run a backup"), icon: "backup" },
+  { id: "pull-images", label: msg("Update app images"), icon: "apps" },
+  { id: "command", label: msg("Run a command"), icon: "terminal-tool" },
 ];
 
 type Frequency = "day" | "week" | "month" | "custom";
 
 const FREQUENCIES: { id: Frequency; label: string }[] = [
-  { id: "day", label: "Every day" },
-  { id: "week", label: "Every week" },
-  { id: "month", label: "Every month" },
-  { id: "custom", label: "Custom (cron)" },
+  { id: "day", label: msg("Every day") },
+  { id: "week", label: msg("Every week") },
+  { id: "month", label: msg("Every month") },
+  { id: "custom", label: msg("Custom (cron)") },
 ];
 
 /** Monday first, as the board shows them; cron counts Sunday as 0. */
 const WEEK: { label: string; name: string; cron: number }[] = [
-  { label: "Mo", name: "Monday", cron: 1 },
-  { label: "Tu", name: "Tuesday", cron: 2 },
-  { label: "We", name: "Wednesday", cron: 3 },
-  { label: "Th", name: "Thursday", cron: 4 },
-  { label: "Fr", name: "Friday", cron: 5 },
-  { label: "Sa", name: "Saturday", cron: 6 },
-  { label: "Su", name: "Sunday", cron: 0 },
+  { label: msg("Mo"), name: msg("Monday"), cron: 1 },
+  { label: msg("Tu"), name: msg("Tuesday"), cron: 2 },
+  { label: msg("We"), name: msg("Wednesday"), cron: 3 },
+  { label: msg("Th"), name: msg("Thursday"), cron: 4 },
+  { label: msg("Fr"), name: msg("Friday"), cron: 5 },
+  { label: msg("Sa"), name: msg("Saturday"), cron: 6 },
+  { label: msg("Su"), name: msg("Sunday"), cron: 0 },
 ];
 
 const OWN_SCRIPT = "__script";
@@ -56,34 +57,43 @@ export function cronFor(schedule: Schedule) {
 }
 
 function joinWords(words: string[]) {
-  return words.length <= 1 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+  return words.length <= 1
+    ? (words[0] ?? "")
+    : translateNow("{names} and {last}", { names: words.slice(0, -1).join(", "), last: words.at(-1) });
 }
 
 /** "Every Monday and Thursday at 04:30 · next run Thursday 2 October · 30 4 * * 1,4". */
 export function describeTaskSchedule(schedule: Schedule, now = new Date()) {
   const cron = cronFor(schedule);
   let words: string;
-  if (schedule.frequency === "day") words = `Every day at ${schedule.time}`;
-  else if (schedule.frequency === "month") words = `On day ${schedule.dayOfMonth} of every month at ${schedule.time}`;
+  if (schedule.frequency === "day") words = translateNow("Every day at {time}", { time: schedule.time });
+  else if (schedule.frequency === "month")
+    words = translateNow("On day {day} of every month at {time}", { day: schedule.dayOfMonth, time: schedule.time });
   else if (schedule.frequency === "week") {
-    const names = WEEK.filter((day) => schedule.days.includes(day.cron)).map((day) => day.name);
-    words = names.length === 7 || names.length === 0 ? `Every day at ${schedule.time}` : `Every ${joinWords(names)} at ${schedule.time}`;
-  } else words = "On your own schedule";
+    const names = WEEK.filter((day) => schedule.days.includes(day.cron)).map((day) => translateNow(day.name));
+    words =
+      names.length === 7 || names.length === 0
+        ? translateNow("Every day at {time}", { time: schedule.time })
+        : translateNow("Every {day} at {time}", { day: joinWords(names), time: schedule.time });
+  } else words = translateNow("On your own schedule");
   const next = cron ? nextCronRun(cron, now) : null;
   const nextText = next
-    ? `next run ${next.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}`
+    ? translateNow("next run {date}", {
+        date: next.toLocaleDateString(uiLocale(), { weekday: "long", day: "numeric", month: "long" }),
+      })
     : null;
   return [words, nextText, cron].filter(Boolean).join(" · ");
 }
 
 function labelFor(kind: Kind, appName: string | null, command: string) {
-  if (kind === "restart-app") return `Restart ${appName ?? "an app"}`;
-  if (kind === "backup") return "Back up Homeio";
-  if (kind === "pull-images") return "Update app images";
-  return command === OWN_SCRIPT ? "Run my script" : command;
+  if (kind === "restart-app") return appName ? translateNow("Restart {name}", { name: appName }) : translateNow("Restart an app");
+  if (kind === "backup") return translateNow("Back up Homeio");
+  if (kind === "pull-images") return translateNow("Update app images");
+  return command === OWN_SCRIPT ? translateNow("Run my script") : command;
 }
 
 export function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const t = useT();
   const { createTask, runNow } = useScheduledTasks();
   const { data: apps = [] } = useInstalledApps();
   const [kind, setKind] = useState<Kind>("restart-app");
@@ -119,7 +129,7 @@ export function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenCha
       if (runOnce) await runNow(created.id);
       onOpenChange(false);
     } catch (reason) {
-      setError(errorText(reason, "The task couldn’t be saved."));
+      setError(errorText(reason, t("The task couldn’t be saved.")));
     } finally {
       setSaving(null);
     }
@@ -137,16 +147,16 @@ export function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         <div className="flex items-center gap-3.5">
           <HomeioIcon name="scheduled-tasks" size={56} />
           <div className="flex min-w-0 flex-col gap-1">
-            <DialogTitle className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">New scheduled task</DialogTitle>
+            <DialogTitle className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{t("New scheduled task")}</DialogTitle>
             <DialogDescription className="text-[15px] font-medium text-fg-2">
-              Homeio runs it for you, even when nobody is signed in.
+              {t("Homeio runs it for you, even when nobody is signed in.")}
             </DialogDescription>
           </div>
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-extrabold">What should it do?</span>
-          <div role="radiogroup" aria-label="What should it do?" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <span className="text-sm font-extrabold">{t("What should it do?")}</span>
+          <div role="radiogroup" aria-label={t("What should it do?")} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {KINDS.map((item) => (
               <button
                 key={item.id}
@@ -160,7 +170,7 @@ export function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                 )}
               >
                 <HomeioIcon name={item.icon} size={40} />
-                {item.label}
+                {t(item.label)}
               </button>
             ))}
           </div>
@@ -168,9 +178,9 @@ export function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenCha
 
         {kind === "restart-app" ? (
           <label className="flex flex-col gap-2 text-sm font-extrabold">
-            App
+            {t("App")}
             {apps.length === 0 ? (
-              <span className="text-[13px] font-semibold text-fg-2">No app installed yet.</span>
+              <span className="text-[13px] font-semibold text-fg-2">{t("No app installed yet.")}</span>
             ) : (
               <span className="relative flex items-center">
                 <span className="pointer-events-none absolute left-3">
@@ -191,19 +201,19 @@ export function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         {kind === "command" ? (
           <div className="flex flex-col gap-2">
             <label className="flex flex-col gap-2 text-sm font-extrabold">
-              Command
+              {t("Command")}
               <select value={command} onChange={(event) => setCommand(event.target.value)} className={cn(FIELD, "h-12 font-mono text-[13px]")}>
                 {SHELL_COMMAND_ALLOWLIST.map((entry) => (
                   <option key={entry} value={entry}>
                     {entry}
                   </option>
                 ))}
-                <option value={OWN_SCRIPT}>My own bash script…</option>
+                <option value={OWN_SCRIPT}>{t("My own bash script…")}</option>
               </select>
             </label>
             {command === OWN_SCRIPT ? (
               <textarea
-                aria-label="Bash script"
+                aria-label={t("Bash script")}
                 rows={5}
                 spellCheck={false}
                 value={script}
@@ -216,7 +226,7 @@ export function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         ) : null}
 
         <div className="flex flex-col gap-2.5">
-          <span className="text-sm font-extrabold">When?</span>
+          <span className="text-sm font-extrabold">{t("When?")}</span>
           <div className="flex flex-wrap gap-2">
             {FREQUENCIES.map((item) => (
               <button
@@ -229,16 +239,16 @@ export function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                   schedule.frequency === item.id ? "bg-fg text-bg" : "bg-surface hover:bg-surface-2",
                 )}
               >
-                {item.label}
+                {t(item.label)}
               </button>
             ))}
           </div>
           {schedule.frequency === "custom" ? (
             <input
-              aria-label="Cron schedule"
+              aria-label={t("Cron schedule")}
               value={schedule.cron}
               onChange={(event) => setSchedule((current) => ({ ...current, cron: event.target.value }))}
-              placeholder="minute hour day month weekday"
+              placeholder={t("minute hour day month weekday")}
               className={cn(FIELD, "h-12 font-mono")}
             />
           ) : (
@@ -256,20 +266,20 @@ export function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                         schedule.days.includes(day.cron) ? "bg-accent-fill text-white" : "bg-surface-2 text-fg hover:bg-surface-3",
                       )}
                     >
-                      {day.label}
+                      {t(day.label)}
                     </button>
                   ))
                 : null}
               {schedule.frequency === "month" ? (
                 <select
-                  aria-label="Day of the month"
+                  aria-label={t("Day of the month")}
                   value={schedule.dayOfMonth}
                   onChange={(event) => setSchedule((current) => ({ ...current, dayOfMonth: Number(event.target.value) }))}
                   className={cn(FIELD, "h-10 w-auto")}
                 >
                   {Array.from({ length: 28 }, (_, index) => index + 1).map((day) => (
                     <option key={day} value={day}>
-                      Day {day}
+                      {t("Day {day}", { day })}
                     </option>
                   ))}
                 </select>
@@ -277,7 +287,7 @@ export function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenCha
               <span className="flex-1" />
               <input
                 type="time"
-                aria-label="Time"
+                aria-label={t("Time")}
                 value={schedule.time}
                 onChange={(event) => setSchedule((current) => ({ ...current, time: event.target.value || current.time }))}
                 className={cn(FIELD, "h-10 w-auto font-extrabold tabular-nums")}
@@ -289,7 +299,7 @@ export function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenCha
 
         <p className="flex items-center gap-3 rounded-[16px] bg-bg px-3.5 py-3 text-[13px] font-semibold text-fg-2">
           <HomeioIcon name="do-not-disturb" size={28} />
-          If it fails, Homeio tells you: a notification here, and by email if it is on.
+          {t("If it fails, Homeio tells you: a notification here, and by email if it is on.")}
         </p>
 
         {error ? <Notice tone="bad">{error}</Notice> : null}
@@ -301,14 +311,14 @@ export function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenCha
             onClick={() => void save(true)}
             className="text-sm font-bold text-link hover:underline disabled:opacity-50 disabled:hover:no-underline"
           >
-            {saving === "run" ? "Saving and running…" : "Run it once now"}
+            {saving === "run" ? t("Saving and running…") : t("Run it once now")}
           </button>
           <span className="flex-1" />
           <button type="button" className={SECONDARY_BUTTON} onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button type="button" className={PRIMARY_BUTTON} disabled={!ready || saving !== null} onClick={() => void save(false)}>
-            {saving === "save" ? "Saving…" : "Save task"}
+            {saving === "save" ? t("Saving…") : t("Save task")}
           </button>
         </div>
       </DialogContent>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { AppTile } from "@/components/icons/homeio-icon";
 import { Copy, ExternalLink, Link2, Monitor, Pencil, Trash2 } from "@/components/icons/platform-icons";
 import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
@@ -60,6 +61,7 @@ export function DesktopLinkDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   const { save } = useDesktopLinks();
   const id = useId();
   const [url, setUrl] = useState(link?.url ?? "");
@@ -81,7 +83,7 @@ export function DesktopLinkDialog({
               { id: link?.id, name: name.trim(), url: url.trim(), iconUrl: iconUrl.trim() || null },
               {
                 onSuccess: (saved) => {
-                  toast.success(link ? `${saved.name} saved` : `${saved.name} is on the desktop`);
+                  toast.success(link ? t("{name} saved", { name: saved.name }) : t("{name} is on the desktop", { name: saved.name }));
                   onOpenChange(false);
                 },
               },
@@ -97,15 +99,15 @@ export function DesktopLinkDialog({
               </span>
             )}
             <div className="flex min-w-0 flex-col gap-1">
-              <DialogTitle className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{link ? "Edit link" : "Add a link"}</DialogTitle>
+              <DialogTitle className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{link ? t("Edit link") : t("Add a link")}</DialogTitle>
               <DialogDescription className="text-[15px] font-medium text-fg-2">
-                A tile on the desktop that opens an address. Nothing is installed.
+                {t("A tile on the desktop that opens an address. Nothing is installed.")}
               </DialogDescription>
             </div>
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor={`${id}-url`} className="text-sm font-extrabold">
-              Address
+              {t("Address")}
             </label>
             <input
               id={`${id}-url`}
@@ -120,17 +122,17 @@ export function DesktopLinkDialog({
             />
             {urlValid ? null : (
               <span id={`${id}-url-hint`} className="text-[13px] font-semibold text-danger-ink">
-                Use an address starting with http:// or https://.
+                {t("Use an address starting with http:// or https://.")}
               </span>
             )}
           </div>
           <label className="flex flex-col gap-2 text-sm font-extrabold">
-            Name
-            <input className={FIELD} value={name} maxLength={80} placeholder="Proxmox" onChange={(event) => setName(event.target.value)} />
+            {t("Name")}
+            <input className={FIELD} value={name} maxLength={80} placeholder={t("Proxmox")} onChange={(event) => setName(event.target.value)} />
           </label>
           <div className="flex flex-col gap-2">
             <label htmlFor={`${id}-icon`} className="text-sm font-extrabold">
-              Icon
+              {t("Icon")}
             </label>
             <input
               id={`${id}-icon`}
@@ -143,7 +145,7 @@ export function DesktopLinkDialog({
               onChange={(event) => setIconUrl(event.target.value)}
             />
             <span id={`${id}-icon-hint`} className="text-[13px] font-semibold text-fg-2">
-              {iconValid ? "An image address. Found by its name when you leave it empty." : "Use an address starting with http:// or https://."}
+              {iconValid ? t("An image address. Found by its name when you leave it empty.") : t("Use an address starting with http:// or https://.")}
             </span>
           </div>
           {save.error ? (
@@ -154,14 +156,14 @@ export function DesktopLinkDialog({
           <div className="flex items-center gap-2.5">
             <span className="flex-1" />
             <button type="button" onClick={() => onOpenChange(false)} className="h-11 rounded-full bg-surface-2 px-5 text-[15px] font-bold hover:bg-surface-3">
-              Cancel
+              {t("Cancel")}
             </button>
             <button
               type="submit"
               disabled={save.isPending || !ready}
               className="h-11 rounded-full bg-accent-fill px-[22px] text-[15px] font-extrabold text-white hover:brightness-110 disabled:opacity-50"
             >
-              {save.isPending ? "Saving…" : link ? "Save" : "Add"}
+              {save.isPending ? t("Saving…") : link ? t("Save") : t("Add")}
             </button>
           </div>
         </form>
@@ -180,31 +182,32 @@ export function DesktopLinkMenuContent({
   onEdit: () => void;
   onRemove: () => void;
 }) {
+  const t = useT();
   return (
     <ContextMenuContent aria-label={link.name} className="w-[300px]">
       <div className="flex flex-col px-2.5 pt-2 pb-2.5">
         <span className="truncate text-[15px] font-extrabold">{link.name}</span>
-        <span className="truncate text-[12.5px] font-semibold text-fg-2">Link · {shortAddress(link.url)}</span>
+        <span className="truncate text-[12.5px] font-semibold text-fg-2">{t("Link ·")} {shortAddress(link.url)}</span>
       </div>
       <ContextMenuItem onSelect={() => openLink(link.url)}>
-        <ExternalLink /> Open
+        <ExternalLink /> {t("Open")}
       </ContextMenuItem>
       <ContextMenuItem
         onSelect={() =>
           void navigator.clipboard.writeText(link.url).then(
-            () => toast.success("Address copied"),
-            () => toast.error("Couldn’t copy the address"),
+            () => toast.success(t("Address copied")),
+            () => toast.error(t("Couldn’t copy the address")),
           )
         }
       >
-        <Copy /> Copy address
+        <Copy /> {t("Copy address")}
       </ContextMenuItem>
       <ContextMenuItem onSelect={onEdit}>
-        <Pencil /> Name, icon and link…
+        <Pencil /> {t("Name, icon and link…")}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem variant="destructive" onSelect={onRemove}>
-        <Trash2 /> Remove
+        <Trash2 /> {t("Remove")}
       </ContextMenuItem>
     </ContextMenuContent>
   );

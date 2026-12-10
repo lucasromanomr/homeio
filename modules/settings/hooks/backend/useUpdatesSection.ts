@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, t as translateNow } from "@/lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
 import { toast } from "sonner";
@@ -19,6 +20,7 @@ import {
 
 /** Homeio's own updates: the status, a check, and applying one. */
 export function useUpdatesSection() {
+  const t = useT();
   const queryClient = useQueryClient();
   const { isUpdateRecoveryActive, setIsUpdateRecoveryActive } = useUpdateRecoveryState();
   const systemUpdatesQuery = useQuery({
@@ -52,11 +54,11 @@ export function useUpdatesSection() {
       if (quiet) return;
       const currentStatus = queryClient.getQueryData<SystemUpdateStatus>(queryKeys.systemUpdates);
       if (currentStatus?.updateAvailable && currentStatus.latestVersion) {
-        toast.success(`Homeio ${currentStatus.latestVersion} is available.`);
+        toast.success(t("Homeio {latestVersion} is available.", { latestVersion: currentStatus.latestVersion }));
       } else if (currentStatus?.latestVersion) {
-        toast.success("Homeio is already up to date.");
+        toast.success(t("Homeio is already up to date."));
       } else {
-        toast.info("Update check ran recently. Please wait a moment before trying again.");
+        toast.info(t("Update check ran recently. Please wait a moment before trying again."));
       }
       return;
     }
@@ -64,14 +66,14 @@ export function useUpdatesSection() {
     try {
       const data = await checkUpdatesMutation.mutateAsync(undefined);
       if (data.updateAvailable && data.latestVersion) {
-        toast.success(`Homeio ${data.latestVersion} is available.`);
+        toast.success(t("Homeio {latestVersion} is available.", { latestVersion: data.latestVersion }));
       } else if (!quiet) {
-        toast.success("Homeio is already up to date.");
+        toast.success(t("Homeio is already up to date."));
       }
       return data;
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to check for Homeio updates.",
+        error instanceof Error ? error.message : t("Failed to check for Homeio updates."),
       );
       throw error;
     }
@@ -98,7 +100,7 @@ export function useUpdatesSection() {
         isUpdateRecoveryActive
           ? null
           : systemUpdatesQuery.error
-            ? "Homeio update status unavailable."
+            ? translateNow("Homeio update status unavailable.")
             : null,
       isChecking: checkUpdatesMutation.isPending,
       isApplying: applySystemUpdateMutation.isPending,

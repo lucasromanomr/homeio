@@ -1,5 +1,6 @@
 "use client";
 
+import { t as translateNow } from "@/lib/i18n";
 import { useCallback, useState } from "react";
 import type {
   TerminalExecuteRequest,
@@ -45,7 +46,7 @@ export function useTerminalCommand() {
         const result = await postTerminalCommand(payload, signal);
         return result;
       } catch (error) {
-        const err = error instanceof Error ? error : new Error("Unknown error");
+        const err = error instanceof Error ? error : new Error(translateNow("Unknown error"));
         if (err.name !== "AbortError") {
           setExecuteError(err);
         }
