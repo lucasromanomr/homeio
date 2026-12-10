@@ -1,3 +1,4 @@
+import { t as translateNow } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/shared/query-keys";
 
@@ -52,7 +53,7 @@ export function useAppCompose(
         );
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") {
-          throw new Error("Failed to fetch compose file (request timeout)");
+          throw new Error(translateNow("Failed to fetch compose file (request timeout)"));
         }
         throw error;
       } finally {

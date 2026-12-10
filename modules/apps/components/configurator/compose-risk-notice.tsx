@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 export type ComposeRisk = {
   code: string;
   service: string;
@@ -24,13 +25,14 @@ export function ComposeRiskNotice({
   onConfirm,
   onCancel,
 }: ComposeRiskNoticeProps) {
+  const t = useT();
   return (
     <div
       role="alertdialog"
-      aria-label="Confirm host access"
+      aria-label={t("Confirm host access")}
       className="flex flex-col gap-2.5 rounded-[20px] bg-warn-soft px-[18px] py-4 text-warn-ink"
     >
-      <p className="text-[15px] font-extrabold">This app asks for privileged access to your server</p>
+      <p className="text-[15px] font-extrabold">{t("This app asks for privileged access to your server")}</p>
 
       <ul className="flex flex-col gap-1.5">
         {risks.map((risk) => (
@@ -42,7 +44,7 @@ export function ComposeRiskNotice({
         ))}
       </ul>
 
-      <p className="text-[13px] font-semibold">Install it only if you trust the source.</p>
+      <p className="text-[13px] font-semibold">{t("Install it only if you trust the source.")}</p>
 
       <div className="flex flex-wrap items-center gap-2.5">
         <button
@@ -51,7 +53,7 @@ export function ComposeRiskNotice({
           disabled={isBusy}
           className="h-10 rounded-full bg-warn px-4 text-sm font-extrabold text-white transition-[filter] hover:brightness-110 disabled:opacity-60"
         >
-          {isBusy ? "Installing…" : "I understand, install anyway"}
+          {isBusy ? t("Installing…") : t("I understand, install anyway")}
         </button>
         <button
           type="button"
@@ -59,7 +61,7 @@ export function ComposeRiskNotice({
           disabled={isBusy}
           className="h-10 rounded-full bg-surface px-4 text-sm font-bold text-fg transition-colors hover:bg-surface-2 disabled:opacity-60"
         >
-          Cancel
+          {t("Cancel")}
         </button>
       </div>
     </div>

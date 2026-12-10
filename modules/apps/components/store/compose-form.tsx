@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg } from "@/lib/i18n";
 import { ArrowRight, X } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
 import {
@@ -24,7 +25,7 @@ const SMALL_BUTTON = "h-8 rounded-full bg-surface-2 px-3 text-[13px] font-extrab
 
 /** Compose's own units, so what the form writes reads the same in the editor. */
 const MEMORY_LIMITS: Record<string, string> = {
-  "": "No limit",
+  "": msg("No limit"),
   "256m": "256 MB",
   "512m": "512 MB",
   "1g": "1 GB",
@@ -69,6 +70,7 @@ export function ComposeForm({
   state: ClassicConfigState;
   onChange: (next: ClassicConfigState) => void;
 }) {
+  const t = useT();
   const image = splitImage(state.dockerImage);
   const set = (patch: Partial<ClassicConfigState>) => onChange({ ...state, ...patch });
   const host = state.network.trim().toLowerCase() === "host";
@@ -95,17 +97,17 @@ export function ComposeForm({
   return (
     <div className="grid grid-cols-1 items-start gap-3 @3xl:grid-cols-2">
       <div className="flex min-w-0 flex-col gap-3">
-        <section aria-label="Container" className={CARD}>
-          <h2 className="text-base font-extrabold">Container</h2>
+        <section aria-label={t("Container")} className={CARD}>
+          <h2 className="text-base font-extrabold">{t("Container")}</h2>
           <div className="grid grid-cols-[1.6fr_1fr] gap-2.5">
-            <Label text="Image">
+            <Label text={t("Image")}>
               <input
                 className={MONO_FIELD}
                 value={image.name}
                 onChange={(event) => set({ dockerImage: joinImage(event.target.value, image.tag) })}
               />
             </Label>
-            <Label text="Tag">
+            <Label text={t("Tag")}>
               <input
                 className={MONO_FIELD}
                 value={image.tag}
@@ -114,7 +116,7 @@ export function ComposeForm({
             </Label>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
-            <Label text="Restart">
+            <Label text={t("Restart")}>
               <select
                 className={FIELD}
                 value={state.restartPolicy}
@@ -122,7 +124,7 @@ export function ComposeForm({
               >
                 {Object.entries(RESTART_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(label)}
                   </option>
                 ))}
                 {state.restartPolicy in RESTART_LABELS ? null : (
@@ -130,40 +132,39 @@ export function ComposeForm({
                 )}
               </select>
             </Label>
-            <Label text="Memory limit">
+            <Label text={t("Memory limit")}>
               <select className={FIELD} value={state.memoryLimit} onChange={(event) => set({ memoryLimit: event.target.value })}>
                 {Object.entries(MEMORY_LIMITS).map(([value, label]) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(label)}
                   </option>
                 ))}
                 {state.memoryLimit in MEMORY_LIMITS ? null : <option value={state.memoryLimit}>{state.memoryLimit}</option>}
               </select>
             </Label>
           </div>
-          <Label text="Network">
+          <Label text={t("Network")}>
             <select className={FIELD} value={host ? "host" : state.network} onChange={(event) => changeNetwork(event.target.value)}>
-              <option value="bridge">Own network</option>
-              <option value="host">Server’s network</option>
+              <option value="bridge">{t("Own network")}</option>
+              <option value="host">{t("Server’s network")}</option>
               {host || state.network === "bridge" ? null : <option value={state.network}>{state.network}</option>}
             </select>
             <span className="text-[12.5px] font-semibold text-fg-2">
               {host
-                ? "The app uses Homeio’s address and ports directly. Needed to find devices on your network, like Home Assistant, Matter or speakers."
-                : "The app gets its own address; only the ports below reach it."}
+                ? t("The app uses Homeio’s address and ports directly. Needed to find devices on your network, like Home Assistant, Matter or speakers.")
+                : t("The app gets its own address; only the ports below reach it.")}
             </span>
           </Label>
         </section>
 
         {host ? (
-          <section aria-label="Ports" className={CARD}>
-              <h2 className="text-base font-extrabold">Ports</h2>
+          <section aria-label={t("Ports")} className={CARD}>
+              <h2 className="text-base font-extrabold">{t("Ports")}</h2>
               <p className="text-sm font-semibold text-fg-2">
-                On the server’s network the app opens its own ports on Homeio, so there is nothing to map. Homeio only needs
-                to know where its page is.
+                {t("On the server’s network the app opens its own ports on Homeio, so there is nothing to map. Homeio only needs to know where its page is.")}
               </p>
               <label className="grid grid-cols-[1fr_160px] items-center gap-2.5 text-sm font-bold">
-                Web page port
+                {t("Web page port")}
                 <input
                   inputMode="numeric"
                   className={CELL}
@@ -173,23 +174,23 @@ export function ComposeForm({
               </label>
             </section>
           ) : (
-            <section aria-label="Ports" className={CARD}>
+            <section aria-label={t("Ports")} className={CARD}>
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-extrabold">Ports</h2>
+              <h2 className="text-base font-extrabold">{t("Ports")}</h2>
               <button
                 type="button"
                 className={SMALL_BUTTON}
                 onClick={() => set({ ports: [...state.ports, { id: rowId("port"), host: "", container: "", protocol: "TCP" }] })}
               >
-                Add port
+                {t("Add port")}
               </button>
             </div>
             {state.ports.length > 0 ? (
               <div className="grid grid-cols-[1fr_18px_1fr_96px_32px] items-center gap-2">
-                <span className="text-xs font-bold text-fg-2">On Homeio</span>
+                <span className="text-xs font-bold text-fg-2">{t("On Homeio")}</span>
                 <span />
-                <span className="text-xs font-bold text-fg-2">In the container</span>
-                <span className="text-xs font-bold text-fg-2">Protocol</span>
+                <span className="text-xs font-bold text-fg-2">{t("In the container")}</span>
+                <span className="text-xs font-bold text-fg-2">{t("Protocol")}</span>
                 <span />
                 {state.ports.map((port) => {
                   const update = (patch: Partial<typeof port>) =>
@@ -197,7 +198,7 @@ export function ComposeForm({
                   return (
                     <div key={port.id} className="contents">
                       <input
-                        aria-label="Port on Homeio"
+                        aria-label={t("Port on Homeio")}
                         inputMode="numeric"
                         className={CELL}
                         value={port.host}
@@ -205,24 +206,24 @@ export function ComposeForm({
                       />
                       <ArrowRight className="size-[18px] text-fg-3" />
                       <input
-                        aria-label="Port in the container"
+                        aria-label={t("Port in the container")}
                         inputMode="numeric"
                         className={CELL}
                         value={port.container}
                         onChange={(event) => update({ container: event.target.value })}
                       />
                       <select
-                        aria-label="Protocol"
+                        aria-label={t("Protocol")}
                         className={cn(CELL, "font-sans font-bold")}
                         value={port.protocol}
                         onChange={(event) => update({ protocol: event.target.value as PortProtocol })}
                       >
                         <option value="TCP">TCP</option>
                         <option value="UDP">UDP</option>
-                        <option value="TCP + UDP">Both</option>
+                        <option value="TCP + UDP">{t("Both")}</option>
                       </select>
                       <RemoveButton
-                        label={`Remove port ${port.host || port.container}`}
+                        label={t("Remove port {port}", { port: port.host || port.container })}
                         onClick={() => set({ ports: state.ports.filter((row) => row.id !== port.id) })}
                       />
                     </div>
@@ -230,28 +231,28 @@ export function ComposeForm({
                 })}
               </div>
             ) : (
-              <p className="text-[13px] font-semibold text-fg-2">No port published: the app has no web page.</p>
+              <p className="text-[13px] font-semibold text-fg-2">{t("No port published: the app has no web page.")}</p>
             )}
           </section>
         )}
 
-        <section aria-label="Folders" className={CARD}>
+        <section aria-label={t("Folders")} className={CARD}>
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-extrabold">Folders</h2>
+            <h2 className="text-base font-extrabold">{t("Folders")}</h2>
             <button
               type="button"
               className={SMALL_BUTTON}
               onClick={() => set({ volumes: [...state.volumes, { id: rowId("volume"), host: "", container: "" }] })}
             >
-              Add folder
+              {t("Add folder")}
             </button>
           </div>
           {state.volumes.length > 0 ? (
             <div className="grid grid-cols-[1fr_18px_1fr_116px_32px] items-center gap-2">
-              <span className="text-xs font-bold text-fg-2">On Homeio</span>
+              <span className="text-xs font-bold text-fg-2">{t("On Homeio")}</span>
               <span />
-              <span className="text-xs font-bold text-fg-2">In the container</span>
-              <span className="text-xs font-bold text-fg-2">Access</span>
+              <span className="text-xs font-bold text-fg-2">{t("In the container")}</span>
+              <span className="text-xs font-bold text-fg-2">{t("Access")}</span>
               <span />
               {state.volumes.map((volume) => {
                 const update = (patch: Partial<typeof volume>) =>
@@ -259,29 +260,29 @@ export function ComposeForm({
                 return (
                   <div key={volume.id} className="contents">
                     <input
-                      aria-label="Folder on Homeio"
+                      aria-label={t("Folder on Homeio")}
                       className={CELL}
                       value={volume.host}
                       onChange={(event) => update({ host: event.target.value })}
                     />
                     <ArrowRight className="size-[18px] text-fg-3" />
                     <input
-                      aria-label="Folder in the container"
+                      aria-label={t("Folder in the container")}
                       className={CELL}
                       value={volume.container}
                       onChange={(event) => update({ container: event.target.value })}
                     />
                     <select
-                      aria-label="Access"
+                      aria-label={t("Access")}
                       className={cn(CELL, "font-sans font-bold")}
                       value={isReadOnlyMode(volume.mode) ? "ro" : "rw"}
                       onChange={(event) => update({ mode: withReadOnly(volume.mode, event.target.value === "ro") || undefined })}
                     >
-                      <option value="rw">Read, write</option>
-                      <option value="ro">Read only</option>
+                      <option value="rw">{t("Read, write")}</option>
+                      <option value="ro">{t("Read only")}</option>
                     </select>
                     <RemoveButton
-                      label={`Remove folder ${volume.container}`}
+                      label={t("Remove folder {container}", { container: volume.container })}
                       onClick={() => set({ volumes: state.volumes.filter((row) => row.id !== volume.id) })}
                     />
                   </div>
@@ -289,20 +290,20 @@ export function ComposeForm({
               })}
             </div>
           ) : (
-            <p className="text-[13px] font-semibold text-fg-2">No folder: the app keeps nothing between restarts.</p>
+            <p className="text-[13px] font-semibold text-fg-2">{t("No folder: the app keeps nothing between restarts.")}</p>
           )}
         </section>
       </div>
 
-      <section aria-label="Environment" className={CARD}>
+      <section aria-label={t("Environment")} className={CARD}>
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-extrabold">Environment</h2>
+          <h2 className="text-base font-extrabold">{t("Environment")}</h2>
           <button
             type="button"
             className={SMALL_BUTTON}
             onClick={() => set({ envVars: [...state.envVars, { id: rowId("env"), key: "", value: "" }] })}
           >
-            Add variable
+            {t("Add variable")}
           </button>
         </div>
         {state.envVars.length > 0 ? (
@@ -313,19 +314,19 @@ export function ComposeForm({
               return (
                 <div key={row.id} className="contents">
                   <input
-                    aria-label="Variable name"
+                    aria-label={t("Variable name")}
                     className={cn(CELL, "text-[12.5px]")}
                     value={row.key}
                     onChange={(event) => update({ key: event.target.value })}
                   />
                   <input
-                    aria-label={`Value of ${row.key || "the variable"}`}
+                    aria-label={row.key ? t("Value of {name}", { name: row.key }) : t("Value of the variable")}
                     className={cn(CELL, "text-[12.5px]")}
                     value={row.value}
                     onChange={(event) => update({ value: event.target.value })}
                   />
                   <RemoveButton
-                    label={`Remove ${row.key || "variable"}`}
+                    label={row.key ? t("Remove {name}", { name: row.key }) : t("Remove variable")}
                     onClick={() => set({ envVars: state.envVars.filter((item) => item.id !== row.id) })}
                   />
                 </div>
@@ -333,7 +334,7 @@ export function ComposeForm({
             })}
           </div>
         ) : (
-          <p className="text-[13px] font-semibold text-fg-2">No variables.</p>
+          <p className="text-[13px] font-semibold text-fg-2">{t("No variables.")}</p>
         )}
       </section>
     </div>

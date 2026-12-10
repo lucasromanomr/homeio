@@ -1,3 +1,4 @@
+import { useT, t as translateNow } from "@/lib/i18n";
 import { X } from "@/components/icons/platform-icons";
 
 import type { ConfiguratorView } from "@/modules/apps/components/configurator/configurator-mapper";
@@ -11,9 +12,9 @@ type ConfiguratorHeaderProps = {
 };
 
 function formatViewLabel(view: ConfiguratorView) {
-  if (view === "classic") return "Classic";
+  if (view === "classic") return translateNow("Classic");
   if (view === "compose") return "Docker Compose";
-  if (view === "import_url") return "From URL";
+  if (view === "import_url") return translateNow("From URL");
   return "Docker Run";
 }
 
@@ -24,6 +25,7 @@ export function ConfiguratorHeader({
   onViewChange,
   onClose,
 }: ConfiguratorHeaderProps) {
+  const t = useT();
   return (
     <header className="flex items-center justify-between border-b border-glass-border px-4 py-3">
       <div className="min-w-0">
@@ -50,8 +52,8 @@ export function ConfiguratorHeader({
           type="button"
           onClick={onClose}
           className="rounded-lg border border-glass-border p-1.5 text-muted-foreground transition-colors hover:bg-secondary/45 hover:text-foreground"
-          aria-label="Close configurator"
-          title="Close"
+          aria-label={t("Close configurator")}
+          title={t("Close")}
         >
           <X className="size-4" />
         </button>

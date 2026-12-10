@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { Check, Loader2 } from "@/components/icons/platform-icons";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
@@ -12,11 +13,12 @@ const TINT: Record<AppRoute["id"], string> = { remote: "#7C3AED", home: "#1A66E0
 const ICON: Record<AppRoute["id"], string> = { remote: GLYPHS.globe, home: GLYPHS.home, tailscale: GLYPHS.globe, public: GLYPHS.cloud };
 
 function CopyButton({ text }: { text: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <button
       type="button"
-      aria-label="Copy address"
+      aria-label={t("Copy address")}
       onClick={() => {
         void navigator.clipboard?.writeText(text).then(() => {
           setCopied(true);
@@ -82,17 +84,18 @@ function PublicAddress({
 }: {
   access: ReturnType<typeof useAppAccess>;
 }) {
+  const t = useT();
   const exposure = access.exposure;
   const [name, setName] = useState(exposure?.subdomain ?? "");
   if (!exposure) return null;
   const changed = name.trim() && name.trim() !== exposure.subdomain;
 
   return (
-    <section aria-label="Public address" className={cn(CARD, "flex flex-col gap-3 px-[18px] py-4")}>
-      <h2 className="text-base font-extrabold">Public address</h2>
+    <section aria-label={t("Public address")} className={cn(CARD, "flex flex-col gap-3 px-[18px] py-4")}>
+      <h2 className="text-base font-extrabold">{t("Public address")}</h2>
       <div className="grid grid-cols-[1fr_24px_1.3fr] items-end gap-2">
         <label className="flex min-w-0 flex-col gap-[5px] text-[13px] font-bold">
-          Name
+          {t("Name")}
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -101,9 +104,9 @@ function PublicAddress({
         </label>
         <span className="flex h-11 items-center justify-center text-lg font-extrabold text-fg-3">.</span>
         <label className="flex min-w-0 flex-col gap-[5px] text-[13px] font-bold">
-          Domain
+          {t("Domain")}
           <select disabled className="h-11 rounded-[14px] border border-line-strong bg-surface px-3 text-[15px] font-semibold text-fg disabled:opacity-100">
-            <option>{access.domain} · Cloudflare</option>
+            <option>{access.domain} {t("· Cloudflare")}</option>
           </select>
         </label>
       </div>
@@ -114,12 +117,12 @@ function PublicAddress({
           onClick={() => access.setPublic(true, name.trim())}
           className="h-10 self-start rounded-full bg-accent-fill px-4 text-sm font-extrabold text-white hover:brightness-110 disabled:opacity-50"
         >
-          {exposure.exposed ? "Use this address" : "Turn on with this address"}
+          {exposure.exposed ? t("Use this address") : t("Turn on with this address")}
         </button>
       ) : null}
       {[
-        { k: "Through", hint: "No port opened on your router", v: "Cloudflare Tunnel", ok: false },
-        { k: "HTTPS certificate", hint: "Issued and renewed by Cloudflare", v: exposure.exposed ? "Valid" : "When it’s on", ok: exposure.exposed },
+        { k: t("Through"), hint: t("No port opened on your router"), v: "Cloudflare Tunnel", ok: false },
+        { k: t("HTTPS certificate"), hint: t("Issued and renewed by Cloudflare"), v: exposure.exposed ? t("Valid") : t("When it’s on"), ok: exposure.exposed },
       ].map((row) => (
         <div key={row.k} className="flex min-h-11 items-center gap-3 border-t border-line pt-2">
           <span className="flex min-w-0 flex-1 flex-col">
@@ -131,24 +134,24 @@ function PublicAddress({
       ))}
       <div className="flex min-h-11 items-center gap-3 border-t border-line pt-2">
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[14.5px] font-bold">Rate limit</span>
-          <span className="text-[12.5px] font-medium text-fg-2">Slows down password guessing</span>
+          <span className="text-[14.5px] font-bold">{t("Rate limit")}</span>
+          <span className="text-[12.5px] font-medium text-fg-2">{t("Slows down password guessing")}</span>
         </span>
         <select
-          aria-label="Rate limit"
+          aria-label={t("Rate limit")}
           disabled={access.saving}
           value={exposure.rateLimit ?? ""}
           onChange={(event) => access.setProtection({ rateLimit: event.target.value ? Number(event.target.value) : null })}
           className="h-9 rounded-[12px] border border-line-strong bg-surface px-2.5 text-[13.5px] font-extrabold text-fg"
         >
-          <option value="">No limit</option>
+          <option value="">{t("No limit")}</option>
           {[10, 30, 60, 120, 300].map((value) => (
             <option key={value} value={value}>
-              {value} a minute
+              {t("{count} a minute", { count: value })}
             </option>
           ))}
           {exposure.rateLimit && ![10, 30, 60, 120, 300].includes(exposure.rateLimit) ? (
-            <option value={exposure.rateLimit}>{exposure.rateLimit} a minute</option>
+            <option value={exposure.rateLimit}>{t("{count} a minute", { count: exposure.rateLimit })}</option>
           ) : null}
         </select>
       </div>
@@ -158,16 +161,17 @@ function PublicAddress({
 
 /** "Who can open it from the internet" on the board. Signing in goes through Homeio. */
 function WhoCanOpen({ access, appName }: { access: ReturnType<typeof useAppAccess>; appName: string }) {
+  const t = useT();
   const exposure = access.exposure;
   if (!exposure) return null;
   const options = [
-    { id: "signed-in" as const, k: "People signed in to Homeio", hint: `Homeio asks for a sign-in before ${appName} opens` },
-    { id: "anyone" as const, k: "Anyone with the address", hint: `${appName} still asks for its own password, if it has one` },
+    { id: "signed-in" as const, k: t("People signed in to Homeio"), hint: t("Homeio asks for a sign-in before {appName} opens", { appName }) },
+    { id: "anyone" as const, k: t("Anyone with the address"), hint: t("{appName} still asks for its own password, if it has one", { appName }) },
   ];
   return (
-    <section aria-label="Who can open it from the internet" className={cn(CARD, "flex flex-col gap-2.5 px-[18px] py-4")}>
-      <h2 className="text-base font-extrabold">Who can open it from the internet</h2>
-      <div role="radiogroup" aria-label="Who can open it from the internet" className="flex flex-col gap-2">
+    <section aria-label={t("Who can open it from the internet")} className={cn(CARD, "flex flex-col gap-2.5 px-[18px] py-4")}>
+      <h2 className="text-base font-extrabold">{t("Who can open it from the internet")}</h2>
+      <div role="radiogroup" aria-label={t("Who can open it from the internet")} className="flex flex-col gap-2">
         {options.map((option) => {
           const checked = exposure.access === option.id;
           return (
@@ -200,14 +204,15 @@ function WhoCanOpen({ access, appName }: { access: ReturnType<typeof useAppAcces
 }
 
 export function AppNetworkTab({ data }: { data: AppWindowData }) {
+  const t = useT();
   const access = useAppAccess({ appId: data.appId, port: data.port, localUrl: data.localUrl });
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-[22px]">
       <div className="flex flex-col gap-0.5">
         <span className="text-[13px] font-bold text-fg-2">
-          {data.port ? `${data.name} answers on port ${data.port}` : `${data.name} has no web page`}
+          {data.port ? t("{name} answers on port {port}", { name: data.name, port: data.port }) : t("{name} has no web page", { name: data.name })}
         </span>
-        <h1 className="text-[30px] leading-tight font-extrabold tracking-[-0.02em]">Network and access</h1>
+        <h1 className="text-[30px] leading-tight font-extrabold tracking-[-0.02em]">{t("Network and access")}</h1>
       </div>
       <div className="grid grid-cols-1 gap-3 @3xl/app:grid-cols-2 @6xl/app:grid-cols-4">
         {access.routes.map((route) => (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, msg } from "@/lib/i18n";
 import { AppTile, HomeioIcon } from "@/components/icons/homeio-icon";
 import { Search, X } from "@/components/icons/platform-icons";
 import { cn } from "@/lib/utils";
@@ -30,11 +31,11 @@ export function levelOf(line: Pick<AppLogLine, "message" | "stream">): LogLevel 
 }
 
 const FILTERS: { id: LogLevel | "all"; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "error", label: "Errors" },
-  { id: "warn", label: "Warnings" },
-  { id: "info", label: "Info" },
-  { id: "debug", label: "Debug" },
+  { id: "all", label: msg("All") },
+  { id: "error", label: msg("Errors") },
+  { id: "warn", label: msg("Warnings") },
+  { id: "info", label: msg("Info") },
+  { id: "debug", label: msg("Debug") },
 ];
 
 const BADGE: Record<LogLevel, string> = {
@@ -74,6 +75,7 @@ function download(name: string, lines: AppLogLine[]) {
 
 /** Also shown alone for a container Homeio did not deploy, which has no other tabs. */
 export function AppLogsTab({ data }: { data: Pick<AppWindowData, "appId" | "containerName" | "logoUrl" | "name"> }) {
+  const t = useT();
   const logs = useAppLogs(data.appId, data.containerName, true);
   const [filter, setFilter] = useState<LogLevel | "all">("all");
   const [query, setQuery] = useState("");
@@ -101,16 +103,24 @@ export function AppLogsTab({ data }: { data: Pick<AppWindowData, "appId" | "cont
   }, [visible.length, paused]);
 
   const live = logs.state === "live" && !paused;
-  const status = paused ? "Paused" : logs.state === "live" ? "Live" : logs.state === "connecting" ? "Connecting…" : logs.state === "ended" ? "Stopped" : "Offline";
+  const status = paused
+    ? t("Paused")
+    : logs.state === "live"
+      ? t("Live")
+      : logs.state === "connecting"
+        ? t("Connecting…")
+        : logs.state === "ended"
+          ? t("Stopped")
+          : t("Offline");
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3.5 px-5 py-[18px]">
       <div className="flex flex-wrap items-center gap-3.5">
         <AppTile src={data.logoUrl} size={52} fallback={<HomeioIcon name="apps" size={34} />} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h1 className="truncate text-[32px] leading-tight font-extrabold tracking-[-0.02em]">{data.name} logs</h1>
+          <h1 className="truncate text-[32px] leading-tight font-extrabold tracking-[-0.02em]">{t("{name} logs", { name: data.name })}</h1>
           <span className="truncate text-sm font-semibold text-fg-2">
-            {data.containerName ? `Container ${data.containerName}` : "No container to read from"}
+            {data.containerName ? t("Container {containerName}", { containerName: data.containerName }) : t("No container to read from")}
           </span>
         </div>
         <span
@@ -128,7 +138,7 @@ export function AppLogsTab({ data }: { data: Pick<AppWindowData, "appId" | "cont
           disabled={!data.containerName}
           className="h-11 rounded-full bg-surface-2 px-5 text-[15px] font-bold hover:bg-surface-3 disabled:opacity-50"
         >
-          {paused ? "Resume" : "Pause"}
+          {paused ? t("Resume") : t("Pause")}
         </button>
         <button
           type="button"
@@ -136,7 +146,7 @@ export function AppLogsTab({ data }: { data: Pick<AppWindowData, "appId" | "cont
           disabled={shown.length === 0}
           className="h-11 rounded-full bg-surface-2 px-5 text-[15px] font-bold hover:bg-surface-3 disabled:opacity-50"
         >
-          Download
+          {t("Download")}
         </button>
       </div>
 
@@ -152,7 +162,7 @@ export function AppLogsTab({ data }: { data: Pick<AppWindowData, "appId" | "cont
               filter === item.id ? "bg-fg text-bg" : "bg-surface text-fg hover:bg-surface-2",
             )}
           >
-            {item.label}
+            {t(item.label)}
             <span className="opacity-60">{counts[item.id]}</span>
           </button>
         ))}
@@ -162,17 +172,17 @@ export function AppLogsTab({ data }: { data: Pick<AppWindowData, "appId" | "cont
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search the log"
-            aria-label="Search the log"
+            placeholder={t("Search the log")}
+            aria-label={t("Search the log")}
             className="min-w-0 flex-1 bg-transparent text-sm font-bold text-fg outline-none placeholder:font-semibold placeholder:text-fg-3"
           />
           {matches !== null ? (
             <span className="shrink-0 text-xs font-bold">
-              {matches} {matches === 1 ? "match" : "matches"}
+              {matches === 1 ? t("1 match") : t("{count} matches", { count: matches })}
             </span>
           ) : null}
           {query ? (
-            <button type="button" aria-label="Clear the search" onClick={() => setQuery("")} className="shrink-0 hover:text-fg">
+            <button type="button" aria-label={t("Clear the search")} onClick={() => setQuery("")} className="shrink-0 hover:text-fg">
               <X className="size-4" />
             </button>
           ) : null}
@@ -183,7 +193,7 @@ export function AppLogsTab({ data }: { data: Pick<AppWindowData, "appId" | "cont
         <div
           ref={scrollRef}
           role="log"
-          aria-label={`${data.name} log`}
+          aria-label={t("{name} log", { name: data.name })}
           onScroll={(event) => {
             const element = event.currentTarget;
             followRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 24;
@@ -193,14 +203,14 @@ export function AppLogsTab({ data }: { data: Pick<AppWindowData, "appId" | "cont
           {visible.length === 0 ? (
             <p className="px-3.5 py-3 text-sm font-semibold text-fg-2">
               {!data.containerName
-                ? "This app has no container to read from."
+                ? t("This app has no container to read from.")
                 : logs.error && shown.length === 0
                   ? logs.error
                   : shown.length === 0
                     ? logs.state === "connecting"
-                      ? "Waiting for the first lines…"
-                      : "Nothing written yet."
-                    : "No line matches."}
+                      ? t("Waiting for the first lines…")
+                      : t("Nothing written yet.")
+                    : t("No line matches.")}
             </p>
           ) : (
             visible.map(({ line, level }) => (
@@ -225,7 +235,7 @@ export function AppLogsTab({ data }: { data: Pick<AppWindowData, "appId" | "cont
         {live ? (
           <span className="mt-1.5 flex h-8 items-center gap-2 self-center rounded-full bg-surface-2 px-3.5 text-[13px] font-extrabold text-fg-2">
             <span className="animate-homeio-pulse size-[7px] rounded-full bg-ok" />
-            Following new lines
+            {t("Following new lines")}
           </span>
         ) : null}
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import {
   buildActiveAppOperations,
   buildAppItems,
@@ -42,6 +43,7 @@ export function useAppGridController({
   onOpenDashboard,
   onOpenTerminal,
 }: UseAppGridControllerOptions) {
+  const t = useT();
   const installedAppsQuery = useInstalledApps();
   const unmanagedContainersQuery = useUnmanagedContainers();
   const installedCatalogQuery = useStoreCatalog({
@@ -183,7 +185,7 @@ export function useAppGridController({
         requireDashboardUrl: true,
       });
       if (!resolvedTarget || resolvedTarget.dashboardUrl.trim().length === 0) {
-        setActionError("No web port configured for this app.");
+        setActionError(t("No web port configured for this app."));
         return;
       }
 
@@ -255,7 +257,7 @@ export function useAppGridController({
           requireContainerName: true,
         });
         if (!resolvedTarget) {
-          setActionError("Container name is not available for this app.");
+          setActionError(t("Container name is not available for this app."));
           closeContextMenu();
           return;
         }
@@ -265,7 +267,7 @@ export function useAppGridController({
           requireDashboardUrl: true,
         });
         if (!resolvedTarget) {
-          setActionError("No web port configured for this app.");
+          setActionError(t("No web port configured for this app."));
           closeContextMenu();
           return;
         }
@@ -274,16 +276,16 @@ export function useAppGridController({
           onCopyUrl(resolvedTarget);
         } else if (navigator.clipboard?.writeText) {
           await navigator.clipboard.writeText(resolvedTarget.dashboardUrl);
-          toast.success("URL copied to clipboard");
+          toast.success(t("URL copied to clipboard"));
         } else {
-          setActionError("Clipboard is not available. Copy the URL manually: " + resolvedTarget.dashboardUrl);
+          setActionError(t("Clipboard is not available. Copy the URL manually: {url}", { url: resolvedTarget.dashboardUrl }));
         }
       } else if (action === "remove") {
         setUninstallError(null);
         setUninstallAppId(menuApp.id);
       }
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Action failed.");
+      setActionError(error instanceof Error ? error.message : t("Action failed."));
     }
 
     closeContextMenu();
@@ -303,7 +305,7 @@ export function useAppGridController({
       setUninstallAppId(null);
     } catch (error) {
       setUninstallError(
-        error instanceof Error ? error.message : "Unable to start uninstall.",
+        error instanceof Error ? error.message : t("Unable to start uninstall."),
       );
     } finally {
       setUninstallPending(false);

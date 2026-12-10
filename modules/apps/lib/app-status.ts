@@ -1,3 +1,4 @@
+import { t as translateNow, msg } from "@/lib/i18n";
 import type { InstalledApp, StoreOperationAction } from "@/lib/shared/contracts/apps";
 
 export type AppStatusTone = "ok" | "neutral" | "info" | "warn" | "danger";
@@ -12,14 +13,14 @@ export type AppStatusView = {
 };
 
 const OPERATION_LABELS: Record<StoreOperationAction, string> = {
-  install: "Installing…",
-  update: "Updating…",
-  redeploy: "Redeploying…",
-  uninstall: "Removing…",
-  start: "Starting…",
-  stop: "Stopping…",
-  restart: "Restarting…",
-  "check-updates": "Checking for updates…",
+  install: msg("Installing…"),
+  update: msg("Updating…"),
+  redeploy: msg("Redeploying…"),
+  uninstall: msg("Removing…"),
+  start: msg("Starting…"),
+  stop: msg("Stopping…"),
+  restart: msg("Restarting…"),
+  "check-updates": msg("Checking for updates…"),
 };
 
 /**
@@ -34,7 +35,7 @@ export function appStatusView(
 ): AppStatusView {
   const operation = app.activeOperation;
   if (operation && (operation.status === "queued" || operation.status === "running")) {
-    return { tone: "info", label: OPERATION_LABELS[operation.action] ?? "Working…", running: false, attention: false };
+    return { tone: "info", label: translateNow(OPERATION_LABELS[operation.action] ?? "Working…"), running: false, attention: false };
   }
 
   const condition = app.condition?.condition ?? app.status;
@@ -42,29 +43,29 @@ export function appStatusView(
 
   switch (condition) {
     case "running":
-      return { tone: "ok", label: "Running", running: true, attention: false };
+      return { tone: "ok", label: translateNow("Running"), running: true, attention: false };
     case "starting":
-      return { tone: "info", label: "Starting", running: true, attention: false };
+      return { tone: "info", label: translateNow("Starting"), running: true, attention: false };
     case "unhealthy":
-      return { tone: "danger", label: "Unhealthy", running: true, attention: true };
+      return { tone: "danger", label: translateNow("Unhealthy"), running: true, attention: true };
     case "restarting":
-      return { tone: "warn", label: "Restarting", running: false, attention: true };
+      return { tone: "warn", label: translateNow("Restarting"), running: false, attention: true };
     case "partial":
-      return { tone: "warn", label: "Partly running", running: true, attention: true };
+      return { tone: "warn", label: translateNow("Partly running"), running: true, attention: true };
     case "paused":
-      return { tone: "neutral", label: "Paused", running: false, attention: false };
+      return { tone: "neutral", label: translateNow("Paused"), running: false, attention: false };
     case "crashed":
       return {
         tone: "danger",
-        label: exitCode === null ? "Crashed" : `Crashed (${exitCode})`,
+        label: exitCode === null ? translateNow("Crashed") : translateNow("Crashed ({exitCode})", { exitCode }),
         running: false,
         attention: true,
       };
     case "created":
-      return { tone: "neutral", label: "Never started", running: false, attention: false };
+      return { tone: "neutral", label: translateNow("Never started"), running: false, attention: false };
     case "stopped":
-      return { tone: "neutral", label: "Stopped", running: false, attention: false };
+      return { tone: "neutral", label: translateNow("Stopped"), running: false, attention: false };
     default:
-      return { tone: "neutral", label: "Unknown", running: false, attention: false };
+      return { tone: "neutral", label: translateNow("Unknown"), running: false, attention: false };
   }
 }

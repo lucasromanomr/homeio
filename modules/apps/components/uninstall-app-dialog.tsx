@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { AppTile, HomeioIcon } from "@/components/icons/homeio-icon";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -65,9 +66,10 @@ export function UninstallAppDialog({
   onOpenChange,
   onConfirm,
 }: UninstallAppDialogProps) {
+  const t = useT();
   const [deleteData, setDeleteData] = useState(false);
-  const name = appName ?? "this app";
-  const where = dataPath ? ` stay in ${dataPath}` : " stay on the data disk";
+  const name = appName ?? t("this app");
+  
 
   return (
     <Dialog
@@ -81,24 +83,32 @@ export function UninstallAppDialog({
         <div className="flex items-center gap-4">
           <AppTile src={logoUrl ?? null} size={64} fallback={<HomeioIcon name="apps" size={42} />} />
           <div className="flex min-w-0 flex-col gap-1">
-            <DialogTitle className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">Uninstall {name}?</DialogTitle>
+            <DialogTitle className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{t("Uninstall {name}?", { name })}</DialogTitle>
             <DialogDescription className="text-[15px] font-medium text-fg-2">
-              It stops, and disappears from your apps and the taskbar.
+              {t("It stops, and disappears from your apps and the taskbar.")}
             </DialogDescription>
           </div>
         </div>
-        <div role="radiogroup" aria-label="Its data" className="flex flex-col gap-2">
+        <div role="radiogroup" aria-label={t("Its data")} className="flex flex-col gap-2">
           <Choice
             checked={!deleteData}
-            title="Keep its data"
-            detail={`Its files and settings${where}. Reinstall later and everything is back.`}
+            title={t("Keep its data")}
+            detail={
+              dataPath
+                ? t("Its files and settings stay in {path}. Reinstall later and everything is back.", { path: dataPath })
+                : t("Its files and settings stay on the data disk. Reinstall later and everything is back.")
+            }
             onSelect={() => setDeleteData(false)}
           />
           <Choice
             checked={deleteData}
             danger
-            title="Delete its data too"
-            detail={`Erases everything ${name} stored${dataPath ? ` in ${dataPath}` : ""}. This cannot be undone.`}
+            title={t("Delete its data too")}
+            detail={
+              dataPath
+                ? t("Erases everything {name} stored in {path}. This cannot be undone.", { name, path: dataPath })
+                : t("Erases everything {name} stored. This cannot be undone.", { name })
+            }
             onSelect={() => setDeleteData(true)}
           />
         </div>
@@ -114,7 +124,7 @@ export function UninstallAppDialog({
             disabled={isSubmitting}
             className="h-11 rounded-full bg-surface-2 px-5 text-[15px] font-bold hover:bg-surface-3 disabled:opacity-50"
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
@@ -122,7 +132,7 @@ export function UninstallAppDialog({
             disabled={isSubmitting || !appName}
             className="h-11 rounded-full bg-[#D92D20] px-5 text-[15px] font-extrabold text-white hover:brightness-110 disabled:opacity-50"
           >
-            {isSubmitting ? "Uninstalling…" : "Uninstall"}
+            {isSubmitting ? t("Uninstalling…") : t("Uninstall")}
           </button>
         </div>
       </DialogContent>
