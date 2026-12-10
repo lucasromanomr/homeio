@@ -70,7 +70,7 @@ export function BackupRunCard({
         <div className="flex flex-wrap items-center justify-end gap-1.5 p-3">
           {confirming && !isCancelling ? (
             <>
-              <span className="mr-auto pl-0.5 text-[13px] font-bold">Stop and throw this backup away?</span>
+              <span className="basis-full pb-1 pl-0.5 text-[13px] font-bold">Stop and throw this backup away?</span>
               <button type="button" className={GHOST} onClick={() => setConfirming(false)}>
                 Keep going
               </button>
