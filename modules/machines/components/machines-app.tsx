@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import type { Machine, MachineNetwork, MachineOs, MachinesHost, UsbDevice } from "@/lib/shared/contracts/machines";
 import { cn } from "@/lib/utils";
 import { useChangeMachine, useCreateMachine, useDeleteMachine, useIsos, useMachineAction, useMachines, useUsbDevices } from "@/modules/machines/hooks/useMachines";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
 // Boards CMac_list, CMac_new, CMac_haos, CMac_settings, CMac_nokvm: the
 // Machines app. Cards for each machine, a New machine dialog (Home Assistant OS
@@ -41,7 +41,7 @@ const gb = (mb: number) => Math.round(mb / 1024);
 function Logo({ os, size = 40, className }: { os: MachineOs; size?: number; className?: string }) {
   const look = OS_LOOK[os];
   return (
-    <span className={cn("flex shrink-0 items-center justify-center font-black text-white", className)} style={{ width: size, height: size, borderRadius: size * 0.3, background: look.color, fontSize: size * 0.38 }}>
+    <span className={cn("homeio-app-tile flex shrink-0 items-center justify-center font-black text-white", className)} style={{ width: size, height: size, borderRadius: size * 0.3, "--tile-r": `${size * 0.3}px`, background: look.color, fontSize: size * 0.38 } as CSSProperties}>
       {look.initial}
     </span>
   );

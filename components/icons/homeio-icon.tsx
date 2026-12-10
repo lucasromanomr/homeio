@@ -42,10 +42,11 @@ export function AppTile({ src, size = 46, className, lift = false, fallback, onE
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center bg-white shadow-[0_1px_4px_rgba(0,0,0,0.16)]",
+        // homeio-app-tile: continuous corners where the browser draws them (globals.css).
+        "homeio-app-tile flex shrink-0 items-center justify-center bg-white shadow-[0_1px_4px_rgba(0,0,0,0.16)]",
         className,
       )}
-      style={{ width: size, height: size, borderRadius: Math.round(size * 0.3) }}
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.3), "--tile-r": `${Math.round(size * 0.3)}px` } as React.CSSProperties}
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
