@@ -96,3 +96,7 @@ To add a new file operation:
 7. For upload changes, preserve `AbortSignal` cancellation in `uploadFilesToPath()` and avoid reintroducing full-body buffering.
 8. For Google Drive changes, update `lib/shared/contracts/google-drive.ts`, query keys, and the Drive panel/hooks together.
 9. Add server and route tests.
+
+## Touch
+
+On a touch screen a tap opens a file or folder (there is no double-click), and touch and hold shows the menu a right-click shows with a mouse (`modules/files/components/manager/use-touch-entry-press.ts`: iOS Safari never fires `contextmenu` for a long press, so a timer sends one). While items are selected, a tap adds or removes an item instead. The mouse keeps click to select and double-click to open.
