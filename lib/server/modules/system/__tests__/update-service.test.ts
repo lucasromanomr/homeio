@@ -132,7 +132,7 @@ describe("update-service", () => {
     expect(status.canSelfUpdate).toBe(true);
     const [requestUrl, requestInit] = fetchMock.mock.calls[0] ?? [];
     expect(String(requestUrl)).toBe(buildLatestReleaseApiUrl());
-    expect(String(requestUrl)).toBe("https://api.github.com/repos/doctor-io/homeio/releases/latest");
+    expect(String(requestUrl)).toBe("https://api.github.com/repos/lucasromanomr/homeio/releases/latest");
     expect(requestInit).toMatchObject({
       cache: "no-store",
       headers: {
@@ -159,7 +159,7 @@ describe("update-service", () => {
         { tag_name: "v3.0.0-beta.1", prerelease: true, draft: true },
         { tag_name: "main", prerelease: true, draft: false },
         { tag_name: "v4.0.0-beta.1", prerelease: false, draft: false },
-      ], { headers: { link: '<https://api.github.com/repos/doctor-io/homeio/releases?page=2>; rel="next"' } }))
+      ], { headers: { link: '<https://api.github.com/repos/lucasromanomr/homeio/releases?page=2>; rel="next"' } }))
       .mockResolvedValueOnce(Response.json([
         { tag_name: "v9.0.0-beta.10", prerelease: true, draft: false },
         { tag_name: "v1.12.0", prerelease: false, draft: false },
@@ -174,7 +174,7 @@ describe("update-service", () => {
     expect((await getSystemUpdateStatus()).latestVersion).toBe("1.11.2");
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      "https://api.github.com/repos/doctor-io/homeio/releases?per_page=100&page=2",
+      "https://api.github.com/repos/lucasromanomr/homeio/releases?per_page=100&page=2",
       expect.any(Object),
     );
     expect(fetchMock).toHaveBeenCalledTimes(3);
@@ -203,7 +203,7 @@ describe("update-service", () => {
 
     expect(status.latestVersion).toBe("2.0.13");
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
-      "https://api.github.com/repos/doctor-io/homeio/contents/package.json?ref=v2.0",
+      "https://api.github.com/repos/lucasromanomr/homeio/contents/package.json?ref=v2.0",
     );
   });
 
@@ -292,7 +292,7 @@ describe("update-service", () => {
         "--property=TimeoutStopSec=30s",
         "--property=SendSIGKILL=yes",
         "HOMEIO_REPO_BRANCH=v9.9.9",
-        "HOMEIO_REPO_URL=https://github.com/doctor-io/homeio.git",
+        "HOMEIO_REPO_URL=https://github.com/lucasromanomr/homeio.git",
         "bash",
         "-lc",
         expect.stringContaining("scripts/update.sh"),

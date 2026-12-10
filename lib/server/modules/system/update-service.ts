@@ -17,7 +17,7 @@ import type {
 } from "@/lib/shared/contracts/system";
 
 
-const DEFAULT_REPO_URL = process.env.HOMEIO_REPO_URL ?? "https://github.com/doctor-io/homeio.git";
+const DEFAULT_REPO_URL = process.env.HOMEIO_REPO_URL ?? "https://github.com/lucasromanomr/homeio.git";
 const UPDATE_LOG_PATH =
   process.env.HOMEIO_UPDATE_LOG_PATH ?? "/var/log/homeio-self-update.log";
 
