@@ -6,7 +6,16 @@ const ALLOWED_METHODS = new Set([
   "network.getIpv4",
   "network.setIpv4",
   "network.confirmIpv4",
+  "network.getDevices",
+  "network.setPrimary",
+  "network.setWifiEnabled",
+  "network.connectWifi",
+  "network.forgetWifi",
+  "network.confirmChange",
 ]);
+
+const IFACE = /^[\w.:-]{1,64}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
 
@@ -83,34 +92,49 @@ function validateSetIpv4Params(params) {
   return { fixed: { address: String(fixed.address), prefix, gateway: String(fixed.gateway), dns: dns.map(String) } };
 }
 
-function validateMethodParams(method, params) {
-  if (method === "network.getIpv4") {
-    return {};
-  }
+const noParams = () => ({});
 
-  if (method === "network.setIpv4") {
-    return validateSetIpv4Params(params);
-  }
-
-  if (method === "network.confirmIpv4") {
+/** Each method's parameter check: returns the clean parameters or throws. */
+const PARAM_VALIDATORS = {
+  "network.getStatus": noParams,
+  "network.scan": noParams,
+  "network.connect": validateConnectParams,
+  "network.disconnect": validateDisconnectParams,
+  "network.getIpv4": noParams,
+  "network.setIpv4": validateSetIpv4Params,
+  "network.confirmIpv4": (params) => {
     const checkpoint = isRecord(params) ? asOptionalString(params.checkpoint) : null;
     if (!checkpoint || !checkpoint.startsWith("/org/freedesktop/NetworkManager/Checkpoint/")) throw new HelperProtocolError("Invalid checkpoint");
     return { checkpoint };
-  }
+  },
+  "network.getDevices": noParams,
+  "network.setPrimary": (params) => {
+    if (!isRecord(params)) throw new HelperProtocolError("Invalid parameters");
+    if (params.iface === null || params.iface === undefined) return { iface: null };
+    if (typeof params.iface !== "string" || !IFACE.test(params.iface)) throw new HelperProtocolError("Invalid iface");
+    return { iface: params.iface };
+  },
+  "network.setWifiEnabled": (params) => {
+    if (!isRecord(params) || typeof params.enabled !== "boolean") throw new HelperProtocolError("Invalid parameters");
+    return { enabled: params.enabled };
+  },
+  "network.connectWifi": validateConnectParams,
+  "network.forgetWifi": (params) => {
+    const ssid = isRecord(params) ? asOptionalString(params.ssid) : null;
+    if (!ssid || ssid.length > 128) throw new HelperProtocolError("Invalid ssid");
+    return { ssid };
+  },
+  "network.confirmChange": (params) => {
+    const token = isRecord(params) ? asOptionalString(params.token) : null;
+    if (!token || !UUID.test(token)) throw new HelperProtocolError("Invalid token");
+    return { token };
+  },
+};
 
-  if (method === "network.getStatus" || method === "network.scan") {
-    return {};
-  }
-
-  if (method === "network.connect") {
-    return validateConnectParams(params);
-  }
-
-  if (method === "network.disconnect") {
-    return validateDisconnectParams(params);
-  }
-
-  throw new HelperProtocolError("Method not allowed");
+function validateMethodParams(method, params) {
+  const validate = Object.prototype.hasOwnProperty.call(PARAM_VALIDATORS, method) ? PARAM_VALIDATORS[method] : null;
+  if (!validate) throw new HelperProtocolError("Method not allowed");
+  return validate(params);
 }
 
 function parseRpcRequest(line) {

@@ -80,3 +80,23 @@ describe("fixed address methods", () => {
     expect(() => parseRpcRequest(req("network.confirmIpv4", { checkpoint: "/etc/passwd" }))).toThrow("Invalid checkpoint");
   });
 });
+
+describe("dbus helper protocol: main connection and Wi-Fi", () => {
+  const parse = (method: string, params: unknown) => parseRpcRequest(JSON.stringify({ id: "1", method, params }));
+
+  it("accepts the new methods with sane parameters", () => {
+    expect(parse("network.setPrimary", { iface: "eth0" }).params).toEqual({ iface: "eth0" });
+    expect(parse("network.setPrimary", { iface: null }).params).toEqual({ iface: null });
+    expect(parse("network.setWifiEnabled", { enabled: false }).params).toEqual({ enabled: false });
+    expect(parse("network.forgetWifi", { ssid: "Home" }).params).toEqual({ ssid: "Home" });
+    expect(parse("network.connectWifi", { ssid: "Home", password: "secret123" }).params).toEqual({ ssid: "Home", password: "secret123" });
+    expect(parse("network.confirmChange", { token: "0b7c1c1e-3c55-4a43-9a9e-1f1e2f6b9d11" }).params).toEqual({ token: "0b7c1c1e-3c55-4a43-9a9e-1f1e2f6b9d11" });
+  });
+
+  it("refuses what the root helper should never act on", () => {
+    expect(() => parse("network.setPrimary", { iface: "eth0; reboot" })).toThrow(HelperProtocolError);
+    expect(() => parse("network.setWifiEnabled", { enabled: "no" })).toThrow(HelperProtocolError);
+    expect(() => parse("network.forgetWifi", {})).toThrow(HelperProtocolError);
+    expect(() => parse("network.confirmChange", { token: "../../etc" })).toThrow(HelperProtocolError);
+  });
+});
