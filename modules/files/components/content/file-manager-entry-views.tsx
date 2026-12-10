@@ -420,7 +420,11 @@ export function FileList({
   const visible = entries.slice(0, limit);
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-[20px] bg-surface shadow-[var(--shadow-hairline)]">
+    // shrink-0: the file area is a flex column that scrolls. With its
+    // overflow clipped, the list would otherwise shrink to the visible height
+    // and cut its rows off instead of letting the area scroll (a phone held
+    // sideways showed only the header).
+    <div className="flex shrink-0 flex-col overflow-hidden rounded-[20px] bg-surface shadow-[var(--shadow-hairline)]">
       <div className="flex h-10 items-center gap-3 border-b border-line pr-2 pl-4 text-[13px] font-bold text-fg-2">
         <span className="min-w-0 flex-1">Name</span>
         {isTrashView && <span className="hidden w-48 lg:block">Was in</span>}

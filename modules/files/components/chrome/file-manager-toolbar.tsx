@@ -123,7 +123,9 @@ export function FileManagerToolbar({
     : [];
 
   return (
-    <div className="flex items-end gap-2.5">
+    // On a phone the folder name keeps at least 13rem; the buttons move to a
+    // row of their own rather than squeeze it down to a few letters.
+    <div className="flex flex-wrap items-end gap-2.5">
       {/* Only while the places list is hidden — see @container/files. */}
       <button
         type="button"
@@ -135,7 +137,7 @@ export function FileManagerToolbar({
         <PanelLeftIcon className="size-[18px]" />
       </button>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex min-w-[min(13rem,100%)] flex-1 flex-col gap-0.5">
         {crumbs.length > 0 ? (
           <nav aria-label="File path" className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-fg-2">
             {crumbs.map((crumb, index) => (
@@ -156,115 +158,117 @@ export function FileManagerToolbar({
         <span className="truncate text-sm font-semibold text-fg-2">{subtitle}</span>
       </div>
 
-      {showSearch ? (
-        <div className="relative flex h-11 w-60 min-w-0 shrink items-center rounded-full bg-surface shadow-[var(--shadow-hairline)]">
-          {globalSearchIsFetching ? (
-            <Loader2 className="absolute left-3.5 size-4 animate-spin text-accent-ink" />
-          ) : (
-            <Search className="absolute left-3.5 size-4 text-fg-2" />
-          )}
-          <input
-            ref={searchRef}
-            type="text"
-            value={searchQuery}
-            onChange={(event) => onSearchQueryChange(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                event.stopPropagation();
+      <div className="ml-auto flex min-w-0 items-center gap-2.5">
+        {showSearch ? (
+          <div className="relative flex h-11 w-60 min-w-0 shrink items-center rounded-full bg-surface shadow-[var(--shadow-hairline)]">
+            {globalSearchIsFetching ? (
+              <Loader2 className="absolute left-3.5 size-4 animate-spin text-accent-ink" />
+            ) : (
+              <Search className="absolute left-3.5 size-4 text-fg-2" />
+            )}
+            <input
+              ref={searchRef}
+              type="text"
+              value={searchQuery}
+              onChange={(event) => onSearchQueryChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.stopPropagation();
+                  onSearchQueryChange("");
+                  setSearchOpen(false);
+                }
+              }}
+              placeholder={globalSearch ? "Search everywhere" : "Search this folder"}
+              aria-label={globalSearch ? "Search everywhere" : "Search this folder"}
+              className="h-full w-full min-w-0 rounded-full bg-transparent pr-[4.5rem] pl-10 text-sm font-semibold text-fg outline-none placeholder:text-fg-3"
+            />
+            <button
+              type="button"
+              onClick={onToggleGlobalSearch}
+              aria-label={globalSearch ? "Search this folder only" : "Search everywhere"}
+              aria-pressed={globalSearch}
+              title={globalSearch ? "Search this folder only" : "Search everywhere"}
+              className={cn(
+                "absolute right-9 flex size-7 items-center justify-center rounded-full transition-colors",
+                globalSearch ? "bg-accent-soft text-accent-ink" : "text-fg-2 hover:bg-hover",
+              )}
+            >
+              <Globe className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 onSearchQueryChange("");
                 setSearchOpen(false);
-              }
-            }}
-            placeholder={globalSearch ? "Search everywhere" : "Search this folder"}
-            aria-label={globalSearch ? "Search everywhere" : "Search this folder"}
-            className="h-full w-full min-w-0 rounded-full bg-transparent pr-[4.5rem] pl-10 text-sm font-semibold text-fg outline-none placeholder:text-fg-3"
-          />
-          <button
-            type="button"
-            onClick={onToggleGlobalSearch}
-            aria-label={globalSearch ? "Search this folder only" : "Search everywhere"}
-            aria-pressed={globalSearch}
-            title={globalSearch ? "Search this folder only" : "Search everywhere"}
-            className={cn(
-              "absolute right-9 flex size-7 items-center justify-center rounded-full transition-colors",
-              globalSearch ? "bg-accent-soft text-accent-ink" : "text-fg-2 hover:bg-hover",
-            )}
-          >
-            <Globe className="size-3.5" />
+              }}
+              aria-label="Close search"
+              className="absolute right-1.5 flex size-7 items-center justify-center rounded-full text-fg-2 hover:bg-hover"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        ) : (
+          <button type="button" aria-label="Search" title="Search" onClick={() => setSearchOpen(true)} className={ROUND}>
+            <Search className="size-[18px]" />
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              onSearchQueryChange("");
-              setSearchOpen(false);
-            }}
-            aria-label="Close search"
-            className="absolute right-1.5 flex size-7 items-center justify-center rounded-full text-fg-2 hover:bg-hover"
-          >
-            <X className="size-3.5" />
-          </button>
-        </div>
-      ) : (
-        <button type="button" aria-label="Search" title="Search" onClick={() => setSearchOpen(true)} className={ROUND}>
-          <Search className="size-[18px]" />
-        </button>
-      )}
+        )}
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button type="button" aria-label="Sort and view" title="Sort and view" className={ROUND}>
-            <SortViewIcon />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuLabel>View</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={viewMode} onValueChange={(value) => onSetViewMode(value as "grid" | "list")}>
-            <DropdownMenuRadioItem value="grid">Icons</DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="list">List</DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel>Sort by</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => onSetSortBy(value as SortBy)}>
-            {(Object.keys(SORT_LABELS) as SortBy[]).map((key) => (
-              <DropdownMenuRadioItem key={key} value={key}>
-                {SORT_LABELS[key]}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuCheckboxItem checked={sortDir === "desc"} onCheckedChange={onToggleSortDir}>
-            Descending order
-          </DropdownMenuCheckboxItem>
-          <DropdownMenuCheckboxItem checked={includeHidden} onCheckedChange={onToggleIncludeHidden}>
-            Show hidden files
-          </DropdownMenuCheckboxItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" aria-label="Sort and view" title="Sort and view" className={ROUND}>
+              <SortViewIcon />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel>View</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={viewMode} onValueChange={(value) => onSetViewMode(value as "grid" | "list")}>
+              <DropdownMenuRadioItem value="grid">Icons</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="list">List</DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => onSetSortBy(value as SortBy)}>
+              {(Object.keys(SORT_LABELS) as SortBy[]).map((key) => (
+                <DropdownMenuRadioItem key={key} value={key}>
+                  {SORT_LABELS[key]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuCheckboxItem checked={sortDir === "desc"} onCheckedChange={onToggleSortDir}>
+              Descending order
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem checked={includeHidden} onCheckedChange={onToggleIncludeHidden}>
+              Show hidden files
+            </DropdownMenuCheckboxItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-      {canUpload ? (
-        <>
-          <button
-            type="button"
-            onClick={() => uploadInputRef.current?.click()}
-            disabled={uploadFilesPending}
-            aria-label="Upload files"
-            className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-accent-fill px-5 text-[15px] font-bold text-white transition-[filter] hover:brightness-110 disabled:opacity-60"
-          >
-            {uploadFilesPending ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
-            <span className="hidden @3xl/files:inline">Upload</span>
-          </button>
-          <input
-            ref={uploadInputRef}
-            type="file"
-            multiple
-            className="hidden"
-            onChange={(event) => {
-              onUploadInputChange(Array.from(event.target.files ?? []));
-              event.target.value = "";
-            }}
-          />
-        </>
-      ) : null}
+        {canUpload ? (
+          <>
+            <button
+              type="button"
+              onClick={() => uploadInputRef.current?.click()}
+              disabled={uploadFilesPending}
+              aria-label="Upload files"
+              className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-accent-fill px-5 text-[15px] font-bold text-white transition-[filter] hover:brightness-110 disabled:opacity-60"
+            >
+              {uploadFilesPending ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
+              <span className="hidden @3xl/files:inline">Upload</span>
+            </button>
+            <input
+              ref={uploadInputRef}
+              type="file"
+              multiple
+              className="hidden"
+              onChange={(event) => {
+                onUploadInputChange(Array.from(event.target.files ?? []));
+                event.target.value = "";
+              }}
+            />
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }
