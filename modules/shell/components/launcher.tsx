@@ -146,7 +146,7 @@ export function Launcher({
         value={highlighted}
         onValueChange={setHighlighted}
         data-state={state}
-        className="homeio-anim-dialog pointer-events-none absolute inset-x-0 top-11 bottom-[96px] mx-auto flex w-[min(1040px,calc(100vw-32px))] flex-col items-center gap-[22px]"
+        className="homeio-anim-dialog pointer-events-none absolute inset-x-0 top-[max(2.75rem,calc(var(--safe-top)+0.75rem))] bottom-[96px] mx-auto flex w-[min(1040px,calc(100vw-32px-var(--safe-left)-var(--safe-right)))] flex-col items-center gap-[22px]"
       >
         <label className="pointer-events-auto flex h-[54px] w-[min(600px,100%)] shrink-0 items-center gap-3 rounded-full bg-glass-strong px-5 text-fg-2 shadow-[var(--shadow-card)]">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>

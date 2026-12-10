@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { collisionPaddingWithSafeArea } from '@/lib/client/safe-area'
 import * as ContextMenuPrimitive from '@radix-ui/react-context-menu'
 import { CheckIcon, ChevronRightIcon, CircleIcon } from '@/components/icons/platform-icons'
 
@@ -35,14 +36,15 @@ function ContextMenuContent({
   className,
   // The floating taskbar covers the bottom 84px: a menu that only avoids the
   // screen edge opened underneath it.
-  collisionPadding = { top: 12, right: 12, bottom: 92, left: 12 },
+  // A phone's notch and home indicator are added on top (lib/client/safe-area).
+  collisionPadding,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Content>) {
   return (
     <ContextMenuPrimitive.Portal>
       <ContextMenuPrimitive.Content
         data-slot="context-menu-content"
-        collisionPadding={collisionPadding}
+        collisionPadding={collisionPadding ?? collisionPaddingWithSafeArea({ top: 12, right: 12, bottom: 92, left: 12 })}
         className={cn(
           'homeio-anim-pop z-[720] overflow-x-hidden overflow-y-auto rounded-[22px] border border-glass-edge bg-glass-strong p-2 text-fg shadow-[0_20px_50px_rgba(40,24,8,0.2)] backdrop-blur-[30px] dark:shadow-[0_20px_50px_rgba(0,0,0,0.45)] min-w-[13rem] max-h-(--radix-context-menu-content-available-height)',
           className,
