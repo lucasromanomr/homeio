@@ -60,8 +60,11 @@ function Details({ process, owner }: { process: HostProcess; owner: ProcessOwner
   ].filter((fact): fact is { k: string; v: string } => Boolean(fact.v));
 
   return (
-    <aside aria-label={process.name} className={cn(CARD, "flex w-full shrink-0 flex-col gap-3.5 p-5 @4xl/monitor:w-[330px]")}>
-      <div className="flex items-center gap-3">
+    <aside
+      aria-label={process.name}
+      className={cn(CARD, "flex w-full shrink-0 flex-col gap-3.5 p-5 @4xl/monitor:max-h-full @4xl/monitor:w-[330px] @4xl/monitor:overflow-y-auto")}
+    >
+      <div className="flex shrink-0 items-center gap-3">
         <ProcessLogo owner={owner} size={48} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-[19px] font-extrabold">{process.name}</span>
@@ -71,12 +74,12 @@ function Details({ process, owner }: { process: HostProcess; owner: ProcessOwner
         </span>
       </div>
       {process.command ? (
-        <code className="max-h-28 overflow-auto rounded-2xl bg-surface-2 px-3.5 py-3 font-mono text-[12.5px] break-all text-fg-2">
+        <code className="max-h-28 shrink-0 overflow-auto rounded-2xl bg-surface-2 px-3.5 py-3 font-mono text-[12.5px] break-all text-fg-2">
           {process.command}
         </code>
       ) : null}
       {facts.map((fact) => (
-        <div key={fact.k} className="flex justify-between gap-3 border-t border-line pt-2.5 text-sm">
+        <div key={fact.k} className="flex shrink-0 justify-between gap-3 border-t border-line pt-2.5 text-sm">
           <span className="font-semibold text-fg-2">{fact.k}</span>
           <span className="min-w-0 truncate text-right font-bold">{fact.v}</span>
         </div>

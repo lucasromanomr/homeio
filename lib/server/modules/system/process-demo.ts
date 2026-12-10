@@ -41,7 +41,7 @@ function demoContainerId(name: string) {
 
 /** A believable server for the public demo, so it never shows the demo host's own processes. */
 export function createDemoProcessList(now = Date.now()): HostProcessList {
-  const memoryTotalBytes = 16 * 1024 ** 3;
+  const memoryTotalBytes = 16e9;
   const wave = (seed: number) => 0.65 + 0.35 * Math.sin(now / 4_000 + seed * 1.7);
   const bootedAt = now - 9 * 86_400_000;
 
