@@ -1,3 +1,4 @@
+import { msg } from "@/lib/i18n/core";
 export type DesktopTheme = "dark" | "light" | "system"
 export type DesktopFontSize = "compact" | "default" | "large" | "extra-large"
 
@@ -55,12 +56,12 @@ export const APPEARANCE_RADIUS_MAX = 24
 export const DEFAULT_APPEARANCE_RADIUS = 12
 
 export const ACCENT_COLORS: AccentColorOption[] = [
-  { name: "Blue", value: "#1A66E0" },
-  { name: "Violet", value: "#7C4DDB" },
-  { name: "Green", value: "#16A34A" },
-  { name: "Orange", value: "#E36A0B" },
-  { name: "Red", value: "#D93A3A" },
-  { name: "Graphite", value: "#4B515C" },
+  { name: msg("Blue"), value: "#1A66E0" },
+  { name: msg("Violet"), value: "#7C4DDB" },
+  { name: msg("Green"), value: "#16A34A" },
+  { name: msg("Orange"), value: "#E36A0B" },
+  { name: msg("Red"), value: "#D93A3A" },
+  { name: msg("Graphite"), value: "#4B515C" },
 ]
 
 /** The accent every install had before the v2 redesign. A saved value equal to

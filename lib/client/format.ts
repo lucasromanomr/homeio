@@ -1,3 +1,4 @@
+import { uiLocale } from "@/lib/i18n";
 /**
  * Format bytes to human-readable string
  */
@@ -81,7 +82,7 @@ export function clamp(value: number, min: number, max: number): number {
  * Format number with thousand separators
  */
 export function formatNumber(value: number, decimals = 0): string {
-  return value.toLocaleString(undefined, {
+  return value.toLocaleString(uiLocale(), {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });

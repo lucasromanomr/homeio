@@ -3,11 +3,11 @@ import { cn } from '@/lib/utils'
 export type StatusTone = 'ok' | 'neutral' | 'info' | 'warn' | 'danger'
 
 const tones: Record<StatusTone, { chip: string; dot: string }> = {
-  ok: { chip: 'bg-ok-soft text-ok-ink', dot: 'bg-ok' },
-  neutral: { chip: 'bg-surface-2 text-fg-2', dot: 'bg-fg-3' },
-  info: { chip: 'bg-info-soft text-info-ink', dot: 'bg-accent-fill' },
-  warn: { chip: 'bg-warn-soft text-warn-ink', dot: 'bg-warn' },
-  danger: { chip: 'bg-danger-soft text-danger-ink', dot: 'bg-danger' },
+  ok: { chip: "bg-ok-soft text-ok-ink", dot: 'bg-ok' },
+  neutral: { chip: "bg-surface-2 text-fg-2", dot: 'bg-fg-3' },
+  info: { chip: "bg-info-soft text-info-ink", dot: 'bg-accent-fill' },
+  warn: { chip: "bg-warn-soft text-warn-ink", dot: 'bg-warn' },
+  danger: { chip: "bg-danger-soft text-danger-ink", dot: 'bg-danger' },
 }
 
 type StatusChipProps = React.ComponentProps<'span'> & {
