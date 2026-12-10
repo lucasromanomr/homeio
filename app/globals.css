@@ -352,6 +352,13 @@
        show the page background behind it. Scrolling areas inside still bounce. */
     overscroll-behavior: none;
   }
+  /* The desktop fills the screen and never scrolls as a page. Without this,
+     Safari could leave it scrolled sideways after the phone turned, pushing
+     windows under a sideways notch. */
+  html:has([data-desktop-shell]),
+  html:has([data-desktop-shell]) body {
+    overflow: hidden;
+  }
   body {
     @apply bg-background text-foreground;
     -webkit-font-smoothing: antialiased;

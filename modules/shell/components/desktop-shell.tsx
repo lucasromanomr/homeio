@@ -59,6 +59,7 @@ import { useDesktopShortcuts } from "@/modules/shell/hooks/useDesktopShortcuts";
 import { usePowerActionCompletionNotice } from "@/modules/shell/hooks/usePowerActionCompletionNotice";
 import { useTaskbarEntries } from "@/modules/shell/hooks/useTaskbarEntries";
 import { useKeyboardInset } from "@/modules/shell/hooks/useKeyboardInset";
+import { useViewportSettle } from "@/modules/shell/hooks/useViewportSettle";
 import { useDoNotDisturb } from "@/modules/system/hooks/useNotifications";
 import { SnapLayer } from "@/modules/shell/components/snap-layer";
 import { snapStore } from "@/modules/shell/window-manager/snap";
@@ -156,6 +157,7 @@ export function DesktopShell() {
 function DesktopShellInner() {
   const router = useRouter();
   const keyboardInset = useKeyboardInset();
+  useViewportSettle();
   const {
     data: currentUser,
     error: currentUserError,
@@ -525,6 +527,7 @@ function DesktopShellInner() {
   return (
     <div
       className="group/shell relative h-screen w-screen overflow-hidden font-sans text-fg"
+      data-desktop-shell=""
       data-keyboard-open={keyboardInset > 0 || undefined}
       // 100dvh, not 100vh: when the on-screen keyboard opens, the dynamic
       // viewport shrinks and the shell shrinks with it, so the focused input

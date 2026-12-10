@@ -2,7 +2,7 @@
 
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { measureKeyboardInset, useKeyboardInset } from "@/modules/shell/hooks/useKeyboardInset";
+import { editableHasFocus, measureKeyboardInset, useKeyboardInset } from "@/modules/shell/hooks/useKeyboardInset";
 
 describe("measureKeyboardInset", () => {
   it("measures the part of the page the keyboard covers", () => {
@@ -34,6 +34,9 @@ describe("useKeyboardInset", () => {
     };
     Object.defineProperty(window, "visualViewport", { value: viewport, configurable: true });
 
+    const field = document.createElement("input");
+    document.body.append(field);
+    field.focus();
     const { result, unmount } = renderHook(() => useKeyboardInset());
     expect(result.current).toBe(0);
 
@@ -46,5 +49,50 @@ describe("useKeyboardInset", () => {
 
     unmount();
     expect(document.documentElement.style.getPropertyValue("--keyboard-inset")).toBe("");
+    field.remove();
+  });
+
+  it("does not take a turning screen for a keyboard", () => {
+    const listeners = new Set<() => void>();
+    const viewport = {
+      height: window.innerHeight,
+      offsetTop: 0,
+      scale: 1,
+      addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+    };
+    Object.defineProperty(window, "visualViewport", { value: viewport, configurable: true });
+    (document.activeElement as HTMLElement | null)?.blur?.();
+
+    const { result, unmount } = renderHook(() => useKeyboardInset());
+    act(() => {
+      // Mid-rotation: the visual viewport already has the landscape height.
+      viewport.height = window.innerHeight - 459;
+      listeners.forEach((listener) => listener());
+    });
+    expect(result.current).toBe(0);
+    expect(document.documentElement.style.getPropertyValue("--keyboard-inset")).toBe("");
+    unmount();
+  });
+});
+
+describe("editableHasFocus", () => {
+  it("counts text fields, not buttons or checkboxes", () => {
+    const text = document.createElement("input");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    const area = document.createElement("textarea");
+    document.body.append(text, box, area);
+    text.focus();
+    expect(editableHasFocus()).toBe(true);
+    box.focus();
+    expect(editableHasFocus()).toBe(false);
+    area.focus();
+    expect(editableHasFocus()).toBe(true);
+    area.blur();
+    expect(editableHasFocus()).toBe(false);
+    text.remove();
+    box.remove();
+    area.remove();
   });
 });
