@@ -1,7 +1,8 @@
 "use client";
 
 import { useT, t as translateNow } from "@/lib/i18n";
-import { Check, Loader2, MoreHorizontal, Star } from "@/components/icons/platform-icons";
+import { ArrowDown, ArrowUp, Check, Loader2, MoreHorizontal, Star } from "@/components/icons/platform-icons";
+import type { SortBy, SortDir } from "@/modules/files/components/manager/file-manager-state";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { cn } from "@/lib/utils";
@@ -398,17 +399,73 @@ export function FileGrid({
   );
 }
 
+/**
+ * A list column title that sorts by its column: a click (or tap) sorts, a
+ * second one flips the order, and an arrow shows which way it runs.
+ */
+function SortHeader({
+  column,
+  label,
+  sortBy,
+  sortDir,
+  onSort,
+  align = "left",
+  className,
+}: {
+  column: SortBy;
+  label: string;
+  sortBy?: SortBy;
+  sortDir?: SortDir;
+  onSort?: (column: SortBy) => void;
+  align?: "left" | "right";
+  className?: string;
+}) {
+  const t = useT();
+  const active = sortBy === column;
+  const ariaSort = active ? (sortDir === "desc" ? "descending" : "ascending") : "none";
+  if (!onSort) {
+    return <span className={className}>{label}</span>;
+  }
+  const Arrow = sortDir === "desc" ? ArrowDown : ArrowUp;
+  return (
+    <span role="columnheader" aria-sort={ariaSort} className={cn("flex", align === "right" && "justify-end", className)}>
+      <button
+        type="button"
+        onClick={() => onSort(column)}
+        title={t("Sort by {column}", { column: label })}
+        className={cn(
+          // Taller than the text so a finger finds it; the header row stays 40px.
+          "-mx-1.5 inline-flex h-8 min-w-0 items-center gap-1 rounded-full px-1.5 transition-colors hover:bg-hover hover:text-fg",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-fill/40",
+          align === "right" && "flex-row-reverse",
+          active && "text-fg",
+        )}
+      >
+        <span className="truncate">{label}</span>
+        {active ? <Arrow className="size-3.5 shrink-0" strokeWidth={2.5} aria-hidden /> : null}
+      </button>
+    </span>
+  );
+}
+
 export function FileList({
   entries,
   isGlobalSearchActive,
   isTrashView,
   pendingEntryPath,
   selectedFiles,
+  sortBy,
+  sortDir,
+  onSortColumn,
   onEntryClick,
   onEntryContextMenu,
   onOpenEntry,
   onRestoreEntry,
 }: {
+  /** The column the list is sorted by; with onSortColumn the titles become buttons. */
+  sortBy?: SortBy;
+  sortDir?: SortDir;
+  onSortColumn?: (column: SortBy) => void;
   entries: FileEntry[];
   isGlobalSearchActive: boolean;
   isTrashView: boolean;
@@ -431,14 +488,27 @@ export function FileList({
     // and cut its rows off instead of letting the area scroll (a phone held
     // sideways showed only the header).
     <div className="flex shrink-0 flex-col overflow-hidden rounded-[20px] bg-surface shadow-[var(--shadow-hairline)]">
-      <div className="flex h-10 items-center gap-3 border-b border-line pr-2 pl-4 text-[13px] font-bold text-fg-2">
-        <span className="min-w-0 flex-1">{t("Name")}</span>
-        {isTrashView && <span className="hidden w-48 lg:block">{t("Was in")}</span>}
-        {isGlobalSearchActive && <span className="hidden w-48 lg:block">{t("Folder")}</span>}
-        <span className="hidden w-20 text-right @xl/files:block">{t("Size")}</span>
-        <span className="hidden w-32 text-right @2xl/files:block">
-          {isTrashView ? t("Deleted") : t("Modified")}
-        </span>
+      <div
+        role="row"
+        className="flex h-10 items-center gap-3 border-b border-line pr-2 pl-4 text-[13px] font-bold text-fg-2"
+      >
+        <SortHeader column="name" label={t("Name")} sortBy={sortBy} sortDir={sortDir} onSort={onSortColumn} className="min-w-0 flex-1" />
+        {isTrashView && (
+          <SortHeader column="location" label={t("Was in")} sortBy={sortBy} sortDir={sortDir} onSort={onSortColumn} className="hidden w-48 lg:flex" />
+        )}
+        {isGlobalSearchActive && (
+          <SortHeader column="location" label={t("Folder")} sortBy={sortBy} sortDir={sortDir} onSort={onSortColumn} className="hidden w-48 lg:flex" />
+        )}
+        <SortHeader column="size" label={t("Size")} align="right" sortBy={sortBy} sortDir={sortDir} onSort={onSortColumn} className="hidden w-20 text-right @xl/files:flex" />
+        <SortHeader
+          column="modified"
+          label={isTrashView ? t("Deleted") : t("Modified")}
+          align="right"
+          sortBy={sortBy}
+          sortDir={sortDir}
+          onSort={onSortColumn}
+          className="hidden w-32 text-right @2xl/files:flex"
+        />
         {isTrashView && onRestoreEntry ? <span className="w-[92px] shrink-0" aria-hidden="true" /> : null}
         <span className="w-8 shrink-0" aria-hidden="true" />
       </div>

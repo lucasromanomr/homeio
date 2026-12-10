@@ -24,6 +24,7 @@ export const queryKeys = {
     ["store", "operation", operationId] as const,
   filesRoot: ["files", "root"] as const,
   filesStarred: ["files", "starred"] as const,
+  filesSidebarPlaces: ["files", "sidebar-places"] as const,
   filesList: (filePath: string, includeHidden = false) =>
     ["files", "list", filePath, includeHidden] as const,
   fileContent: (filePath: string) => ["files", "content", filePath] as const,

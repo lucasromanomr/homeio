@@ -15,6 +15,7 @@ import {
   LoadMoreBanner,
 } from "@/modules/files/components/content/file-manager-entry-views";
 import type { FileEntry } from "@/modules/files/components/file-manager-presenters";
+import type { SortBy, SortDir } from "@/modules/files/components/manager/file-manager-state";
 import type { DragEventHandler, MouseEvent } from "react";
 import { useMarquee } from "@/modules/files/components/content/use-marquee";
 
@@ -33,6 +34,10 @@ type FileManagerFileAreaProps = {
   /** Selected entry paths. */
   selectedFiles: ReadonlySet<string>;
   sortedEntries: FileEntry[];
+  /** The list's column titles sort when this is given. */
+  sortBy?: SortBy;
+  sortDir?: SortDir;
+  onSortColumn?: (column: SortBy) => void;
   totalEntriesCount: number;
   viewMode: "grid" | "list";
   /** Trash only: the banner's button, and Restore on each row. */
@@ -79,6 +84,9 @@ export function FileManagerFileArea({
   searchQuery,
   selectedFiles,
   sortedEntries,
+  sortBy,
+  sortDir,
+  onSortColumn,
   totalEntriesCount,
   viewMode,
   onEmptyTrash,
@@ -145,6 +153,9 @@ export function FileManagerFileArea({
         searchQuery,
         selectedFiles,
         sortedEntries,
+        sortBy,
+        sortDir,
+        onSortColumn,
         totalEntriesCount,
         viewMode: isTrashView ? "list" : viewMode,
       })}
@@ -170,6 +181,9 @@ function renderBrowserState({
   searchQuery,
   selectedFiles,
   sortedEntries,
+  sortBy,
+  sortDir,
+  onSortColumn,
   totalEntriesCount,
   viewMode,
 }: Omit<
@@ -259,6 +273,9 @@ function renderBrowserState({
         isTrashView={isTrashView}
         pendingEntryPath={pendingEntryPath}
         selectedFiles={selectedFiles}
+        sortBy={sortBy}
+        sortDir={sortDir}
+        onSortColumn={onSortColumn}
         onEntryClick={onEntryClick}
         onEntryContextMenu={onEntryContextMenu}
         onOpenEntry={onOpenEntry}

@@ -3116,4 +3116,13 @@ export const messages: MessageCatalog = {
   "Audio and subtitles": "Audio y subtítulos",
   "Audio": "Audio",
   "Subtitles": "Subtítulos",
+  "Edit": "Editar",
+  "Edit sidebar": "Editar barra lateral",
+  "Add to sidebar": "Añadir a la barra lateral",
+  "Remove from sidebar": "Quitar de la barra lateral",
+  "Remove {name} from the sidebar": "Quitar {name} de la barra lateral",
+  "Add “{name}”": "Añadir «{name}»",
+  "Add this folder": "Añadir esta carpeta",
+  "Open a folder to add it here": "Abre una carpeta para añadirla aquí",
+  "Restore default places": "Restaurar ubicaciones predeterminadas",
 };

@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils";
 import type { MouseEvent, RefObject } from "react";
 import type { FileEntry } from "@/modules/files/components/file-manager-presenters";
 import type { FileInfoResponse, FileReadResponse } from "@/lib/shared/contracts/files";
-import type { ClipboardState, ContextMenuState, CreateEntryDialogState, FileManagerAction, OpenFileState, PasteConflictState, RenameDialogState, TransferDialogState, ViewMode } from "@/modules/files/components/manager/file-manager-state";
+import type { ClipboardState, ContextMenuState, CreateEntryDialogState, FileManagerAction, OpenFileState, PasteConflictState, RenameDialogState, SortBy, TransferDialogState, ViewMode } from "@/modules/files/components/manager/file-manager-state";
 import type { Selection } from "@/modules/files/lib/selection";
 
 type FileManagerViewProps = {
@@ -140,7 +140,7 @@ type FileManagerViewProps = {
   sortedEntries: FileEntry[];
   storage: StorageGauge;
   transferDialog: TransferDialogState | null;
-  sortBy: "name" | "modified" | "size";
+  sortBy: SortBy;
   sortDir: "asc" | "desc";
   statusNotice: string | null;
   totalEntriesCount: number;
@@ -422,6 +422,9 @@ export function FileManagerView({
           pendingEntryPath={pendingEntryPath}
           searchQuery={searchQuery}
           selectedFiles={selection.selected}
+          sortBy={sortBy}
+          sortDir={sortDir}
+          onSortColumn={(column) => dispatch({ type: "SORT_BY_COLUMN", column })}
           sortedEntries={sortedEntries}
           totalEntriesCount={totalEntriesCount}
           viewMode={viewMode}

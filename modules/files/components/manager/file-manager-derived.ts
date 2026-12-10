@@ -39,12 +39,12 @@ export const sidebarSections: FileManagerSidebarSection[] = [
   {
     title: msg("This server"),
     items: [
-      { name: msg("Data"), icon: placeIcon("folder-data"), path: [] },
-      { name: msg("Media"), icon: placeIcon("folder-media"), path: ["Media"] },
-      { name: msg("Pictures"), icon: placeIcon("folder-pictures"), path: ["Pictures"] },
-      { name: msg("Documents"), icon: placeIcon("folder-documents"), path: ["Documents"] },
-      { name: msg("Downloads"), icon: placeIcon("folder-downloads"), path: ["Downloads"] },
-      { name: msg("Backups"), icon: placeIcon("folder-backups"), path: ["Backups"] },
+      { id: "data", name: msg("Data"), icon: placeIcon("folder-data"), path: [] },
+      { id: "media", name: msg("Media"), icon: placeIcon("folder-media"), path: ["Media"] },
+      { id: "pictures", name: msg("Pictures"), icon: placeIcon("folder-pictures"), path: ["Pictures"] },
+      { id: "documents", name: msg("Documents"), icon: placeIcon("folder-documents"), path: ["Documents"] },
+      { id: "downloads", name: msg("Downloads"), icon: placeIcon("folder-downloads"), path: ["Downloads"] },
+      { id: "backups", name: msg("Backups"), icon: placeIcon("folder-backups"), path: ["Backups"] },
     ],
   },
 ];
@@ -66,15 +66,33 @@ export function clampPercent(value: number | null | undefined) {
   return Math.max(0, Math.min(value, 100));
 }
 
+/** Where an entry sits: the folder it came from in the Trash, its folder in search results. */
+function entryLocation(entry: FileEntry, isTrashView: boolean) {
+  const source = isTrashView ? (entry.trashOriginalPath ?? "") : entry.path;
+  const cut = source.lastIndexOf("/");
+  return cut > 0 ? source.slice(0, cut) : "";
+}
+
+function entryTime(entry: FileEntry, isTrashView: boolean) {
+  const value = isTrashView ? entry.trashDeletedAt : entry.modifiedAt;
+  const time = value ? new Date(value).getTime() : Number.NaN;
+  return Number.isNaN(time) ? 0 : time;
+}
+
+const nameCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
 export function sortEntries({
   currentEntries,
   isGlobalSearchActive,
+  isTrashView = false,
   searchQuery,
   sortBy,
   sortDir,
 }: {
   currentEntries: FileEntry[];
   isGlobalSearchActive: boolean;
+  /** The Trash shows "Deleted" and "Was in" in the date and folder columns. */
+  isTrashView?: boolean;
   searchQuery: string;
   sortBy: SortBy;
   sortDir: "asc" | "desc";
@@ -89,14 +107,22 @@ export function sortEntries({
   const folders = entries.filter((entry) => entry.type === "folder");
   const files = entries.filter((entry) => entry.type === "file");
   const dir = sortDir === "asc" ? 1 : -1;
+  // "File 2" before "File 10", and ties fall back to the name so the order never jumps.
+  const byName = (left: FileEntry, right: FileEntry) => nameCollator.compare(left.name, right.name);
   const sortFn = (left: FileEntry, right: FileEntry) => {
-    if (sortBy === "name") return dir * left.name.localeCompare(right.name);
+    let result = 0;
     if (sortBy === "modified") {
-      return dir * (new Date(left.modifiedAt).getTime() - new Date(right.modifiedAt).getTime());
+      result = entryTime(left, isTrashView) - entryTime(right, isTrashView);
+    } else if (sortBy === "size") {
+      result = (left.sizeBytes ?? 0) - (right.sizeBytes ?? 0);
+    } else if (sortBy === "location") {
+      result = nameCollator.compare(entryLocation(left, isTrashView), entryLocation(right, isTrashView));
     }
-    return dir * ((left.sizeBytes ?? 0) - (right.sizeBytes ?? 0));
+    if (result === 0) result = byName(left, right);
+    return dir * result;
   };
 
+  // Folders stay above files whatever the column, as in every file manager.
   return [...folders.sort(sortFn), ...files.sort(sortFn)];
 }
 

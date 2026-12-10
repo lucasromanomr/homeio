@@ -14,6 +14,7 @@ import { ConflictDialog } from "@/modules/files/components/dialogs/conflict-dial
 import { TransferDialog } from "@/modules/files/components/dialogs/transfer-dialog";
 import { ShareLinkDialog } from "@/modules/files/components/dialogs/share-link-dialog";
 import { useState } from "react";
+import { canPinPath, useFilesSidebarPlaces } from "@/modules/files/hooks/useFilesSidebarPlaces";
 import type { ConflictChoice } from "@/modules/files/components/manager/file-manager-clipboard-actions";
 import type { FileInfoResponse } from "@/lib/shared/contracts/files";
 import type { FileEntry } from "@/modules/files/components/file-manager-presenters";
@@ -157,6 +158,12 @@ export function FileManagerDialogLayer({
 }: FileManagerDialogLayerProps) {
   const t = useT();
   const [shareLinkEntry, setShareLinkEntry] = useState<FileEntry | null>(null);
+  const sidebarPlaces = useFilesSidebarPlaces();
+  const menuFolder =
+    showContextMenu?.targets.length === 1 && showContextMenu.targets[0]?.type === "folder"
+      ? showContextMenu.targets[0]
+      : null;
+  const menuFolderPinnable = Boolean(menuFolder && !isTrashView && currentPath[0] !== "Drive" && canPinPath(menuFolder.path.split("/").filter(Boolean)));
 
   return (
     <>
@@ -187,6 +194,15 @@ export function FileManagerDialogLayer({
           onShareLink={() => setShareLinkEntry(showContextMenu.targets[0] ?? null)}
           onToggleShare={onToggleContextShare}
           onToggleStar={onToggleContextStar}
+          sidebarPinned={menuFolder ? sidebarPlaces.isPinned(menuFolder.path) : false}
+          onToggleSidebar={
+            menuFolder && menuFolderPinnable
+              ? () =>
+                  sidebarPlaces.isPinned(menuFolder.path)
+                    ? sidebarPlaces.removeFolder(menuFolder.path)
+                    : sidebarPlaces.addFolder(menuFolder.path, menuFolder.name)
+              : undefined
+          }
         />
       ) : null}
 

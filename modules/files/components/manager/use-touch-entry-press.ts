@@ -7,7 +7,8 @@ export const LONG_PRESS_MS = 500;
 /** Moving further than this is a scroll or a marquee, not a press. */
 const MOVE_TOLERANCE = 10;
 
-const ENTRY_SELECTOR = "[data-entry-path] button";
+// Sidebar places that can be removed take the same long press (data-place-press).
+const ENTRY_SELECTOR = "[data-entry-path] button, [data-place-press]";
 
 /**
  * Touch for files and folders: a tap opens, touch and hold shows the menu that

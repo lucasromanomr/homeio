@@ -163,11 +163,12 @@ export function FileManager({ openRequest }: { openRequest?: { nonce: number; pa
       sortEntries({
         currentEntries,
         isGlobalSearchActive,
+        isTrashView: viewFlags.isTrashView,
         searchQuery: state.searchQuery,
         sortBy: state.sortBy,
         sortDir: state.sortDir,
       }),
-    [currentEntries, isGlobalSearchActive, state.searchQuery, state.sortBy, state.sortDir],
+    [currentEntries, isGlobalSearchActive, viewFlags.isTrashView, state.searchQuery, state.sortBy, state.sortDir],
   );
   const visibleEntries = isGlobalSearchActive
     ? sortedEntries.slice(0, state.searchDisplayLimit)

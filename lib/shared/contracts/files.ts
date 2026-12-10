@@ -278,3 +278,60 @@ export type SaveFileShareLinkRequest = {
   password?: string | null;
   allowDownload: boolean;
 };
+
+/** A folder someone added to the Files sidebar. `path` is the entry path ("Media/Movies"). */
+export type FilesSidebarCustomPlace = {
+  path: string;
+  name: string;
+};
+
+/**
+ * Each person's Files sidebar: built-in places they took out (by id, see
+ * FILES_BUILTIN_PLACE_IDS) and the folders they added, in order.
+ */
+export type FilesSidebarPlaces = {
+  hidden: string[];
+  custom: FilesSidebarCustomPlace[];
+};
+
+export const FILES_BUILTIN_PLACE_IDS = [
+  "data",
+  "media",
+  "pictures",
+  "documents",
+  "downloads",
+  "backups",
+] as const;
+
+export const FILES_SIDEBAR_MAX_CUSTOM = 50;
+
+export const EMPTY_FILES_SIDEBAR_PLACES: FilesSidebarPlaces = { hidden: [], custom: [] };
+
+/** Keeps only what the sidebar understands; anything else in the payload is dropped. */
+export function sanitizeFilesSidebarPlaces(value: unknown): FilesSidebarPlaces {
+  if (!value || typeof value !== "object") return { hidden: [], custom: [] };
+  const raw = value as { hidden?: unknown; custom?: unknown };
+  const builtins = new Set<string>(FILES_BUILTIN_PLACE_IDS);
+  const hidden = Array.isArray(raw.hidden)
+    ? [...new Set(raw.hidden.filter((id): id is string => typeof id === "string" && builtins.has(id)))]
+    : [];
+  const seen = new Set<string>();
+  const custom: FilesSidebarCustomPlace[] = [];
+  if (Array.isArray(raw.custom)) {
+    for (const item of raw.custom) {
+      if (!item || typeof item !== "object") continue;
+      const { path, name } = item as { path?: unknown; name?: unknown };
+      if (typeof path !== "string") continue;
+      const segments = path.split("/").filter((segment) => segment && segment !== ".");
+      if (segments.includes("..")) continue;
+      const cleanPath = segments.join("/");
+      if (!cleanPath || cleanPath.length > 1024 || seen.has(cleanPath)) continue;
+      const cleanName =
+        typeof name === "string" && name.trim() ? name.trim().slice(0, 120) : cleanPath.split("/").at(-1)!;
+      seen.add(cleanPath);
+      custom.push({ path: cleanPath, name: cleanName });
+      if (custom.length >= FILES_SIDEBAR_MAX_CUSTOM) break;
+    }
+  }
+  return { hidden, custom };
+}

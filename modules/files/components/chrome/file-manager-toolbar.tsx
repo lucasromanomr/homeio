@@ -22,7 +22,10 @@ import {
 import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
-type SortBy = "name" | "modified" | "size";
+import type { SortBy } from "@/modules/files/components/manager/file-manager-state";
+
+/** The menu offers the columns every folder has; "location" only sorts from a list header. */
+type MenuSortBy = Exclude<SortBy, "location">;
 
 // The folder header from the canvas ("Browse"): where you are in small type,
 // the folder's name large, what it holds underneath, and three controls.
@@ -63,7 +66,7 @@ type ToolbarProps = {
 const ROUND =
   "flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-fg shadow-[var(--shadow-hairline)] transition-colors hover:bg-surface-2 data-[state=open]:bg-surface-2";
 
-const SORT_LABELS: Record<SortBy, string> = {
+const SORT_LABELS: Record<MenuSortBy, string> = {
   name: msg("Name"),
   modified: msg("Date modified"),
   size: msg("Size"),
@@ -230,7 +233,7 @@ export function FileManagerToolbar({
             <DropdownMenuSeparator />
             <DropdownMenuLabel>{t("Sort by")}</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => onSetSortBy(value as SortBy)}>
-              {(Object.keys(SORT_LABELS) as SortBy[]).map((key) => (
+              {(Object.keys(SORT_LABELS) as MenuSortBy[]).map((key) => (
                 <DropdownMenuRadioItem key={key} value={key}>
                   {t(SORT_LABELS[key])}
                 </DropdownMenuRadioItem>

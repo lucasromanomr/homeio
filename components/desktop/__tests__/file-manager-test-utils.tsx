@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { vi } from "vitest";
 import { FileManager } from "@/modules/files/components/file-manager";
+import * as sidebarPlacesModule from "@/modules/files/hooks/useFilesSidebarPlaces";
 
 export const mockUseFilesDirectory = vi.fn();
 export const mockUseFileContent = vi.fn();
@@ -102,6 +103,45 @@ vi.mock("@/modules/files/hooks/useLocalFolderShares", () => ({
   useDeleteLocalFolderShare: (...args: unknown[]) => mockUseDeleteLocalFolderShare(...args),
 }));
 
+// The sidebar's places live on the server; here they live in React state, so
+// adding and removing a place re-renders as it does with the real query.
+vi.mock("@/modules/files/hooks/useFilesSidebarPlaces", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/modules/files/hooks/useFilesSidebarPlaces")>();
+  const React = await import("react");
+  type Places = { hidden: string[]; custom: Array<{ path: string; name: string }> };
+  let shared: Places = { hidden: [], custom: [] };
+  const listeners = new Set<(value: Places) => void>();
+  const set = (next: Places) => {
+    shared = next;
+    for (const listener of listeners) listener(next);
+  };
+  return {
+    ...actual,
+    useFilesSidebarPlaces: () => {
+      const [places, setPlaces] = React.useState(shared);
+      React.useEffect(() => {
+        listeners.add(setPlaces);
+        return () => {
+          listeners.delete(setPlaces);
+        };
+      }, []);
+      const norm = actual.normalizePlacePath;
+      return {
+        places,
+        isLoaded: true,
+        isPinned: (path: string) => places.custom.some((item) => item.path === norm(path)),
+        addFolder: (path: string, name?: string) =>
+          set({ ...shared, custom: [...shared.custom, { path: norm(path), name: name ?? norm(path).split("/").at(-1)! }] }),
+        removeFolder: (path: string) =>
+          set({ ...shared, custom: shared.custom.filter((item) => item.path !== norm(path)) }),
+        hideBuiltin: (id: string) => set({ ...shared, hidden: [...shared.hidden, id] }),
+        restoreDefaults: () => set({ ...shared, hidden: [] }),
+      };
+    },
+    __resetSidebarPlaces: () => set({ hidden: [], custom: [] }),
+  };
+});
+
 vi.mock("@/modules/files/components/dialogs/google-drive-dialog", () => ({
   GoogleDriveDialog: () => null,
 }));
@@ -130,6 +170,7 @@ export function mockDirectory(entries: Array<{ name: string; path: string; type:
 }
 
 export function resetFileManagerMocks() {
+  (sidebarPlacesModule as unknown as { __resetSidebarPlaces: () => void }).__resetSidebarPlaces();
   mockUseFilesDirectory.mockReset();
   mockUseFileContent.mockReset();
   mockUseSaveFileContent.mockReset();

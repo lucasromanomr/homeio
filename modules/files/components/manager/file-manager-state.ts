@@ -3,7 +3,23 @@ import type { FileEntry } from "@/modules/files/components/file-manager-presente
 import { EMPTY_SELECTION, type Selection } from "@/modules/files/lib/selection";
 
 export type ViewMode = "grid" | "list";
-export type SortBy = "name" | "modified" | "size";
+export type SortBy = "name" | "modified" | "size" | "location";
+export type SortDir = "asc" | "desc";
+
+/**
+ * A click on a list column header: the same column again flips the order;
+ * another column starts where people expect it (names and folders A to Z,
+ * dates and sizes newest and largest first).
+ */
+export function nextSortForColumn(
+  current: { sortBy: SortBy; sortDir: SortDir },
+  column: SortBy,
+): { sortBy: SortBy; sortDir: SortDir } {
+  if (current.sortBy === column) {
+    return { sortBy: column, sortDir: current.sortDir === "asc" ? "desc" : "asc" };
+  }
+  return { sortBy: column, sortDir: column === "modified" || column === "size" ? "desc" : "asc" };
+}
 export type OpenFileState = { path: string[]; entry: FileEntry };
 export type ClipboardState = {
   sourcePaths: string[];
@@ -129,6 +145,7 @@ export type FileManagerAction =
   | { type: "SET_DEBOUNCED_SEARCH_QUERY"; query: string }
   | { type: "SET_SORT_BY"; by: SortBy }
   | { type: "TOGGLE_SORT_DIR" }
+  | { type: "SORT_BY_COLUMN"; column: SortBy }
   | { type: "SHOW_CONTEXT_MENU"; menu: ContextMenuState }
   | { type: "ASK_DELETE_FOREVER"; entries: FileEntry[] }
   | { type: "CANCEL_DELETE_FOREVER" }
@@ -208,6 +225,8 @@ export function fileManagerReducer(
       return { ...state, debouncedSearchQuery: action.query };
     case "SET_SORT_BY":
       return { ...state, sortBy: action.by, sortDir: "asc" };
+    case "SORT_BY_COLUMN":
+      return { ...state, ...nextSortForColumn(state, action.column) };
     case "TOGGLE_SORT_DIR":
       return { ...state, sortDir: state.sortDir === "asc" ? "desc" : "asc" };
     case "SHOW_CONTEXT_MENU":

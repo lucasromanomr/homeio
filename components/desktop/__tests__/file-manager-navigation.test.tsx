@@ -20,6 +20,7 @@ describe("FileManager navigation", () => {
     const labels = places
       .getAllByRole("button")
       .map((button) => button.textContent?.trim())
+      .filter((label) => label !== "Edit")
       .slice(0, 7);
     expect(labels).toEqual(["Data", "Media", "Pictures", "Documents", "Downloads", "Backups", "Trash"]);
     expect(places.queryByRole("button", { name: /starred/i })).toBeNull();

@@ -14,6 +14,8 @@ import {
   FolderOpen,
   Info,
   Link2,
+  Pin,
+  PinOff,
   Scissors,
   Share2,
   Star,
@@ -67,10 +69,16 @@ export function FileManagerContextMenu({
   onToggleStar,
   onUnzip,
   pasteDisabled,
+  sidebarPinned,
+  onToggleSidebar,
   x,
   y,
 }: {
   contextShareActive: boolean;
+  /** Whether the one folder the menu is for is in the sidebar. */
+  sidebarPinned?: boolean;
+  /** Adds the folder to the sidebar, or takes it out; absent where it cannot be pinned. */
+  onToggleSidebar?: () => void;
   /** What the menu acts on, in display order. */
   targets: FileEntry[];
   isTrashView: boolean;
@@ -138,6 +146,13 @@ export function FileManagerContextMenu({
       <Divider />
 
       {single ? <MenuItem icon={<Star />} label={single.starred ? t("Remove star") : t("Add star")} onClick={run(onToggleStar)} /> : null}
+      {single?.type === "folder" && onToggleSidebar ? (
+        <MenuItem
+          icon={sidebarPinned ? <PinOff /> : <Pin />}
+          label={sidebarPinned ? t("Remove from sidebar") : t("Add to sidebar")}
+          onClick={run(onToggleSidebar)}
+        />
+      ) : null}
       <MenuItem
         icon={<Download />}
         label={single ? (single.type === "folder" ? t("Download as zip") : t("Download")) : count === 1 ? t("Download item") : t("Download {count} items", { count })}
