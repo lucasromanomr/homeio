@@ -25,7 +25,7 @@ export type UseFileManagerEntryActionsArgs = {
   createEntryDialog: CreateEntryDialogState | null;
   createFileMutation: AsyncMutation<{ parentPath: string; name: string }, { path: string }>;
   createFolderMutation: AsyncMutation<{ parentPath: string; name: string }, { path: string }>;
-  createLocalShareMutation: AsyncMutation<{ path: string }, { sharedPath: string }>;
+  createLocalShareMutation: AsyncMutation<{ path: string }, { shareName: string; sharedPath: string }>;
   currentPath: string[];
   deleteFromTrashMutation: AsyncMutation<{ path: string }>;
   deleteLocalShareMutation: AsyncMutation<string>;
@@ -387,7 +387,12 @@ export function useFileManagerEntryActions({
     async function handleShareFolder(entry: FileEntry) {
       try {
         const result = await createLocalShareMutation.mutateAsync({ path: entry.path });
-        setStatusNotice(t("Shared over network: /{sharedPath}", { sharedPath: result.sharedPath }));
+        const networkBase = systemNetworkAddress || systemHostname;
+        setStatusNotice(
+          networkBase
+            ? t("Shared over network: smb://{address}/{shareName}", { address: networkBase, shareName: result.shareName })
+            : t('Shared over network as "{shareName}"', { shareName: result.shareName }),
+        );
       } catch (error) {
         setStatusNotice(error instanceof Error ? error.message : t("Failed to share folder"));
       }
@@ -405,12 +410,14 @@ export function useFileManagerEntryActions({
     async function handleCopyEntryPath(entry: FileEntry) {
       const basePath = filesRootPath ? `${filesRootPath}/${entry.path}` : `/${entry.path}`;
       const networkBase = systemNetworkAddress || systemHostname;
+      // A folder under Shared/ is reached over SMB by its share name, which is
+      // the first segment after Shared/, not by its path on the server's disk.
       const fullPath =
-        entry.path === "Shared" || entry.path.startsWith("Shared/")
-          ? networkBase
-            ? `smb://${networkBase}${basePath}`
-            : basePath
-          : basePath;
+        networkBase && entry.path.startsWith("Shared/")
+          ? `smb://${networkBase}/${entry.path.slice("Shared/".length)}`
+          : networkBase && entry.path === "Shared"
+            ? `smb://${networkBase}`
+            : basePath;
       try {
         if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(fullPath);
         else {
