@@ -33,6 +33,7 @@ The desktop is the same on every screen; a phone or tablet gets these adjustment
 - `app/globals.css` names the insets `--safe-top/right/bottom/left`, the taskbar's gap `--taskbar-bottom` and the bottom of filling windows `--window-bottom`. The taskbar, panels, demo badge, widgets, windows and sign-in screen use them.
 - `modules/shell/hooks/useKeyboardInset.ts` measures the on-screen keyboard from `visualViewport` and sets `--keyboard-inset`; the shell then ends where the keyboard starts and hides the taskbar, dialogs centre in what is left, and the sign-in form sits above it.
 - Windows fill the screen below 640px wide or 500px tall (a phone held sideways). A filling window keeps the status bar clear and puts an app's title-bar tabs (Monitor, App Store, Terminal) on a row under the title bar.
+- Windows also open maximized when the browser is narrower than 900px, or on a touch screen whose short side is at most 1024px (phones and tablets). Restore still works, so a window can be made smaller afterwards (`opensMaximized()` in `modules/shell/components/window.tsx`).
 - The Terminal shows a key bar (Esc, Tab, Ctrl, Alt, arrows) on touch screens: `terminal-key-bar.tsx`, `modules/shell/lib/terminal-keys.ts`.
 
 ## Public API
