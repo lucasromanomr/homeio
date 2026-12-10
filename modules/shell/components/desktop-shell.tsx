@@ -65,6 +65,7 @@ import {
   type WindowManagerState,
 } from "@/modules/shell/window-manager/window-manager";
 import { useExitTransition } from "@/modules/shell/hooks/useExitTransition";
+import { useKeyboardInset } from "@/modules/shell/hooks/useKeyboardInset";
 import { useDoNotDisturb } from "@/modules/system/hooks/useNotifications";
 import { SnapLayer } from "@/modules/shell/components/snap-layer";
 import { snapStore } from "@/modules/shell/window-manager/snap";
@@ -94,6 +95,14 @@ type DesktopWindowBody = {
 const WINDOW_CLOSE_FALLBACK_MS = 260;
 /** Window stacking starts above the desktop and widgets, below the taskbar. */
 const WINDOW_Z_BASE = 100;
+/**
+ * Where the calendar and the notification centre open: above the taskbar,
+ * right-aligned, clear of the notch and the status bar, and no wider than the
+ * screen. On a computer that is 12px from the top and right and 92px from the
+ * bottom.
+ */
+const PANEL_AREA =
+  "absolute top-[max(0.75rem,var(--safe-top))] right-[max(0.75rem,var(--safe-right))] bottom-[calc(80px+var(--taskbar-bottom))] left-[max(0.75rem,var(--safe-left))] z-[250] flex";
 
 export function DesktopShell() {
   return (
@@ -105,6 +114,7 @@ export function DesktopShell() {
 
 function DesktopShellInner() {
   const router = useRouter();
+  const keyboardInset = useKeyboardInset();
   const queryClient = useQueryClient();
   const {
     data: currentUser,
@@ -690,12 +700,20 @@ function DesktopShellInner() {
 
   return (
     <div
-      className="relative h-screen w-screen overflow-hidden font-sans text-fg"
+      className="group/shell relative h-screen w-screen overflow-hidden font-sans text-fg"
+      data-keyboard-open={keyboardInset > 0 || undefined}
       // 100dvh, not 100vh: when the on-screen keyboard opens, the dynamic
       // viewport shrinks and the shell shrinks with it, so the focused input
       // stays visible. The h-screen class remains as the fallback for engines
-      // that drop the dvh declaration.
-      style={{ height: "100dvh" }}
+      // that drop the dvh declaration. Safari on iOS and recent Chrome on
+      // Android keep the page's height under the keyboard, so the shell ends
+      // where the keyboard starts (keyboardInset), and full-screen windows use
+      // the taskbar's room while it is hidden.
+      style={
+        keyboardInset > 0
+          ? ({ height: `calc(100dvh - ${keyboardInset}px)`, "--window-bottom": "0px" } as React.CSSProperties)
+          : { height: "100dvh" }
+      }
     >
       <DesktopMenu
         wallpapers={wallpapers}
@@ -716,7 +734,7 @@ function DesktopShellInner() {
       {addingLink ? <DesktopLinkDialog open onOpenChange={setAddingLink} /> : null}
 
       {currentUser?.isDemoMode && (
-        <div className="absolute top-6 left-6 z-50 flex items-center gap-2 rounded-full bg-glass-strong px-3.5 py-2 text-sm font-bold shadow-[var(--shadow-card)] backdrop-blur-xl">
+        <div className="absolute top-[max(1.5rem,calc(var(--safe-top)+0.5rem))] left-[max(1.5rem,var(--safe-left))] z-50 flex items-center gap-2 rounded-full bg-glass-strong px-3.5 py-2 text-sm font-bold shadow-[var(--shadow-card)] backdrop-blur-xl">
           <span className="size-2 rounded-full bg-accent-fill" />
           Demo <span className="font-semibold text-fg-2">· read-only</span>
         </div>
@@ -724,7 +742,7 @@ function DesktopShellInner() {
 
       {/* A brand-new server with nothing open greets you instead of a bare wallpaper. */}
       {installedApps.data?.length === 0 && windows.order.length === 0 && !currentUser?.isDemoMode ? (
-        <div className="pointer-events-none absolute inset-x-0 top-0 bottom-[84px] z-10 flex items-center justify-center pb-[4vh]">
+        <div className="pointer-events-none absolute inset-x-0 top-[var(--safe-top)] bottom-[var(--window-bottom)] z-10 flex items-center justify-center pb-[4vh]">
           <EmptyDesktop
             onOpenStore={(appId) => (appId ? openAppStoreSearch({ search: "", appId }) : openTool("app-store"))}
             onRestore={() => openSettingsSection("backup")}
@@ -746,7 +764,7 @@ function DesktopShellInner() {
             />
           ) : null}
           {appearance.widgetsEnabled ? (
-            <div className="absolute top-6 right-6 z-10 hidden min-[1100px]:block">
+            <div className="absolute top-[max(1.5rem,calc(var(--safe-top)+0.5rem))] right-[max(1.5rem,var(--safe-right))] z-10 hidden min-[1100px]:block">
               <DesktopWidgets
                 hideApps={appearance.desktopAppsEnabled}
                 order={appearance.widgetOrder}
@@ -823,16 +841,16 @@ function DesktopShellInner() {
       ) : null}
 
       {calendar.mounted ? (
-        <div className="absolute right-3 bottom-[92px] z-[250]">
-          <CalendarWeatherPanel state={calendar.state} className="origin-[85%_100%]" onSetLocation={() => openSettingsSection("general")} />
+        <div className={`${PANEL_AREA} flex-col items-end justify-end`}>
+          <CalendarWeatherPanel state={calendar.state} className="max-h-full max-w-full overflow-y-auto origin-[85%_100%]" onSetLocation={() => openSettingsSection("general")} />
         </div>
       ) : null}
 
       {notificationCenter.mounted ? (
-        <div className="absolute top-3 right-3 bottom-[92px] z-[250] flex">
+        <div className={`${PANEL_AREA} justify-end`}>
           <NotificationCenter
             state={notificationCenter.state}
-            className="max-h-full origin-[90%_100%]"
+            className="max-h-full min-w-0 origin-[90%_100%]"
             feed={statusBar}
             onOpenSettings={(section) => {
               if (section) openSettingsSection(section);
