@@ -1,11 +1,12 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { lstat, mkdir, readdir, rm } from "node:fs/promises";
+import { lstat, mkdir, readdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { logServerAction } from "@/lib/server/logging/logger";
 import * as sharing from "@/lib/server/platform/sharing";
 import * as systemd from "@/lib/server/platform/systemd";
+import { ensureHomeioSambaConfig } from "@/lib/server/modules/files/samba-config";
 import { isCommandMissing } from "@/lib/server/platform/process";
 import {
   deleteLocalShareFromDb,
@@ -65,8 +66,12 @@ export class LocalSharingError extends Error {
  * on a rebooted server.
  */
 const SAMBA_UNIT = "smbd";
-/** Makes the server show up under "Network" in Windows Explorer. Optional. */
-const DISCOVERY_UNIT = "wsdd2";
+/**
+ * Makes the server show up under "Network" in Windows Explorer. Optional, and
+ * named differently by distribution: wsdd2 where it is packaged, wsdd on
+ * Debian 12. A server with neither just isn't listed there.
+ */
+const DISCOVERY_UNITS = ["wsdd2", "wsdd"] as const;
 
 async function enableUnit(unit: string) {
   if ((await systemd.isActive(unit)) === "active") return;
@@ -74,8 +79,28 @@ async function enableUnit(unit: string) {
 }
 
 async function ensureSambaRunning() {
+  // Without homeio.conf a share opens as the guest account and shows its
+  // folders empty; see samba-config.ts for why the app checks it itself.
+  let configChanged = false;
   try {
+    configChanged = await ensureHomeioSambaConfig();
+  } catch (error) {
+    logServerAction({
+      level: "warn",
+      layer: "service",
+      action: "files.local-share.samba.config",
+      status: "error",
+      message: "Unable to install Home io's Samba settings",
+      error,
+    });
+  }
+
+  try {
+    const wasActive = (await systemd.isActive(SAMBA_UNIT)) === "active";
     await enableUnit(SAMBA_UNIT);
+    if (wasActive && configChanged) {
+      await systemd.reloadUnit(SAMBA_UNIT);
+    }
   } catch (error) {
     // The usershare command that follows reports the real failure.
     logServerAction({
@@ -88,17 +113,24 @@ async function ensureSambaRunning() {
     });
   }
 
-  try {
-    await enableUnit(DISCOVERY_UNIT);
-  } catch (error) {
-    logServerAction({
-      level: "warn",
-      layer: "service",
-      action: "files.local-share.discovery.start",
-      status: "error",
-      message: "Unable to start Windows network discovery (wsdd2)",
-      error,
-    });
+  for (const unit of DISCOVERY_UNITS) {
+    // `is-enabled` answers not-found (or nothing) for a unit that is not
+    // installed; masked means someone turned it off on purpose.
+    const state = await systemd.isEnabled(unit).catch(() => "unknown");
+    if (state !== "enabled" && state !== "disabled") continue;
+    try {
+      await enableUnit(unit);
+    } catch (error) {
+      logServerAction({
+        level: "warn",
+        layer: "service",
+        action: "files.local-share.discovery.start",
+        status: "error",
+        message: `Unable to start Windows network discovery (${unit})`,
+        error,
+      });
+    }
+    break;
   }
 }
 
@@ -143,13 +175,31 @@ async function isMountPoint(absolutePath: string) {
   }
 }
 
-async function isUsersharePresent(shareName: string) {
+/**
+ * The usershare's path, or null when there is none.
+ *
+ * `net usershare info <name>` exits 0 with empty output for a share that does
+ * not exist, so its exit code says nothing. Taking it as "present" made every
+ * share skip `net usershare add`: the API answered success, the folder was
+ * bind-mounted, and Samba never heard of it.
+ */
+async function getUsersharePath(shareName: string): Promise<string | null> {
   try {
-    await sharing.netUsershare(["info", shareName]);
-    return true;
+    const { stdout } = await sharing.netUsershare(["info", shareName]);
+    const lines = stdout.split("\n").map((line) => line.trim());
+    const header = lines.findIndex(
+      (line) => line.toLowerCase() === `[${shareName.toLowerCase()}]`,
+    );
+    if (header === -1) return null;
+    const pathLine = lines.slice(header + 1).find((line) => line.startsWith("path="));
+    return pathLine ? pathLine.slice("path=".length) : "";
   } catch {
-    return false;
+    return null;
   }
+}
+
+async function isUsersharePresent(shareName: string) {
+  return (await getUsersharePath(shareName)) !== null;
 }
 
 function errorText(error: unknown) {
@@ -446,27 +496,52 @@ async function resolveExportPath(sharedPath: string) {
   });
 }
 
+async function sameDirectory(a: string, b: string) {
+  try {
+    const [first, second] = await Promise.all([stat(a), stat(b)]);
+    return first.dev === second.dev && first.ino === second.ino;
+  } catch {
+    return false;
+  }
+}
+
 async function ensureShareMounted(sourceAbsolutePath: string, exportAbsolutePath: string) {
   await mkdir(exportAbsolutePath, {
     recursive: true,
   });
   const mounted = await isMountPoint(exportAbsolutePath);
-  if (!mounted) {
-    await sharing.bindMount(sourceAbsolutePath, exportAbsolutePath);
+  if (mounted && (await sameDirectory(sourceAbsolutePath, exportAbsolutePath))) {
+    return;
   }
+  if (mounted) {
+    // A bind mount follows the folder, not its name: a shared folder that was
+    // deleted kept being served from the Trash, and a folder recreated under
+    // the same name was never shown. Re-bind to what the record names now.
+    await sharing.unmount(exportAbsolutePath, { lazy: true });
+  }
+  await sharing.bindMount(sourceAbsolutePath, exportAbsolutePath);
 }
 
 async function ensureUsershareExported(shareName: string, exportAbsolutePath: string) {
-  const exported = await isUsersharePresent(shareName);
-  if (!exported) {
-    await sharing.netUsershare([
-      "add",
-      shareName,
-      exportAbsolutePath,
-      "Home Server shared folder",
-      "Everyone:F",
-      "guest_ok=y",
-    ]);
+  const currentPath = await getUsersharePath(shareName);
+  if (currentPath === exportAbsolutePath) return;
+  if (currentPath !== null) {
+    await sharing.netUsershare(["delete", shareName]);
+  }
+  await sharing.netUsershare([
+    "add",
+    shareName,
+    exportAbsolutePath,
+    "Home Server shared folder",
+    "Everyone:F",
+    "guest_ok=y",
+  ]);
+  // Never report a share that Samba does not have.
+  if ((await getUsersharePath(shareName)) !== exportAbsolutePath) {
+    throw new LocalSharingError(
+      "Samba did not publish the shared folder. Check that usershares are enabled in /etc/samba/smb.conf",
+      { code: "mount_failed", statusCode: 500 },
+    );
   }
 }
 
@@ -899,6 +974,10 @@ export async function restoreLocalFolderShares() {
         result.restored += 1;
       } catch (error) {
         result.failed += 1;
+        // The folder is gone or no longer shareable: take down whatever is
+        // still exported under its name, so nothing stale (or trashed) is
+        // served. The record stays, shown as not shared, for the user to remove.
+        await releaseShareExport(record, { tolerateMissing: true }).catch(() => undefined);
         logServerAction({
           level: "warn",
           layer: "service",
@@ -917,4 +996,19 @@ export async function restoreLocalFolderShares() {
   }
 
   return result;
+}
+
+/**
+ * Stops sharing a folder, and every shared folder inside it, before it goes
+ * to the Trash. Otherwise the bind mount keeps serving it from the Trash
+ * under its old share name.
+ */
+export async function stopSharingUnder(relativePath: string) {
+  const prefix = relativePath.replace(/\/+$/, "");
+  const records = await listLocalSharesFromDb();
+  for (const record of records) {
+    if (record.sourcePath === prefix || record.sourcePath.startsWith(`${prefix}/`)) {
+      await removeLocalFolderShare(record.id);
+    }
+  }
 }

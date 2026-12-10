@@ -11,6 +11,11 @@ vi.mock("@/lib/server/modules/files/path-resolver", () => ({
 
 vi.mock("@/lib/server/modules/files/local-sharing", () => ({
   addLocalFolderShare: vi.fn(),
+  removeLocalFolderShare: vi.fn(async () => undefined),
+}));
+
+vi.mock("@/lib/server/modules/files/local-shares-repository", () => ({
+  listLocalSharesFromDb: vi.fn(async () => []),
 }));
 
 vi.mock("@/lib/server/platform/systemd", () => ({
@@ -21,7 +26,11 @@ vi.mock("@/lib/server/logging/logger", () => ({
   logServerAction: vi.fn(),
 }));
 
-import { addLocalFolderShare } from "@/lib/server/modules/files/local-sharing";
+import {
+  addLocalFolderShare,
+  removeLocalFolderShare,
+} from "@/lib/server/modules/files/local-sharing";
+import { listLocalSharesFromDb } from "@/lib/server/modules/files/local-shares-repository";
 import {
   migrateLegacySambaShares,
   parseSambaConf,
@@ -85,6 +94,33 @@ describe("CasaOS share migration", () => {
     expect(rewritten).not.toContain("[torrents]");
     expect(rewritten).not.toContain("[3d]");
     expect(await readFile(`${conf}.homeio-bak`, "utf8")).toBe(casaConf(root));
+  });
+
+  it("follows a share whose folder moved to the top of FILES_ROOT", async () => {
+    await rm(path.join(root, "Downloads"), { recursive: true, force: true });
+    await mkdir(path.join(root, "torrents"), { recursive: true });
+    await writeFile(conf, casaConf(root));
+    vi.mocked(addLocalFolderShare).mockResolvedValue({} as never);
+
+    const result = await migrateLegacySambaShares(conf);
+
+    expect(result.migrated).toEqual(["torrents"]);
+    expect(addLocalFolderShare).toHaveBeenCalledWith({ path: "torrents", name: "torrents" });
+  });
+
+  it("frees the name held by a Home io share whose folder is gone", async () => {
+    await writeFile(conf, casaConf(root));
+    vi.mocked(listLocalSharesFromDb).mockResolvedValueOnce([
+      { id: "dead", shareName: "torrents", sourcePath: "Download/torrents", sharedPath: "Shared/torrents", createdAt: new Date(), updatedAt: new Date() },
+    ]);
+    vi.mocked(addLocalFolderShare).mockResolvedValue({} as never);
+
+    await migrateLegacySambaShares(conf);
+
+    expect(removeLocalFolderShare).toHaveBeenCalledWith("dead");
+    expect(vi.mocked(removeLocalFolderShare).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(addLocalFolderShare).mock.invocationCallOrder[0]!,
+    );
   });
 
   it("puts a share back in the file when it cannot be moved", async () => {
