@@ -29,6 +29,15 @@ describe("sanitizeAppearanceSettings", () => {
     expect(sanitizeAppearanceSettings({ accentColor: "#ff6000" }).accentColor).toBe("#1A66E0");
   });
 
+  it("moves an accent picked in 1.x to the nearest v2 accent", () => {
+    expect(sanitizeAppearanceSettings({ accentColor: "oklch(0.6 0.2 300)" }).accentColor).toBe("#7C4DDB");
+    expect(sanitizeAppearanceSettings({ accentColor: "oklch(0.65 0.2 250)" }).accentColor).toBe("#1A66E0");
+    expect(sanitizeAppearanceSettings({ accentColor: "oklch(0.72 0.18 155)" }).accentColor).toBe("#16A34A");
+    expect(sanitizeAppearanceSettings({ accentColor: "oklch(0.72 0.14 190)" }).accentColor).toBe("#16A34A");
+    expect(sanitizeAppearanceSettings({ accentColor: "oklch(0.78 0.15 80)" }).accentColor).toBe("#E36A0B");
+    expect(sanitizeAppearanceSettings({ accentColor: "oklch(0.65 0.2 10)" }).accentColor).toBe("#D93A3A");
+  });
+
   it("keeps an accent the user picked", () => {
     expect(sanitizeAppearanceSettings({ accentColor: "#7C4DDB" }).accentColor).toBe(
       "#7C4DDB",
