@@ -512,9 +512,11 @@ export function AppStore({
   // Monitor, with search and Custom app on their right. No side column.
   const toolbar = (
     <div className={cn("@container/storebar w-full min-w-0", selectedAppId && "invisible")}>
-    <div className="flex w-full min-w-0 items-center gap-2">
+    {/* In the row under a phone's title bar there is no room for the sections
+        and the search side by side: the search goes to a line of its own. */}
+    <div className="flex w-full min-w-0 items-center gap-2 in-data-[window-tabs-row]:flex-wrap">
       <span className="hidden flex-1 @4xl/storebar:block" />
-      <nav aria-label="App Store sections" className="flex shrink-0 gap-0.5 rounded-[22px] bg-window-control p-1">
+      <nav aria-label="App Store sections" className="flex max-w-full shrink-0 gap-0.5 overflow-x-auto rounded-[22px] bg-window-control p-1 [scrollbar-width:none]">
         {tabs.map((tab) => {
           const active = !searching && isSameView(view, tab.view);
           return (
@@ -543,7 +545,7 @@ export function AppStore({
           );
         })}
       </nav>
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-2 in-data-[window-tabs-row]:basis-auto">
         <label className="flex h-[38px] w-[230px] min-w-[38px] shrink items-center gap-2 overflow-hidden rounded-full bg-window-control px-3 text-fg-2 focus-within:ring-[3px] focus-within:ring-ring/40">
           <Search className="size-[15px] shrink-0" strokeWidth={2.4} />
           <input
