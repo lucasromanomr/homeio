@@ -77,6 +77,7 @@ import { execFile } from "node:child_process";
 import {
   addLocalFolderShare,
   removeLocalFolderShare,
+  restoreLocalFolderShares,
   type LocalSharingError,
 } from "@/lib/server/modules/files/local-sharing";
 import {
@@ -84,6 +85,7 @@ import {
   getLocalShareBySourcePathFromDb,
   getLocalShareFromDb,
   insertLocalShareInDb,
+  listLocalSharesFromDb,
 } from "@/lib/server/modules/files/local-shares-repository";
 
 type ExecFileCallback = (error: Error | null, stdout: string, stderr: string) => void;
@@ -768,5 +770,140 @@ describe("local sharing service", () => {
       code: "share_exists",
       statusCode: 409,
     });
+  });
+  it("starts smbd before exporting a new share", async () => {
+    const reserved = {
+      id: "local-samba",
+      shareName: "Media",
+      sourcePath: "Media",
+      sharedPath: "Shared/Media",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    vi.mocked(getLocalShareBySourcePathFromDb).mockResolvedValueOnce(null);
+    vi.mocked(insertLocalShareInDb).mockResolvedValueOnce(reserved);
+
+    const calls: string[] = [];
+    vi.mocked(execFile).mockImplementation((command: string, ...restArgs: unknown[]) => {
+      const { args, callback } = getExecInvocation(restArgs);
+      calls.push([command, ...args].join(" "));
+      if (command === "systemctl" && args[0] === "is-active") {
+        const error = new Error("inactive") as Error & { code?: number };
+        error.code = 3;
+        callback(error, "inactive\n", "");
+        return {} as never;
+      }
+      if (command === "mountpoint" || (command === "net" && args[1] === "info")) {
+        const error = new Error("no") as Error & { code?: number };
+        error.code = 1;
+        callback(error, "", "");
+        return {} as never;
+      }
+      callback(null, "", "");
+      return {} as never;
+    });
+
+    await addLocalFolderShare({ path: "Media" });
+
+    const enableSmbd = calls.indexOf("systemctl enable --now smbd");
+    const usershareAdd = calls.findIndex((call) => call.startsWith("net usershare add Media"));
+    expect(enableSmbd).toBeGreaterThanOrEqual(0);
+    expect(calls).toContain("systemctl enable --now wsdd2");
+    expect(usershareAdd).toBeGreaterThan(enableSmbd);
+  });
+
+  it("explains a share that fails because smbd is down", async () => {
+    vi.mocked(getLocalShareBySourcePathFromDb).mockResolvedValueOnce(null);
+    vi.mocked(insertLocalShareInDb).mockResolvedValueOnce({
+      id: "local-down",
+      shareName: "Media",
+      sourcePath: "Media",
+      sharedPath: "Shared/Media",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    vi.mocked(deleteLocalShareFromDb).mockResolvedValueOnce(undefined as never);
+
+    vi.mocked(execFile).mockImplementation((command: string, ...restArgs: unknown[]) => {
+      const { args, callback } = getExecInvocation(restArgs);
+      if (command === "net" && args[1] === "add") {
+        const error = new Error("failed") as Error & { code?: number; stderr?: string };
+        error.code = 255;
+        error.stderr =
+          'net usershare add: cannot convert name "Everyone" to a SID. Maybe smbd is not running.';
+        callback(error, "", error.stderr);
+        return {} as never;
+      }
+      if (command === "mountpoint" || (command === "net" && args[1] === "info")) {
+        const error = new Error("no") as Error & { code?: number };
+        error.code = 1;
+        callback(error, "", "");
+        return {} as never;
+      }
+      callback(null, "", "");
+      return {} as never;
+    });
+
+    await expect(addLocalFolderShare({ path: "Media" })).rejects.toMatchObject({
+      statusCode: 503,
+      message: "The file sharing service (Samba) is not running on this server",
+    });
+    expect(deleteLocalShareFromDb).toHaveBeenCalledWith("local-down");
+  });
+
+  it("restores bind mounts and usershares after a restart", async () => {
+    await mkdir(path.join(mockDataRoot, "Photos"), { recursive: true });
+    vi.mocked(listLocalSharesFromDb).mockResolvedValueOnce([
+      {
+        id: "s-media",
+        shareName: "Media",
+        sourcePath: "Media",
+        sharedPath: "Shared/Media",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "s-gone",
+        shareName: "Gone",
+        sourcePath: "Gone",
+        sharedPath: "Shared/Gone",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ]);
+
+    const calls: string[] = [];
+    vi.mocked(execFile).mockImplementation((command: string, ...restArgs: unknown[]) => {
+      const { args, callback } = getExecInvocation(restArgs);
+      calls.push([command, ...args].join(" "));
+      if (command === "systemctl" && args[0] === "is-active") {
+        callback(null, "active\n", "");
+        return {} as never;
+      }
+      if (command === "mountpoint" || (command === "net" && args[1] === "info")) {
+        const error = new Error("no") as Error & { code?: number };
+        error.code = 1;
+        callback(error, "", "");
+        return {} as never;
+      }
+      callback(null, "", "");
+      return {} as never;
+    });
+
+    const result = await restoreLocalFolderShares();
+
+    expect(result).toEqual({ restored: 1, failed: 1 });
+    expect(calls).not.toContain("systemctl enable --now smbd");
+    expect(calls).toContain(
+      `mount --bind ${path.join(mockDataRoot, "Media")} ${path.join(mockDataRoot, "Shared/Media")}`,
+    );
+    expect(calls.some((call) => call.startsWith("net usershare add Media"))).toBe(true);
+    expect(calls.some((call) => call.startsWith("net usershare add Gone"))).toBe(false);
+  });
+
+  it("does nothing on restart when no folder is shared", async () => {
+    vi.mocked(listLocalSharesFromDb).mockResolvedValueOnce([]);
+    await expect(restoreLocalFolderShares()).resolves.toEqual({ restored: 0, failed: 0 });
+    expect(execFile).not.toHaveBeenCalled();
   });
 });

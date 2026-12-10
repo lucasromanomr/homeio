@@ -1971,7 +1971,6 @@ export const messages: MessageCatalog = {
   "Shared folder removed": "Freigegebener Ordner entfernt",
   "Shared folders": "Freigegebene Ordner",
   "Shared from a Homeio server": "Von einem Homeio-Server geteilt",
-  "Shared over network: /{sharedPath}": "Im Netzwerk freigegeben: /{sharedPath}",
   "Shared with me": "Mit mir geteilt",
   "Shares files (SMB)": "Teilt Dateien (SMB)",
   "Shares on other machines, used like local folders": "Freigaben auf anderen Geräten, wie lokale Ordner genutzt",
@@ -3043,4 +3042,6 @@ export const messages: MessageCatalog = {
   "Tilde": "Tilde",
   "Slash": "Schrägstrich",
   "Dash": "Bindestrich",
+  "Shared over network: smb://{address}/{shareName}": "Im Netzwerk freigegeben: smb://{address}/{shareName}",
+  "Shared over network as \"{shareName}\"": "Im Netzwerk freigegeben als „{shareName}“",
 };
