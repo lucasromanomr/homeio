@@ -733,6 +733,42 @@ describe("backup-service", () => {
       expect(run.lastResult).toMatchObject({ status: "cancelled", error: null });
     }, 10_000);
 
+    it("stops a running pg_dump when cancelled", async () => {
+      let dumpKilled = false;
+      execFileMock.mockImplementation((command: string, _args: string[], ...rest: unknown[]) => {
+        const callback = resolveExecFileCallback(rest);
+        if (command === "pg_dump") {
+          return {
+            kill: () => {
+              dumpKilled = true;
+              callback(Object.assign(new Error("terminated"), { code: null }));
+            },
+          };
+        }
+        callback(new Error("disabled"));
+      });
+
+      const running = runSystemBackupNow();
+      await vi.waitFor(async () => expect((await getSystemBackupRunStatus()).running).toBe(true));
+      await cancelSystemBackup();
+
+      await expect(running).rejects.toBeInstanceOf(BackupCancelledError);
+      expect(dumpKilled).toBe(true);
+      expect(execFileMock.mock.calls.some(([command]) => command === "tar")).toBe(false);
+    }, 10_000);
+
+    it("ignores a cancel request left behind by another run", async () => {
+      const backupRoot = resolveManagedBackupRoot();
+      await mkdir(backupRoot, { recursive: true });
+      await writeFile(path.join(backupRoot, ".backup-cancel"), "some-killed-run\n");
+      mockExecFileForBackup();
+
+      const backup = await runSystemBackupNow();
+
+      expect(backup.status).toBe("completed");
+      expect(await readdir(backupRoot)).not.toContain(".backup-cancel");
+    });
+
     it("refuses to cancel when no backup is running", async () => {
       await expect(cancelSystemBackup()).rejects.toBeInstanceOf(BackupNotRunningError);
     });
@@ -794,6 +830,28 @@ describe("backup-service", () => {
       expect(await readdir(path.join(root, "Media"))).toEqual(["cache"]);
       expect(await readdir(path.join(root, "Media", "cache", "deep"))).toEqual(["keep.bin"]);
       expect(await readdir(path.join(root, "Downloads"))).toEqual(["big.iso"]);
+    });
+
+    it("refuses to restore through a symlinked folder", async () => {
+      const root = path.join(tempRoots.dataRoot, "linked");
+      const outside = path.join(tempRoots.dataRoot, "..", "outside-media");
+      await mkdir(path.join(outside, "cache", "keep"), { recursive: true });
+      await writeFile(path.join(outside, "precious.txt"), "x");
+      await mkdir(root, { recursive: true });
+      const { symlink } = await import("node:fs/promises");
+      await symlink(outside, path.join(root, "Media"));
+
+      const steps = buildPruneSteps(root, ["Media/cache/keep"]);
+      const { execFileSync } = await vi.importActual<typeof ChildProcess>("node:child_process");
+
+      expect(() => execFileSync("bash", ["-Eeuo", "pipefail", "-c", steps.join("; ")], { stdio: "pipe" })).toThrow();
+      expect(await readdir(outside)).toContain("precious.txt");
+
+      const partial = buildRestoreShellCommand(
+        summary({ scope: "apps", dataRootPaths: ["AppData/jellyfin"], dataRootIncluded: false }),
+      );
+      expect(partial.indexOf(`[ -L '${path.join(tempRoots.dataRoot, "AppData")}' ]`)).toBeGreaterThan(-1);
+      expect(partial.indexOf("[ -L")).toBeLessThan(partial.indexOf(`rm -rf '${path.join(tempRoots.dataRoot, "AppData", "jellyfin")}'`));
     });
 
     it("never stores the database password in a failure", async () => {

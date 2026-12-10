@@ -693,43 +693,51 @@ function getCancelRequestPath(backupRoot: string) {
   return path.join(backupRoot, CANCEL_REQUEST_FILE);
 }
 
-async function isCancelRequested(backupRoot: string) {
-  return stat(getCancelRequestPath(backupRoot)).then(
-    () => true,
-    () => false,
-  );
+/** A request names the run it cancels, so one left by a killed run never stops the next. */
+async function isCancelRequested(backupRoot: string, runId: string) {
+  const requested = await readFile(getCancelRequestPath(backupRoot), "utf8").catch(() => null);
+  return requested?.trim() === runId;
 }
 
-async function throwIfCancelRequested(backupRoot: string) {
-  if (await isCancelRequested(backupRoot)) throw new BackupCancelledError();
+async function throwIfCancelRequested(backupRoot: string, runId: string) {
+  if (await isCancelRequested(backupRoot, runId)) throw new BackupCancelledError();
 }
 
 const DISK_FULL_MESSAGE =
   "Backup stopped: the disk is almost full. Skip large folders or choose a smaller backup.";
 
 /**
- * Runs tar while watching the disk: a full backup of a data root with
- * downloads in it used to fill the disk and be cut off mid-archive.
+ * Runs a backup step (pg_dump, tar) while watching for a cancel request and
+ * for the disk filling up, and stops the process on either: a full backup of
+ * a data root with downloads in it used to fill the disk.
  * GNU tar exits 1 when a file changed while it was read, which is normal for
  * a live server; the archive is still usable.
  */
-function runTarWithDiskGuard(args: string[], watchDirectory: string) {
+function runWatchedStep(
+  command: "pg_dump" | "tar",
+  args: string[],
+  watchDirectory: string,
+  runId: string,
+) {
   return new Promise<void>((resolve, reject) => {
     let stopReason: Error | null = null;
-    const child = execFile("tar", args, { env: process.env, maxBuffer: 16 * 1024 * 1024 }, (error) => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let settled = false;
+    const child = execFile(command, args, { env: process.env, maxBuffer: 16 * 1024 * 1024 }, (error) => {
+      settled = true;
       clearInterval(timer);
       if (stopReason) {
         reject(stopReason);
         return;
       }
-      if (error && (error as { code?: unknown }).code !== 1) {
+      if (error && !(command === "tar" && (error as { code?: unknown }).code === 1)) {
         reject(error);
         return;
       }
       resolve();
     });
-    const timer = setInterval(() => {
-      void Promise.all([isCancelRequested(watchDirectory), isDiskNearlyFull(watchDirectory)]).then(
+    timer = setInterval(() => {
+      void Promise.all([isCancelRequested(watchDirectory, runId), isDiskNearlyFull(watchDirectory)]).then(
         ([cancelled, full]) => {
           if (stopReason || (!cancelled && !full)) return;
           stopReason = cancelled ? new BackupCancelledError() : new Error(DISK_FULL_MESSAGE);
@@ -737,6 +745,7 @@ function runTarWithDiskGuard(args: string[], watchDirectory: string) {
         },
       );
     }, RUN_CHECK_INTERVAL_MS);
+    if (settled) clearInterval(timer);
   });
 }
 
@@ -832,9 +841,14 @@ export async function getSystemBackupRunStatus(): Promise<SystemBackupRunStatus>
     readRunMarker(backupRoot),
     readJsonFile<LastRunResult>(path.join(backupRoot, LAST_RESULT_FILE)),
     readPartialArchiveBytes(backupRoot),
-    isCancelRequested(backupRoot),
+    readFile(getCancelRequestPath(backupRoot), "utf8").catch(() => null),
   ]);
-  return getBackupRunStatusFromFiles(marker, lastResult, bytesWritten, cancelRequested);
+  return getBackupRunStatusFromFiles(
+    marker,
+    lastResult,
+    bytesWritten,
+    marker !== null && cancelRequested?.trim() === marker.runId,
+  );
 }
 
 /** Before the first backup the folder does not exist; measure the disk it will be on. */
@@ -945,7 +959,7 @@ async function pruneStoredBackups(retentionCount: number) {
   );
 }
 
-async function createBackupArchive(settings: SystemBackupSettings, backupRoot: string) {
+async function createBackupArchive(settings: SystemBackupSettings, backupRoot: string, runId: string) {
   const dataRoot = resolveManagedRestoreDataRoot();
   const stacksRoot = resolveStoreStacksRoot();
   const backupId = createBackupId();
@@ -1003,10 +1017,8 @@ async function createBackupArchive(settings: SystemBackupSettings, backupRoot: s
   const storeConfigArchived = storeConfigOutsideDataRoot && storeConfigExists;
 
   try {
-    await execFileAsync("pg_dump", ["--file", dumpPath, serverEnv.DATABASE_URL], {
-      env: process.env,
-    });
-    await throwIfCancelRequested(backupRoot);
+    await runWatchedStep("pg_dump", ["--file", dumpPath, serverEnv.DATABASE_URL], backupRoot, runId);
+    await throwIfCancelRequested(backupRoot, runId);
 
     if (stacksRootArchived) {
       await cp(stacksRoot, path.join(workRoot, "stacks-root"), { recursive: true });
@@ -1018,7 +1030,11 @@ async function createBackupArchive(settings: SystemBackupSettings, backupRoot: s
       tarArgs.push("-C", workRoot, "store-config");
     }
 
-    await runTarWithDiskGuard(tarArgs, backupRoot);
+    // Copies are not watched; a cancel sent meanwhile is honoured here.
+    await throwIfCancelRequested(backupRoot, runId);
+    await runWatchedStep("tar", tarArgs, backupRoot, runId);
+    // Last chance: a cancel accepted while tar was finishing must not end as a backup.
+    await throwIfCancelRequested(backupRoot, runId);
     // Only a finished archive gets the real name, so an interrupted run can
     // never leave something that looks like a backup.
     await rename(partialPath, archivePath);
@@ -1061,9 +1077,9 @@ export async function runSystemBackupNow(reservedRunId?: string): Promise<System
 
   try {
     // Cancelled while still queued.
-    await throwIfCancelRequested(backupRoot);
+    await throwIfCancelRequested(backupRoot, runId);
     await removeAbandonedBackupFiles(backupRoot);
-    const summary = await createBackupArchive(settings, backupRoot);
+    const summary = await createBackupArchive(settings, backupRoot, runId);
     await pruneStoredBackups(settings.retentionCount);
     await writeLastResult(backupRoot, {
       status: "completed",
@@ -1097,7 +1113,7 @@ export async function cancelSystemBackup() {
   if (!marker || !isRunMarkerLive(marker)) {
     throw new BackupNotRunningError();
   }
-  await writeFile(getCancelRequestPath(backupRoot), `${new Date().toISOString()}\n`, "utf8");
+  await writeFile(getCancelRequestPath(backupRoot), `${marker.runId}\n`, "utf8");
 }
 
 /**
@@ -1114,8 +1130,6 @@ export async function startSystemBackup(): Promise<SystemBackupRunAcceptedRespon
   const startedAt = new Date().toISOString();
   const runId = randomUUID();
   await createRunMarker(backupRoot, { runId, startedAt, pid: null, scope: settings.scope });
-  // A cancel left over from an earlier run must not stop this one.
-  await rm(getCancelRequestPath(backupRoot), { force: true });
 
   const launchedDetached =
     serverEnv.NODE_ENV === "production" &&
@@ -1145,11 +1159,34 @@ export async function startSystemBackup(): Promise<SystemBackupRunAcceptedRespon
 }
 
 /**
+ * Aborts the restore (through its ERR trap, which brings Homeio back) when a
+ * folder it is about to descend into is a symlink: deleting "inside" it would
+ * reach files outside the data root.
+ */
+function refuseSymlink(target: string) {
+  return `if [ -L ${shellEscape(target)} ]; then echo ${shellEscape(`Refusing to restore through symbolic link ${target}`)} >&2; false; fi`;
+}
+
+/** Guards for the folders between `root` and `relative`, not either end. */
+function symlinkAncestorGuards(root: string, relative: string) {
+  const segments = relative.split("/");
+  return segments.slice(0, -1).map((_, index) => refuseSymlink(path.join(root, ...segments.slice(0, index + 1))));
+}
+
+/**
  * Empties `root` except for the kept paths (relative to it). A folder that
  * only holds a kept subfolder is pruned recursively, so files created in it
- * since the backup are removed too and only the kept subtree survives.
+ * since the backup are removed too and only the kept subtree survives. Every
+ * folder it descends into is checked first, before anything is deleted.
  */
 export function buildPruneSteps(root: string, keptPaths: string[]): string[] {
+  const guards: string[] = [];
+  const steps: string[] = [];
+  collectPruneSteps(root, keptPaths, guards, steps);
+  return [...guards, ...steps];
+}
+
+function collectPruneSteps(root: string, keptPaths: string[], guards: string[], steps: string[]) {
   const byFirstSegment = new Map<string, string[]>();
   for (const kept of keptPaths) {
     const [first, ...rest] = kept.split("/");
@@ -1160,15 +1197,17 @@ export function buildPruneSteps(root: string, keptPaths: string[]): string[] {
   const keepNames = [...byFirstSegment.keys()]
     .map((name) => `! -name ${shellEscape(escapeFindNamePattern(name))} `)
     .join("");
-  const steps = [
+  // find does not follow symlinks (-P), and rm -rf on a link removes only the link.
+  steps.push(
     `if [ -d ${shellEscape(root)} ]; then find ${shellEscape(root)} -mindepth 1 -maxdepth 1 ${keepNames}-exec rm -rf {} +; else rm -rf ${shellEscape(root)}; mkdir -p ${shellEscape(root)}; fi`,
-  ];
+  );
   for (const [name, remainders] of byFirstSegment) {
     // An empty remainder keeps the whole folder.
     if (remainders.includes("")) continue;
-    steps.push(...buildPruneSteps(path.join(root, name), remainders));
+    const child = path.join(root, name);
+    guards.push(refuseSymlink(child));
+    collectPruneSteps(child, remainders, guards, steps);
   }
-  return steps;
 }
 
 export function buildRestoreShellCommand(backup: SystemBackupSummary) {
@@ -1225,11 +1264,14 @@ export function buildRestoreShellCommand(backup: SystemBackupSummary) {
         ]
       : // Partial backups replace only the folders they carry; the rest of
         // the data root (the user's files) is never touched.
-        backup.dataRootPaths.map((relative) => {
-          const source = path.join(restoredDataRoot, relative);
-          const target = path.join(dataRoot, relative);
-          return `if [ -e ${shellEscape(source)} ]; then rm -rf ${shellEscape(target)}; mkdir -p ${shellEscape(path.dirname(target))}; cp -a ${shellEscape(source)} ${shellEscape(target)}; fi`;
-        });
+        [
+          ...backup.dataRootPaths.flatMap((relative) => symlinkAncestorGuards(dataRoot, relative)),
+          ...backup.dataRootPaths.map((relative) => {
+            const source = path.join(restoredDataRoot, relative);
+            const target = path.join(dataRoot, relative);
+            return `if [ -e ${shellEscape(source)} ]; then rm -rf ${shellEscape(target)}; mkdir -p ${shellEscape(path.dirname(target))}; cp -a ${shellEscape(source)} ${shellEscape(target)}; fi`;
+          }),
+        ];
 
   return [
     `set -Eeuo pipefail`,
