@@ -342,22 +342,49 @@ export type SystemStreamEvent = {
 
 export type HostProcess = {
   pid: number;
+  /** Parent process id; null where the platform doesn't say. */
+  ppid: number | null;
   name: string;
+  /** Full command line, cut to a readable length; empty for kernel threads. */
   command: string;
   user: string | null;
-  /** running, sleeping, blocked… as the OS reports it. */
+  /** running, sleeping, blocked, idle… as the OS reports it. */
   state: string | null;
-  /** Percent of one CPU's worth of the whole machine, as `ps` reports it. */
+  /**
+   * Share of the whole machine's CPU time between two readings, 0–100, so the
+   * rows add up to the server's load.
+   */
   cpu: number;
+  /** Resident memory (RSS). */
   memoryBytes: number;
+  /** ISO 8601 where known; older servers sent the OS's own "YYYY-MM-DD HH:mm:ss". */
   startedAt: string | null;
+  /** null where the platform doesn't say. */
+  threads: number | null;
+  /** Full id of the Docker container the process runs in. */
+  containerId: string | null;
+  /** The container's name when the server knows it; otherwise the Monitor matches the id against Docker's list. */
+  containerName: string | null;
+  /** A kernel thread: no command line, no memory of its own. The Monitor hides them unless asked. */
+  kernelThread: boolean;
 };
 
 export type HostProcessList = {
+  /** Every process, kernel threads included. */
   total: number;
   running: number;
+  /** Kernel threads among `total`. */
+  kernelThreads: number;
+  /** Threads over every process; null where the platform doesn't say. */
+  threads: number | null;
+  /** Sum of every process's CPU share, 0–100. */
+  cpu: number;
+  /** Sum of resident memory; pages shared between processes count once per process, as in `top`. */
+  memoryBytes: number;
+  memoryTotalBytes: number;
+  cpuCount: number;
   processes: HostProcess[];
-  /** Inside the Docker image only Homeio's own processes are visible. */
+  /** Inside the Docker image only Homeio's own processes are visible (unless it runs with `pid: host`). */
   containerOnly: boolean;
 };
 

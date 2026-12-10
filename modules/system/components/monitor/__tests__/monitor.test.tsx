@@ -81,20 +81,31 @@ vi.mock("@/modules/system/hooks/useMetricsHistory", () => ({
     ],
   }),
 }));
-vi.mock("@/modules/system/hooks/useHostProcesses", () => ({
-  useHostProcesses: () => ({
-    isError: false,
-    data: {
-      total: 212,
-      running: 2,
-      containerOnly: false,
-      processes: [
-        { pid: 812, name: "dockerd", command: "/usr/bin/dockerd -H fd://", user: "root", state: "sleeping", cpu: 1.5, memoryBytes: 90e6, startedAt: "2026-11-08 08:00:00" },
-        { pid: 77, name: "sshd", command: "sshd: /usr/sbin/sshd -D", user: "root", state: "sleeping", cpu: 0, memoryBytes: 8e6, startedAt: null },
-      ],
-    },
-  }),
-}));
+vi.mock("@/modules/system/hooks/useHostProcesses", () => {
+  const row = { ppid: 1, threads: 1, containerId: null, containerName: null, kernelThread: false };
+  return {
+    useHostProcesses: () => ({
+      isError: false,
+      data: {
+        total: 213,
+        running: 2,
+        kernelThreads: 1,
+        threads: 640,
+        cpu: 9.5,
+        memoryBytes: 1.2e9,
+        memoryTotalBytes: 8e9,
+        cpuCount: 4,
+        containerOnly: false,
+        processes: [
+          { ...row, pid: 812, name: "dockerd", command: "/usr/bin/dockerd -H fd://", user: "root", state: "sleeping", cpu: 1.5, memoryBytes: 90e6, startedAt: "2026-11-08 08:00:00", threads: 18 },
+          { ...row, pid: 900, name: "node", command: "node server/server.js", user: "node", state: "running", cpu: 0.8, memoryBytes: 120e6, startedAt: "2026-11-08T08:00:00.000Z", containerId: "c1" },
+          { ...row, pid: 77, name: "sshd", command: "sshd: /usr/sbin/sshd -D", user: "root", state: "sleeping", cpu: 0, memoryBytes: 8e6, startedAt: null },
+          { ...row, pid: 2, ppid: 0, name: "kthreadd", command: "", user: "root", state: "sleeping", cpu: 0, memoryBytes: 0, startedAt: null, kernelThread: true },
+        ],
+      },
+    }),
+  };
+});
 vi.mock("@/modules/system/hooks/useDockerStats", () => ({ useDockerStats: () => ({ stats, daemonAvailable: true }) }));
 vi.mock("@/modules/apps/hooks/useInstalledApps", () => ({ useInstalledApps: () => ({ data: [kuma, vault] }) }));
 vi.mock("@/modules/apps/hooks/useStoreCatalog", () => ({ useStoreCatalog: () => ({ data: { apps: [summary] } }) }));
@@ -182,14 +193,57 @@ describe("Monitor", () => {
   it("lists the server's processes under System", () => {
     render(<Monitor />);
     fireEvent.click(screen.getByRole("tab", { name: "Apps" }));
+    // Kernel threads are left out of the count until asked for.
     fireEvent.click(screen.getByRole("button", { name: "System · 212" }));
+
+    const totals = screen.getByRole("group", { name: "Totals" });
+    expect(within(totals).getByText("212")).toBeTruthy();
+    expect(within(totals).getByText("2 running · 640 threads · 1 kernel threads")).toBeTruthy();
+    expect(within(totals).getByText("All processes · 4 cores")).toBeTruthy();
 
     const details = screen.getByRole("complementary", { name: "dockerd" });
     expect(within(details).getByText("/usr/bin/dockerd -H fd://")).toBeTruthy();
+    expect(within(details).getByText("18")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Filter"), { target: { value: "sshd" } });
     const list = screen.getByRole("article", { name: "System" });
     expect(within(list).getByText("sshd")).toBeTruthy();
     expect(within(list).queryByText("dockerd")).toBeNull();
+  });
+
+  it("names the app a process runs in, and finds processes by it", () => {
+    render(<Monitor />);
+    fireEvent.click(screen.getByRole("tab", { name: "Apps" }));
+    fireEvent.click(screen.getByRole("button", { name: "System · 212" }));
+    fireEvent.change(screen.getByLabelText("Filter"), { target: { value: "uptime kuma" } });
+
+    const list = screen.getByRole("article", { name: "System" });
+    expect(within(list).queryByText("dockerd")).toBeNull();
+    expect(within(list).getByText("Uptime Kuma")).toBeTruthy();
+    const details = screen.getByRole("complementary", { name: "node" });
+    expect(within(details).getByText("Process 900 in Uptime Kuma")).toBeTruthy();
+    expect(within(details).getByText("uptimekuma")).toBeTruthy();
+  });
+
+  it("sorts processes and shows kernel threads only when asked", () => {
+    render(<Monitor />);
+    fireEvent.click(screen.getByRole("tab", { name: "Apps" }));
+    fireEvent.click(screen.getByRole("button", { name: "System · 212" }));
+    const list = screen.getByRole("article", { name: "System" });
+    const rowNames = () =>
+      within(list)
+        .getAllByRole("button")
+        // Rows are the pressable buttons without a label of their own; headers say "Sort by …".
+        .filter((button) => button.hasAttribute("aria-pressed") && !button.getAttribute("aria-label"))
+        .map((button) => button.querySelector(".font-bold")?.textContent);
+
+    expect(rowNames()).toEqual(["dockerd", "node", "sshd"]);
+    fireEvent.click(within(list).getByRole("button", { name: "Sort by Memory" }));
+    expect(rowNames()).toEqual(["node", "dockerd", "sshd"]);
+    expect(within(list).getByRole("button", { name: "Sort by Memory, descending" })).toBeTruthy();
+
+    fireEvent.click(within(list).getByRole("switch", { name: "Show kernel threads" }));
+    expect(rowNames()).toContain("kthreadd");
+    expect(screen.getByRole("button", { name: "System · 213" })).toBeTruthy();
   });
 
   it("shows interfaces and the ports open to the network", () => {

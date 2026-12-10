@@ -40,6 +40,10 @@ The rules are pure (`disk-health-rules.ts`). An unreadable sample keeps the prev
 | `lib/server/modules/system/disk-health-rules.ts` | Pure rules for SMART, temperature and bad-sector alerts (thresholds, de-duplication) |
 | `lib/server/modules/system/disk-health-alerts.ts` | Background check started from `instrumentation.ts` every 10 minutes |
 | `lib/server/modules/system/smart-counters.ts` | Reads the sector and media error counters out of smartctl's JSON |
+| `lib/server/modules/system/process-service.ts` | Process list for Monitor › Apps › System (demo list, `/proc`, or `ps` elsewhere) |
+| `lib/server/modules/system/process-proc.ts` | Reads processes from `/proc`: CPU between two readings, RSS, threads, owner, container |
+| `lib/server/modules/system/process-demo.ts` | Made-up process list for `DEMO_MODE` |
+| `modules/system/components/monitor/monitor-processes.tsx` | Monitor › Apps › System: totals, sortable list, details |
 | `modules/system/hooks/useSystemSse.ts` | Metrics SSE client |
 | `modules/system/components/monitor.tsx` | System monitor UI |
 | `modules/system/components/disk-manager.tsx` | Disk manager UI |
@@ -53,8 +57,9 @@ The rules are pure (`disk-health-rules.ts`). An unreadable sample keeps the prev
 - `scheduleSystemReboot()`, `scheduleSystemShutdown()`, `scheduleFactoryReset()`
 - `getServerInfo()`
 - `startDiskHealthAlerts()`, `checkDiskHealth()`, `evaluateDiskHealth()`
+- `listHostProcesses()`
 - `listDisks()`, `formatPartition()`, `mountPartition()`, `unmountPartition()`, `createPartition()`, `deletePartition()`, `wipeDisk()`
-- Client hooks: `useSystemMetrics()`, `useSystemSse()`, `useDockerInfo()`, `useDockerStats()`, `useDisks()`, `useServerInfo()`
+- Client hooks: `useSystemMetrics()`, `useSystemSse()`, `useDockerInfo()`, `useDockerStats()`, `useDisks()`, `useServerInfo()`, `useHostProcesses()`
 
 ## Contracts
 
@@ -62,6 +67,18 @@ The rules are pure (`disk-health-rules.ts`). An unreadable sample keeps the prev
 - `lib/shared/contracts/disks.ts`
 - `lib/shared/contracts/server-info.ts`
 - `lib/shared/contracts/weather.ts`
+
+## Processes
+
+**Monitor › Apps › System** lists the server's processes like `top`: CPU, resident memory (RSS), threads, owner, state and the command line, with totals at the top (processes, running, threads, CPU of all processes, memory) and the busiest process. Column headers sort the list (CPU first); the filter matches name, command line, user, PID and the app a process runs in.
+
+- On Linux the list is read straight from `/proc`, without spawning `ps` (the Docker image's BusyBox `ps` has no CPU column, and `systeminformation` spawned a shell and one `cat` per process for every reading). CPU is each process's share of all the CPU time that passed between two readings, so the shares add up to the server's load; a first reading in a while waits 0.5 s for a second one. Command lines, owners and containers are cached per process (re-read every 30 s, or when the pid is reused). Callers within a second share one reading. Elsewhere (a Mac running the dev server) `systeminformation` is used.
+- A process that runs in a Docker container carries the container's id (from `/proc/<pid>/cgroup`); the Monitor matches it with Docker's list and shows the app's name and icon.
+- Kernel threads (`PF_KTHREAD`) are sent flagged and hidden unless **Show kernel threads** is on.
+- When Homeio itself runs in Docker it sees only its own container's processes, unless the container shares the host's PID namespace (`pid: host`); it tells by whether any kernel thread is visible.
+- In demo mode (`DEMO_MODE=true`) the list is made up, so a public demo never shows its host's processes.
+- The list is polled every 3 s only while it is on screen and the browser tab is in front; otherwise it is read once, for the count on the **System** button.
+- `GET /api/v1/system/processes` returns `HostProcessList` (`lib/shared/contracts/system.ts`). Fields added in this version (`ppid`, `threads`, `containerId`, `containerName`, `kernelThread`, and the totals) extend the old shape; the list is no longer cut at 150 rows, since the Monitor sorts and filters it itself.
 
 ## Database Tables
 
@@ -73,6 +90,7 @@ The rules are pure (`disk-health-rules.ts`). An unreadable sample keeps the prev
 - `GET /api/v1/system/metrics`
 - `GET /api/v1/system/stream`
 - `GET /api/v1/system/info`
+- `GET /api/v1/system/processes`
 - `GET/PUT /api/v1/system/preferences`
 - `GET/PUT /api/v1/system/security`
 - `GET /api/v1/system/updates`
