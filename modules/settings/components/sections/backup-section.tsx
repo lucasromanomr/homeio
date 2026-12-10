@@ -1,6 +1,6 @@
 "use client";
 
-import { useT, t as translateNow, uiLocale } from "@/lib/i18n";
+import { useT, t as translateNow, msg, uiLocale } from "@/lib/i18n";
 import { OffsiteDialog, useCopyNow, useOffsite } from "@/modules/settings/components/sections/offsite-dialog";
 import { BACKUP_SCOPES, ContentsDialog, describeContents } from "@/modules/settings/components/sections/backup-contents";
 import { formatElapsed } from "@/modules/system/components/backup-run-indicator";
@@ -19,7 +19,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import type { SetupRestoreRequest } from "@/lib/shared/contracts/onboarding";
-import type { SystemBackupSummary } from "@/lib/shared/contracts/system";
+import type { SystemBackupScope, SystemBackupSummary } from "@/lib/shared/contracts/system";
 import { backupSourcesRequest } from "@/modules/settings/hooks/backend/api";
 import { useQuery } from "@tanstack/react-query";
 import { nextBackupAt } from "@/modules/system/hooks/useQuickStatus";
@@ -161,6 +161,13 @@ function ScheduleDialog({ backend, onOpenChange }: { backend: SettingsBackend; o
   );
 }
 
+/** The scope in the running line: "Backing up · apps and settings · for 2 min". */
+const RUNNING_SCOPES: Record<SystemBackupScope, string> = {
+  full: msg("everything"),
+  apps: msg("apps and settings"),
+  settings: msg("settings only"),
+};
+
 export function BackupSection({ backend }: { backend: SettingsBackend }) {
   const t = useT();
   const backup = backend.backup;
@@ -199,19 +206,19 @@ export function BackupSection({ backend }: { backend: SettingsBackend }) {
         <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl bg-info-soft px-4 py-3 text-sm font-semibold text-info-ink">
           <span className="min-w-0 flex-1">
             {run.cancelRequested
-              ? "Stopping the backup: what it wrote so far is removed."
+              ? t("Stopping the backup: what it wrote so far is removed.")
               : [
-                  "Backing up",
-                  run.scope ? BACKUP_SCOPES[run.scope].label.toLowerCase() : null,
-                  run.startedAt ? `for ${formatElapsed(run.startedAt)}` : null,
-                  run.bytesWritten !== null ? `${formatSize(run.bytesWritten)} written` : null,
+                  t("Backing up"),
+                  run.scope ? t(RUNNING_SCOPES[run.scope]) : null,
+                  run.startedAt ? t("for {elapsed}", { elapsed: formatElapsed(run.startedAt) }) : null,
+                  run.bytesWritten !== null ? t("{size} written", { size: formatSize(run.bytesWritten) }) : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
           </span>
           {!run.cancelRequested ? (
             <RowButton tone="danger" disabled={stopRun.isCancelling} onClick={() => stopRun.cancel(run.runId)}>
-              {stopRun.isCancelling ? "Stopping…" : "Stop"}
+              {stopRun.isCancelling ? t("Stopping…") : t("Stop")}
             </RowButton>
           ) : null}
         </div>
@@ -220,8 +227,8 @@ export function BackupSection({ backend }: { backend: SettingsBackend }) {
       {unhappyEnd ? (
         <Notice tone={unhappyEnd.status === "failed" ? "bad" : "info"}>
           {unhappyEnd.status === "failed"
-            ? `The last backup failed ${formatWhen(unhappyEnd.finishedAt) ?? ""}: ${unhappyEnd.error ?? "it didn’t finish."}`
-            : `The last backup was cancelled ${formatWhen(unhappyEnd.finishedAt) ?? ""}; nothing it wrote was kept.`}
+            ? t("The last backup failed {when}: {error}", { when: formatWhen(unhappyEnd.finishedAt) ?? "", error: unhappyEnd.error ?? t("it didn’t finish.") })
+            : t("The last backup was cancelled {when}; nothing it wrote was kept.", { when: formatWhen(unhappyEnd.finishedAt) ?? "" })}
         </Notice>
       ) : null}
       <Hero

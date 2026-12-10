@@ -128,7 +128,7 @@ export function Hero({
       ) : null}
       <div className="flex min-w-[min(100%,260px)] flex-1 flex-col gap-1.5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <h2 className="truncate text-[30px] leading-tight font-extrabold tracking-[-0.02em]">{title}</h2>
+          <h2 className="line-clamp-2 text-[30px] leading-tight font-extrabold tracking-[-0.02em]">{title}</h2>
           {onRename ? (
             <button
               type="button"

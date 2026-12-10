@@ -318,7 +318,7 @@ export function runBackupNowRequest(): Promise<BackupRunAcceptedResponse> {
 export function cancelBackupRunRequest(runId?: string | null): Promise<{ cancelRequested: true }> {
   return requestSettingsData<{ cancelRequested: true }>({
     endpoint: `/api/v1/system/backups/run${runId ? `?runId=${encodeURIComponent(runId)}` : ""}`,
-    errorMessage: "The backup couldn’t be stopped",
+    errorMessage: translateNow("The backup couldn’t be stopped"),
     init: { method: "DELETE" },
   });
 }
@@ -326,7 +326,7 @@ export function cancelBackupRunRequest(runId?: string | null): Promise<{ cancelR
 export function backupFoldersRequest(): Promise<SystemBackupFoldersResponse> {
   return requestSettingsData<SystemBackupFoldersResponse>({
     endpoint: "/api/v1/system/backups/folders",
-    errorMessage: "The folders couldn’t be read",
+    errorMessage: translateNow("The folders couldn’t be read"),
     init: { cache: "no-store" },
   });
 }

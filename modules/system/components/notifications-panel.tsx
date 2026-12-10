@@ -3,6 +3,7 @@
 import { useT, useLanguage } from "@/lib/i18n";
 import { Bell, Trash2, CheckCircle2 } from "@/components/icons/platform-icons";
 import { useNotifications } from "@/modules/system/hooks/useNotifications";
+import { translateDiskAlertBody } from "@/lib/shared/disk-health-text";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import { dateFnsLocale } from "@/lib/i18n/day-picker";
@@ -101,13 +102,13 @@ export function NotificationsPanel() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className={cn("text-sm font-medium", n.read ? "text-muted-foreground" : "text-foreground")}>
-                      {n.title}
+                      {t(n.title)}
                     </span>
                     <span className="shrink-0 text-xs text-muted-foreground/60">
                       {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true, locale: dateFnsLocale(language) })}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-sm text-muted-foreground">{n.body}</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">{translateDiskAlertBody(n.body, t) ?? n.body}</p>
                 </div>
               </li>
             ))}

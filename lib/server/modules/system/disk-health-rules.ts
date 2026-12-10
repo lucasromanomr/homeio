@@ -1,5 +1,7 @@
 import "server-only";
 
+import { interpolate, msg } from "@/lib/i18n/core";
+import { DISK_ALERT_BODIES, diskCounterList, diskCounterText, type DiskCounter } from "@/lib/shared/disk-health-text";
 import type { NotificationKind } from "@/lib/shared/contracts/notifications";
 import type { SmartDiskInfo } from "@/lib/shared/contracts/system";
 
@@ -11,6 +13,12 @@ import type { SmartDiskInfo } from "@/lib/shared/contracts/system";
 
 export type DiskHealthIssue = "smart-failing" | "too-hot" | "bad-sectors";
 
+/**
+ * Titles and bodies are English (webhooks, email and the phone get them as
+ * they are); the desktop shows them in the viewer's language: titles are
+ * msg() keys, bodies are matched back to their template in
+ * lib/shared/disk-health-text.
+ */
 export type DiskHealthAlert = {
   device: string;
   issue: DiskHealthIssue | "recovered";
@@ -61,25 +69,24 @@ function isTooHot(disk: SmartDiskInfo, alreadyHot: boolean) {
   return disk.temperatureCelsius >= threshold;
 }
 
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-const listOf = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`);
+
 
 /** The error counters this disk reports, worded; null when it reports none. */
 function errorCounters(disk: SmartDiskInfo): { total: number; parts: string[]; mediaOnly: boolean } | null {
-  const counters: [number | null | undefined, string, string][] = [
-    [disk.reallocatedSectors, "reallocated sector", "reallocated sectors"],
-    [disk.pendingSectors, "pending sector", "pending sectors"],
-    [disk.uncorrectableSectors, "uncorrectable sector", "uncorrectable sectors"],
-    [disk.mediaErrors, "media error", "media errors"],
+  const counters: [number | null | undefined, DiskCounter][] = [
+    [disk.reallocatedSectors, "reallocated"],
+    [disk.pendingSectors, "pending"],
+    [disk.uncorrectableSectors, "uncorrectable"],
+    [disk.mediaErrors, "media"],
   ];
-  const known = counters.filter((entry): entry is [number, string, string] => typeof entry[0] === "number");
+  const known = counters.filter((entry): entry is [number, DiskCounter] => typeof entry[0] === "number");
   if (known.length === 0) return null;
   const nonZero = known.filter(([value]) => value > 0);
   return {
     total: known.reduce((sum, [value]) => sum + value, 0),
-    parts: nonZero.map(([value, one, many]) => plural(value, one, many)),
+    parts: nonZero.map(([value, counter]) => diskCounterText(counter, value)),
     // NVMe drives count media errors, not sectors.
-    mediaOnly: nonZero.every(([, one]) => one === "media error"),
+    mediaOnly: nonZero.every(([, counter]) => counter === "media"),
   };
 }
 
@@ -120,8 +127,8 @@ export function evaluateDiskHealth(
           device: disk.device,
           issue: "smart-failing",
           kind: "error",
-          title: "A disk is failing",
-          body: `${label} reports SMART status "${disk.smartStatus}". Back up its data and plan to replace it.`,
+          title: msg("A disk is failing"),
+          body: interpolate(DISK_ALERT_BODIES.failing, { disk: label, status: disk.smartStatus }),
         });
         current["smart-failing"] = now;
       } else {
@@ -140,8 +147,8 @@ export function evaluateDiskHealth(
           device: disk.device,
           issue: "too-hot",
           kind: "warning",
-          title: "A disk is running hot",
-          body: `${label} is at ${disk.temperatureCelsius} °C, above the ${maxTemperatureFor(disk)} °C it is rated for. Check its cooling and airflow.`,
+          title: msg("A disk is running hot"),
+          body: interpolate(DISK_ALERT_BODIES.hot, { disk: label, temperature: disk.temperatureCelsius ?? "", limit: maxTemperatureFor(disk) }),
         });
         current["too-hot"] = now;
       } else {
@@ -156,13 +163,16 @@ export function evaluateDiskHealth(
     if (errors !== null && errors.total > 0) {
       const reported = previous["bad-sectors"] ?? 0;
       if (errors.total > reported) {
-        const growing = reported > 0 ? ` (up from ${reported})` : "";
+
         alerts.push({
           device: disk.device,
           issue: "bad-sectors",
           kind: "warning",
-          title: errors.mediaOnly ? "A disk reports media errors" : "A disk has bad sectors",
-          body: `${label} reports ${listOf(errors.parts)}${growing}. A growing count means the disk is wearing out: keep a backup of its data.`,
+          title: errors.mediaOnly ? msg("A disk reports media errors") : msg("A disk has bad sectors"),
+          body:
+            reported > 0
+              ? interpolate(DISK_ALERT_BODIES.sectorsGrowing, { disk: label, counts: diskCounterList(errors.parts), previous: reported })
+              : interpolate(DISK_ALERT_BODIES.sectors, { disk: label, counts: diskCounterList(errors.parts) }),
         });
       }
       current["bad-sectors"] = errors.total;
@@ -174,8 +184,8 @@ export function evaluateDiskHealth(
         device: disk.device,
         issue: "recovered",
         kind: "success",
-        title: "A disk is healthy again",
-        body: `${label} reports a healthy SMART status again.`,
+        title: msg("A disk is healthy again"),
+        body: interpolate(DISK_ALERT_BODIES.recovered, { disk: label }),
       });
     }
 

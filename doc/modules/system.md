@@ -23,7 +23,7 @@ To run the update channel integration test, set `HOMEIO_INTEGRATION_DATABASE_URL
 | Bad sectors | `warning` | Reallocated, pending or offline-uncorrectable sectors (ATA), or media errors (NVMe), when they first appear and each time the total grows |
 | Back to healthy | `success` | A disk reported failing reads healthy again |
 
-The rules are pure (`disk-health-rules.ts`). An unreadable sample keeps the previous state, and a notification that could not be saved is retried on the next check. State is in memory, so a restart may repeat an alert once. The desktop hides these notifications when **Settings → Notifications → The server runs hot or fills up** is off; quiet hours and Do Not Disturb apply as for any notification. The error counters come from `smartctl --json` through systeminformation (`smart-counters.ts`) and are null without smartctl.
+The rules are pure (`disk-health-rules.ts`). An unreadable sample keeps the previous state, and a notification that could not be saved is retried on the next check. State is in memory, so a restart may repeat an alert once. The desktop hides these notifications when **Settings → Notifications → The server runs hot or fills up** is off; quiet hours and Do Not Disturb apply as for any notification. Titles and bodies are stored and sent in English (webhooks, email, the phone); the desktop's notification list translates them on display: titles are `msg()` keys, bodies are matched back to their template in `lib/shared/disk-health-text.ts`. The error counters come from `smartctl --json` through systeminformation (`smart-counters.ts`) and are null without smartctl.
 
 ## Locations
 
@@ -42,6 +42,7 @@ The rules are pure (`disk-health-rules.ts`). An unreadable sample keeps the prev
 | `lib/server/modules/system/power-service.ts` | Shutdown/reboot/factory reset |
 | `lib/server/modules/system/disk-service.ts` | Disk and partition operations |
 | `lib/server/modules/system/disk-health-rules.ts` | Pure rules for SMART, temperature and bad-sector alerts (thresholds, de-duplication) |
+| `lib/shared/disk-health-text.ts` | The alerts' English body templates; the desktop matches a stored body back to its template to show it in the UI language |
 | `lib/server/modules/system/disk-health-alerts.ts` | Background check started from `instrumentation.ts` every 10 minutes |
 | `lib/server/modules/system/smart-counters.ts` | Reads the sector and media error counters out of smartctl's JSON |
 | `lib/server/modules/system/process-service.ts` | Process list for Monitor › Apps › System (demo list, `/proc`, or `ps` elsewhere) |

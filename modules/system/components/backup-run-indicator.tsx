@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
+import { useT } from "@/lib/i18n";
 import type { SystemBackupRunStatus } from "@/lib/shared/contracts/system";
 import { BACKUP_SCOPES } from "@/modules/settings/components/sections/backup-contents";
 import { formatSize } from "@/modules/settings/components/settings-model";
@@ -39,27 +40,28 @@ export function BackupRunCard({
   onCancel: () => void;
   onOpenDetails: () => void;
 }) {
+  const t = useT();
   const [confirming, setConfirming] = useState(false);
   const details = [
-    run.scope ? BACKUP_SCOPES[run.scope].label : null,
+    run.scope ? t(BACKUP_SCOPES[run.scope].label) : null,
     run.startedAt ? formatElapsed(run.startedAt, now) : null,
-    run.bytesWritten !== null ? `${formatSize(run.bytesWritten)} written` : null,
+    run.bytesWritten !== null ? t("{size} written", { size: formatSize(run.bytesWritten) }) : null,
   ].filter(Boolean);
 
   return (
     <div
       role="status"
       aria-live="polite"
-      aria-label="Backup in progress"
+      aria-label={t("Backup in progress")}
       className="animate-homeio-in fixed right-3 bottom-[92px] z-[330] w-[min(calc(100vw-24px),22rem)] font-sans text-fg"
     >
       <div className="overflow-hidden rounded-[22px] border border-glass-edge bg-glass-strong shadow-[var(--shadow-float)] backdrop-blur-[30px] backdrop-saturate-[1.8]">
-        <button type="button" onClick={onOpenDetails} className="flex w-full items-center gap-3 px-3.5 pt-3.5 text-left" aria-label="Open backup settings">
+        <button type="button" onClick={onOpenDetails} className="flex w-full items-center gap-3 px-3.5 pt-3.5 text-left" aria-label={t("Open backup settings")}>
           <HomeioIcon name="backup" size={42} />
           <span className="flex min-w-0 flex-col">
-            <span className="truncate text-[15px] font-extrabold">{isCancelling ? "Stopping the backup…" : "Backing up"}</span>
+            <span className="truncate text-[15px] font-extrabold">{isCancelling ? t("Stopping the backup…") : t("Backing up")}</span>
             <span className="truncate text-[13px] font-semibold text-fg-2">
-              {isCancelling ? "Removing what it wrote so far" : details.join(" · ")}
+              {isCancelling ? t("Removing what it wrote so far") : details.join(" · ")}
             </span>
           </span>
         </button>
@@ -70,22 +72,22 @@ export function BackupRunCard({
         <div className="flex flex-wrap items-center justify-end gap-1.5 p-3">
           {confirming && !isCancelling ? (
             <>
-              <span className="basis-full pb-1 pl-0.5 text-[13px] font-bold">Stop and throw this backup away?</span>
+              <span className="basis-full pb-1 pl-0.5 text-[13px] font-bold">{t("Stop and throw this backup away?")}</span>
               <button type="button" className={GHOST} onClick={() => setConfirming(false)}>
-                Keep going
+                {t("Keep going")}
               </button>
               <button type="button" className={DANGER} onClick={onCancel}>
-                Stop
+                {t("Stop")}
               </button>
             </>
           ) : (
             <>
-              <span className="mr-auto pl-0.5 text-[12.5px] font-semibold text-fg-2">Keeps going if you hide this</span>
+              <span className="mr-auto pl-0.5 text-[12.5px] font-semibold text-fg-2">{t("Keeps going if you hide this")}</span>
               <button type="button" className={GHOST} onClick={onHide}>
-                Hide
+                {t("Hide")}
               </button>
               <button type="button" className={DANGER} disabled={isCancelling} onClick={() => setConfirming(true)}>
-                Cancel
+                {t("Cancel")}
               </button>
             </>
           )}

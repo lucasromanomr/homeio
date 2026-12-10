@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { dispatchDesktopNotificationEvent } from "@/lib/desktop/notification-events";
+import { msg } from "@/lib/i18n";
 import type { SystemBackupListResponse, SystemBackupRunStatus } from "@/lib/shared/contracts/system";
 import { queryKeys } from "@/lib/shared/query-keys";
 import { cancelBackupRunRequest, fetchSystemBackupsRequest } from "@/modules/settings/hooks/backend/api";
@@ -11,11 +12,14 @@ import { cancelBackupRunRequest, fetchSystemBackupsRequest } from "@/modules/set
 const IDLE_POLL_MS = 30_000;
 const RUNNING_POLL_MS = 2_000;
 
-/** How a run that ended reads in a notification. */
+/**
+ * How a run that ended reads in a notification: English templates, translated
+ * where the notification is shown. A server error stays as the server wrote it.
+ */
 export function backupResultNotice(result: NonNullable<SystemBackupRunStatus["lastResult"]>) {
-  if (result.status === "completed") return { title: "Backup finished", message: "The new backup is in Settings › Backup." };
-  if (result.status === "cancelled") return { title: "Backup cancelled", message: "It stopped and nothing it wrote was kept." };
-  return { title: "Backup failed", message: result.error ?? "The backup didn’t finish." };
+  if (result.status === "completed") return { title: msg("Backup finished"), message: msg("The new backup is in Settings › Backup.") };
+  if (result.status === "cancelled") return { title: msg("Backup cancelled"), message: msg("It stopped and nothing it wrote was kept.") };
+  return { title: msg("Backup failed"), message: result.error ?? msg("The backup didn’t finish.") };
 }
 
 /**

@@ -18,6 +18,7 @@ import { useDoNotDisturb } from "@/modules/system/hooks/useNotifications";
 import { useRemoteAccess } from "@/modules/settings/components/sections/remote-access-dialog";
 import { useSystemUpdateStatus } from "@/modules/system/hooks/useSystemUpdateStatus";
 import { useEffect, useState } from "react";
+import { translateDiskAlertBody } from "@/lib/shared/disk-health-text";
 
 // "Notifications and quick settings" from the canvas: the clock, a grid of
 // status tiles, then the notification list. A tile shows a state and opens the
@@ -274,7 +275,7 @@ export function NotificationCenter({ className, feed, onOpenSettings, state = "o
                   <span className="truncate text-[15px] font-extrabold">{t(item.title)}</span>
                   <span className="shrink-0 text-xs font-semibold text-fg-3">{item.time}</span>
                 </div>
-                <span className="text-sm font-medium text-fg-2">{t(item.message, item.messageVars)}</span>
+                <span className="text-sm font-medium text-fg-2">{translateDiskAlertBody(item.message, t) ?? t(item.message, item.messageVars)}</span>
               </div>
             </article>
           ))

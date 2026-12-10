@@ -271,7 +271,7 @@ export function GeneralSection({
           <Row
             icon="metric-cpu"
             label={t("Processor")}
-            hint={[info?.cpu.physicalCores ?? info?.cpu.cores ? `${info?.cpu.physicalCores ?? info?.cpu.cores} cores` : null, temperature != null ? `${Math.round(temperature)} °C` : null]
+            hint={[info?.cpu.physicalCores ?? info?.cpu.cores ? t("{count} cores", { count: info?.cpu.physicalCores ?? info?.cpu.cores ?? 0 }) : null, temperature != null ? `${Math.round(temperature)} °C` : null]
               .filter(Boolean)
               .join(" · ") || undefined}
           >

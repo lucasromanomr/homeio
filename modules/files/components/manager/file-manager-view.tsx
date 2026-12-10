@@ -250,14 +250,14 @@ export function FileManagerView({
   const isNetworkPage = currentPath.length === 1 && currentPath[0] === "Network";
 
   const title = isTrashView
-    ? "Trash"
+    ? t("Trash")
     : isStarredView
-      ? "Starred"
+      ? t("Starred")
       : currentUsbDrive
         ? currentUsbDrive.label
         : currentPathForDisplay.length > 0
         ? currentPathForDisplay[currentPathForDisplay.length - 1]!
-        : "Data";
+        : t("Data");
   const subtitle = describeFolder({
     clipboardDisplayName,
     clipboardOperation: clipboardState?.operation ?? null,
@@ -554,7 +554,7 @@ export function FileManagerView({
           errorMessage={fileContentErrorMessage}
           assetUrl={buildAssetUrl}
           siblings={sortedEntries}
-          folderLabel={["Data", ...normalizePathForDisplay(openFile.path.slice(0, -1))].join(" › ")}
+          folderLabel={[t("Data"), ...normalizePathForDisplay(openFile.path.slice(0, -1))].join(" › ")}
           hasUnsavedChanges={hasUnsavedChanges}
           editor={{
             editorKey: openFileKey,
