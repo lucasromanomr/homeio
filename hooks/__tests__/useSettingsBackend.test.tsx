@@ -61,10 +61,16 @@ function mockOkJson<T>(data: T) {
   return { ok: true, json: async () => ({ data }) };
 }
 
+type FetchResponseMock = {
+  ok: boolean;
+  status?: number;
+  json: () => Promise<unknown>;
+};
+
 type FetchHandler = (
   url: string,
   init?: RequestInit,
-) => ReturnType<typeof mockOkJson> | null | undefined;
+) => FetchResponseMock | null | undefined;
 
 function createFetchMock(actionHandler?: FetchHandler) {
   return vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -775,7 +781,7 @@ describe("useSettingsBackend", () => {
   it("persists restore recovery state when a backup restore starts", async () => {
     const client = createTestQueryClient();
     const fetchMock = createFetchMock((url, init) => {
-      if (url === "/api/v1/system/backups/backup-1/restore" && init?.method === "POST") {
+      if (url === "/api/v1/system/backups/restore-from" && init?.method === "POST") {
         return mockOkJson({ action: "restore", accepted: true, backupId: "backup-1" });
       }
       return null;
@@ -787,7 +793,7 @@ describe("useSettingsBackend", () => {
     });
 
     await act(async () => {
-      await result.current.actions.restoreBackup("backup-1");
+      await result.current.actions.restoreBackup({ source: "server", backupId: "backup-1" });
     });
 
     expect(

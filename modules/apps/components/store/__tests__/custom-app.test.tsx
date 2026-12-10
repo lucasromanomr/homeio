@@ -81,7 +81,7 @@ describe("Add a custom app", () => {
     const onStarted = vi.fn();
     render(
       <div className="@container/store">
-        <CustomAppPage onOpenSidebar={vi.fn()} onStarted={onStarted} />
+        <CustomAppPage onStarted={onStarted} />
       </div>,
     );
     return { onStarted };

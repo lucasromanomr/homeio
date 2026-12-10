@@ -227,4 +227,4 @@ The repo uses few barrel files. `modules/settings/components/panel/sections/inde
 - Do not add new unauthenticated `/api/v1/**` routes unless explicitly public.
 - Do not use `any`; ESLint treats `@typescript-eslint/no-explicit-any` as an error. Prefer `unknown` plus Zod parsing or shared contracts.
 - Do not duplicate env file parsing. Use `lib/shared/env-file.ts`, shared by `drizzle.config.ts`, `scripts/db-migrate.ts`, and `compose-runner.ts`.
-- `npm run build` now fails on TypeScript errors; keep it that way.
+- `npm run build` fails on TypeScript errors (`npm run typecheck`, tests included); keep it that way.

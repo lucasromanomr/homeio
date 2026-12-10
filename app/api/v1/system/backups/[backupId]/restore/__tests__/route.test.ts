@@ -15,7 +15,7 @@ describe("POST /api/v1/system/backups/[backupId]/restore", () => {
       action: "restore",
       accepted: true,
       backupId: "backup-1",
-      restoreId: "restore-1",
+      restoreId: "00000000-0000-4000-8000-000000000005",
     });
 
     const response = await POST(

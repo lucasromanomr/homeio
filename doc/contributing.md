@@ -73,9 +73,13 @@ Before opening a PR:
 
 ```bash
 npm run lint
+npm run typecheck
 npm run build
 npm run test
 ```
+
+`npm run typecheck` runs the TypeScript 7 compiler over the whole project,
+tests included, and takes a few seconds; `npm run build` runs it too.
 
 If touching the schema:
 
