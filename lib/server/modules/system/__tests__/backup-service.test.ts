@@ -230,6 +230,9 @@ describe("backup-service", () => {
           dataRootIncluded: true,
           stacksRootIncluded: true,
           storeConfigIncluded: true,
+          scope: "full",
+          dataRootPaths: null,
+          excludedPaths: [],
           status: "completed",
         }),
       );
@@ -287,6 +290,9 @@ describe("backup-service", () => {
         dataRootIncluded: true,
         stacksRootIncluded: true,
         storeConfigIncluded: true,
+        scope: "full",
+        dataRootPaths: null,
+        excludedPaths: [],
         status: "completed",
       }),
     );
@@ -318,6 +324,9 @@ describe("backup-service", () => {
         dataRootIncluded: true,
         stacksRootIncluded: true,
         storeConfigIncluded: true,
+        scope: "full",
+        dataRootPaths: null,
+        excludedPaths: [],
         status: "completed",
       }),
     );
@@ -346,6 +355,9 @@ describe("backup-service", () => {
       dataRootIncluded: true,
       stacksRootIncluded: true,
       storeConfigIncluded: true,
+      scope: "full",
+      dataRootPaths: null,
+      excludedPaths: [],
       status: "completed",
     });
     expect(command).toContain("docker compose -f");
@@ -373,6 +385,9 @@ describe("backup-service", () => {
       dataRootIncluded: true,
       stacksRootIncluded: true,
       storeConfigIncluded: true,
+      scope: "full",
+      dataRootPaths: null,
+      excludedPaths: [],
       status: "completed",
     });
 
@@ -423,6 +438,9 @@ describe("backup-service", () => {
       dataRootIncluded: true,
       stacksRootIncluded: true,
       storeConfigIncluded: true,
+      scope: "full",
+      dataRootPaths: null,
+      excludedPaths: [],
       status: "completed",
     });
 
@@ -454,6 +472,9 @@ describe("backup-service", () => {
       dataRootIncluded: true,
       stacksRootIncluded: true,
       storeConfigIncluded: true,
+      scope: "full",
+      dataRootPaths: null,
+      excludedPaths: [],
       status: "completed",
     });
 
@@ -508,6 +529,9 @@ describe("backup-service", () => {
       dataRootIncluded: true,
       stacksRootIncluded: true,
       storeConfigIncluded: false,
+      scope: "full",
+      dataRootPaths: null,
+      excludedPaths: [],
       status: "completed",
     });
 
@@ -530,6 +554,9 @@ describe("backup-service", () => {
       dataRootIncluded: true,
       stacksRootIncluded: true,
       storeConfigIncluded: true,
+      scope: "full",
+      dataRootPaths: null,
+      excludedPaths: [],
       status: "completed",
     });
 

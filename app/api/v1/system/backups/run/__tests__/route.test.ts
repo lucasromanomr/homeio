@@ -56,7 +56,7 @@ describe("POST /api/v1/system/backups/run", () => {
   });
 
   it("answers 409 while another backup runs", async () => {
-    vi.mocked(startSystemBackup).mockRejectedValueOnce(new BackupAlreadyRunningError("A backup is already running"));
+    vi.mocked(startSystemBackup).mockRejectedValueOnce(new BackupAlreadyRunningError());
 
     const response = await post();
 
@@ -99,7 +99,7 @@ describe("DELETE /api/v1/system/backups/run", () => {
   });
 
   it("answers 409 when nothing runs", async () => {
-    vi.mocked(cancelSystemBackup).mockRejectedValueOnce(new BackupNotRunningError("No backup is running"));
+    vi.mocked(cancelSystemBackup).mockRejectedValueOnce(new BackupNotRunningError());
 
     const response = await cancel();
 

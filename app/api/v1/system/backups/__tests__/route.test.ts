@@ -18,6 +18,8 @@ describe("GET /api/v1/system/backups", () => {
         dayOfWeek: "sunday",
         time: "03:00",
         retentionCount: 7,
+        scope: "full",
+        excludedPaths: [],
       },
       backups: [],
       backupRoot: "/DATA/Backups/homeio",
