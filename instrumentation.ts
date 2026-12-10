@@ -17,6 +17,18 @@ export async function register() {
     );
     startUsbPoller();
 
+    // Shared folders lose their bind mount on reboot and smbd is disabled at
+    // boot, so put them back. Off the startup path: it waits on the database
+    // and systemctl, and a failure only affects sharing.
+    if (process.platform === "linux" && process.env.DEMO_MODE !== "true") {
+      const { restoreLocalFolderShares } = await import(
+        "@/lib/server/modules/files/local-sharing"
+      );
+      void restoreLocalFolderShares().catch((error: unknown) => {
+        console.warn("[local-sharing] restore after restart failed", error);
+      });
+    }
+
     // No-op unless HOMEIO_AUTOHEAL is true — the service checks the flag and
     // logs which way it went, so a server that is not healing says so.
     const { startAppHealthService } = await import(
