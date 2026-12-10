@@ -19,6 +19,14 @@ import { useInstalledApps } from "@/modules/apps/hooks/useInstalledApps";
 import { useUnmanagedContainers } from "@/modules/apps/hooks/useUnmanagedContainers";
 import { CommandTerminal } from "@/modules/shell/components/command-terminal";
 import { useTerminalStatus } from "@/modules/shell/hooks/useTerminalStatus";
+import { useIsHandheld } from "@/hooks/useShellLayout";
+import { TerminalKeyBar, useKeyboardOverlap } from "@/modules/shell/components/terminal-key-bar";
+import {
+  applyTerminalModifiers,
+  cursorKeyData,
+  type TerminalKey,
+  type TerminalModifiers,
+} from "@/modules/shell/lib/terminal-keys";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ITheme, Terminal as XTerm } from "xterm";
@@ -197,6 +205,16 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
   const [size, setSize] = useState<{ cols: number; rows: number } | null>(null);
   const theme = useDomTheme();
   const slots = useWindowHeaderSlots();
+  // Phones and tablets: a bar of the keys their keyboard lacks, kept above it.
+  const handheld = useIsHandheld();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const keyboardOverlap = useKeyboardOverlap(rootRef, handheld);
+  const sendRef = useRef<((data: string) => void) | null>(null);
+  const [modifiers, setModifiers] = useState<TerminalModifiers>({ ctrl: false, alt: false });
+  const modifiersRef = useRef(modifiers);
+  useEffect(() => {
+    modifiersRef.current = modifiers;
+  }, [modifiers]);
   const targets = useAttachTargets();
   const pane = PANE[theme];
 
@@ -311,7 +329,11 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
         };
       };
 
-      const dataSubscription = term.onData((data) => {
+      const dataSubscription = term.onData((typed) => {
+        // Ctrl or Alt chosen on the key bar applies to the next keystroke.
+        const active = modifiersRef.current;
+        const data = active.ctrl || active.alt ? applyTerminalModifiers(typed, active) : typed;
+        if (active.ctrl || active.alt) setModifiers({ ctrl: false, alt: false });
         if (exited) {
           if (data === "\r") {
             term.reset();
@@ -329,7 +351,14 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
       fitAndResize();
       connect();
 
+      sendRef.current = (data: string) => {
+        if (!exited && socket?.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({ type: "input", data }));
+        }
+      };
+
       cleanup = () => {
+        sendRef.current = null;
         resizeObserver.disconnect();
         dataSubscription.dispose();
         socket?.close();
@@ -356,6 +385,17 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
     const term = termRef.current;
     if (term) term.options.theme = { ...TERMINAL_THEME, background: pane, cursorAccent: pane };
   }, [pane]);
+
+  function pressKey(key: TerminalKey) {
+    if (key.kind === "modifier") {
+      setModifiers((current) => ({ ...current, [key.id]: !current[key.id] }));
+    } else {
+      const data = cursorKeyData(key.data, termRef.current?.modes.applicationCursorKeysMode ?? false);
+      sendRef.current?.(applyTerminalModifiers(data, modifiersRef.current));
+      setModifiers({ ctrl: false, alt: false });
+    }
+    termRef.current?.focus();
+  }
 
   // "Open in Terminal" on an app: drop into a shell inside its container.
   useEffect(() => {
@@ -432,7 +472,11 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2.5 px-3.5 pb-3.5 font-sans text-fg">
+    <div
+      ref={rootRef}
+      className="flex h-full min-h-0 flex-col gap-2.5 px-3.5 pb-3.5 font-sans text-fg"
+      style={keyboardOverlap ? { paddingBottom: keyboardOverlap } : undefined}
+    >
       {slots.center ? createPortal(header, slots.center) : null}
       {inside ? (
         <TerminalBanner
@@ -451,7 +495,8 @@ function InteractiveTerminal({ attachRequest }: { attachRequest: TerminalAttachR
       >
         <div ref={containerRef} className="h-full w-full" />
       </div>
-      <div className="flex shrink-0 items-center gap-4 px-1.5 text-[12.5px] font-bold text-fg-2">
+      {handheld ? <TerminalKeyBar modifiers={modifiers} onKey={pressKey} /> : null}
+      <div className={cn("flex shrink-0 items-center gap-4 px-1.5 text-[12.5px] font-bold text-fg-2", handheld && "hidden")}>
         <span className="truncate">
           {session
             ? inside
