@@ -65,6 +65,7 @@ import {
   initialState,
 } from "@/modules/files/components/manager/file-manager-state";
 import { FileManagerView } from "@/modules/files/components/manager/file-manager-view";
+import { useIsHandheld } from "@/hooks/useShellLayout";
 import {
   clickItem,
   contextClickItem,
@@ -81,6 +82,9 @@ export function FileManager({ openRequest }: { openRequest?: { nonce: number; pa
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const uploadAbortControllerRef = useRef<AbortController | null>(null);
   const [state, dispatch] = useReducer(fileManagerReducer, initialState);
+  // Phones and tablets: a tap opens, and "Select" switches taps to selecting.
+  const handheld = useIsHandheld();
+  const [selectMode, setSelectMode] = useState(false);
   // "Open in Files" from elsewhere (the launcher's search): go there once per request.
   const [seenRequest, setSeenRequest] = useState<number | null>(null);
   if (openRequest && openRequest.nonce !== seenRequest) {
@@ -333,6 +337,17 @@ export function FileManager({ openRequest }: { openRequest?: { nonce: number; pa
 
   function handleEntryClick(event: MouseEvent, entry: FileEntry) {
     rootRef.current?.focus({ preventScroll: true });
+    // A tap on a phone or a tablet opens the item, as in iOS Files; after
+    // "Select" it adds the item to the selection or takes it out.
+    if (handheld && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      if (selectMode) {
+        setSelection(clickItem(state.selection, entry.path, order, { toggle: true }));
+        return;
+      }
+      dispatch({ type: "CLEAR_SELECTION" });
+      navigateTo(entry);
+      return;
+    }
     setSelection(
       clickItem(state.selection, entry.path, order, {
         toggle: event.ctrlKey || event.metaKey,
@@ -430,6 +445,11 @@ export function FileManager({ openRequest }: { openRequest?: { nonce: number; pa
       navigateTo={navigateTo}
       navigateToPath={navigateToPath}
       onEntryClick={handleEntryClick}
+      selectMode={selectMode}
+      onToggleSelectMode={() => {
+        if (selectMode) dispatch({ type: "CLEAR_SELECTION" });
+        setSelectMode((value) => !value);
+      }}
       onBackgroundClick={(additive) => {
         rootRef.current?.focus({ preventScroll: true });
         if (!additive) dispatch({ type: "CLEAR_SELECTION" });

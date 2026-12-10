@@ -4,6 +4,8 @@ import { Check, Loader2, MoreHorizontal, Star } from "@/components/icons/platfor
 import { HomeioIcon } from "@/components/icons/homeio-icon";
 import type { HomeioIconName } from "@/components/icons/icon-assets";
 import { cn } from "@/lib/utils";
+import { useLongPress } from "@/lib/client/long-press";
+import { useIsHandheld } from "@/hooks/useShellLayout";
 import { buildAssetUrl } from "@/modules/files/hooks/files-api";
 import {
   formatShortDate,
@@ -322,6 +324,62 @@ function CardTile({
   );
 }
 
+/**
+ * An item in Files' icon view on a phone or a tablet, as in the iOS Files
+ * app: a large icon (or the picture itself), the name under it on up to two
+ * lines, and when it changed. Tap opens; touch and hold opens its menu.
+ */
+function HandheldTile({ entry, isSelected, selecting, pending, title, onEntryClick, onEntryContextMenu }: TileProps) {
+  const isImage = entry.type === "file" && IMAGE_EXTS.has((entry.ext ?? "").toLowerCase());
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="files-tile relative flex min-w-0 flex-col items-center">
+      <button
+        type="button"
+        title={title}
+        aria-pressed={selecting ? isSelected : undefined}
+        onClick={(event) => onEntryClick(event, entry)}
+        onContextMenu={(event) => onEntryContextMenu(event, entry)}
+        className="flex w-full min-w-0 flex-col items-center gap-1.5 rounded-[14px] px-1 py-1.5 text-center"
+      >
+        <span
+          className={cn(
+            "files-tile-icon relative flex size-[72px] items-center justify-center overflow-hidden rounded-[14px]",
+            isSelected && "bg-accent-soft shadow-[0_0_0_2px_var(--accent-fill)]",
+          )}
+        >
+          {pending ? (
+            <Loader2 className="size-7 animate-spin text-accent-ink" />
+          ) : isImage && !failed ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={buildAssetUrl(entry.path)}
+              alt=""
+              loading="lazy"
+              draggable={false}
+              onError={() => setFailed(true)}
+              className="size-[64px] rounded-[8px] object-cover"
+            />
+          ) : entry.type === "folder" ? (
+            <HomeioIcon name={folderIconName(entry)} size={60} />
+          ) : (
+            getLargeFileIcon(entry)
+          )}
+        </span>
+        <span className="line-clamp-2 w-full text-[13px] leading-tight font-bold [overflow-wrap:anywhere] text-fg">{displayName(entry)}</span>
+        <span className="w-full truncate text-[11px] font-medium text-fg-2">{entryMeta(entry)}</span>
+      </button>
+      <SelectCheck
+        entry={entry}
+        isSelected={isSelected}
+        visible={selecting}
+        onToggle={(event) => onEntryClick(toggleEvent(event), entry)}
+        className={cn("top-1 right-1", !isSelected && "border-line bg-surface")}
+      />
+    </div>
+  );
+}
+
 type TileProps = {
   entry: FileEntry;
   isSelected: boolean;
@@ -360,16 +418,24 @@ export function FileGrid({
   const [limit, sentinelRef] = useVirtualLimit(entries.length);
   const visible = entries.slice(0, limit);
   const selecting = selectedFiles.size > 0;
+  const handheld = useIsHandheld();
+  const press = useLongPress(onEntryContextMenu);
 
   return (
     <>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(156px,1fr))] gap-3.5">
+      <div
+        className={
+          handheld
+            ? "grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-x-2 gap-y-4"
+            : "grid grid-cols-[repeat(auto-fill,minmax(156px,1fr))] gap-3.5"
+        }
+      >
         {visible.map((entry) => {
           const isImage = entry.type === "file" && IMAGE_EXTS.has((entry.ext ?? "").toLowerCase());
           const isSelected = selectedFiles.has(entry.path);
-          const Tile = isImage ? ImageTile : CardTile;
+          const Tile = handheld ? HandheldTile : isImage ? ImageTile : CardTile;
           return (
-            <div key={entry.path} data-entry-path={entry.path} aria-selected={isSelected} className="min-w-0">
+            <div key={entry.path} data-entry-path={entry.path} aria-selected={isSelected} className="min-w-0" {...press(entry)}>
               <Tile
                 entry={entry}
                 isSelected={isSelected}
@@ -418,10 +484,11 @@ export function FileList({
 }) {
   const [limit, sentinelRef] = useVirtualLimit(entries.length);
   const visible = entries.slice(0, limit);
+  const press = useLongPress(onEntryContextMenu);
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-[20px] bg-surface shadow-[var(--shadow-hairline)]">
-      <div className="flex h-10 items-center gap-3 border-b border-line pr-2 pl-4 text-[13px] font-bold text-fg-2">
+    <div className="files-list flex flex-col overflow-hidden rounded-[20px] bg-surface shadow-[var(--shadow-hairline)]">
+      <div className="files-list-header flex h-10 items-center gap-3 border-b border-line pr-2 pl-4 text-[13px] font-bold text-fg-2">
         <span className="min-w-0 flex-1">Name</span>
         {isTrashView && <span className="hidden w-48 lg:block">Was in</span>}
         {isGlobalSearchActive && <span className="hidden w-48 lg:block">Folder</span>}
@@ -438,8 +505,9 @@ export function FileList({
           key={entry.path}
           data-entry-path={entry.path}
           aria-selected={selectedFiles.has(entry.path)}
+          {...press(entry)}
           className={cn(
-            "group flex items-center border-b border-line pr-2 transition-colors last:border-b-0",
+            "files-row group flex items-center border-b border-line pr-2 transition-colors last:border-b-0",
             selectedFiles.has(entry.path) ? "bg-accent-soft shadow-[inset_3px_0_0_var(--accent-fill)]" : "hover:bg-hover",
           )}
         >

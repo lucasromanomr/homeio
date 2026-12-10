@@ -1,5 +1,8 @@
 "use client";
 
+import { FileManagerMobileBar } from "@/modules/files/components/chrome/file-manager-mobile-bar";
+import type { ToolbarProps } from "@/modules/files/components/chrome/file-manager-toolbar";
+import { useIsHandheld } from "@/hooks/useShellLayout";
 import { FileManagerSidebar, FileManagerToolbar, type FileManagerSidebarItem, type FileManagerSidebarSection, type RemovableSidebarItem, type CloudSidebarItem, type StorageGauge } from "@/modules/files/components/file-manager-chrome";
 import { formatFileSize } from "@/modules/files/components/file-manager-presenters";
 import { HomeioIcon } from "@/components/icons/homeio-icon";
@@ -106,6 +109,9 @@ type FileManagerViewProps = {
   navigateTo: (entry: FileEntry) => void;
   navigateToPath: (pathSegments: string[]) => void;
   onEntryClick: (event: MouseEvent, entry: FileEntry) => void;
+  /** Phones and tablets: taps select instead of opening while this is on. */
+  selectMode?: boolean;
+  onToggleSelectMode?: () => void;
   onBackgroundClick: (additive: boolean) => void;
   onMarqueeStart: (additive: boolean) => void;
   onMarqueeChange: (paths: string[], additive: boolean) => void;
@@ -199,6 +205,8 @@ export function FileManagerView({
   navigateTo,
   navigateToPath,
   onEntryClick,
+  selectMode = false,
+  onToggleSelectMode,
   onBackgroundClick,
   onMarqueeStart,
   onMarqueeChange,
@@ -244,6 +252,7 @@ export function FileManagerView({
   // measure and no observer to mis-time. This state only remembers whether the
   // user opened the list while it was hidden.
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const handheld = useIsHandheld();
   // Bumped by the sidebar's "Add a share": the Network page opens with the form.
   const isNetworkPage = currentPath.length === 1 && currentPath[0] === "Network";
 
@@ -299,6 +308,34 @@ export function FileManagerView({
     }
     void actions.handleUploadFiles(files);
   }
+
+  const toolbarProps: ToolbarProps = {
+    onOpenSidebar: () => setSidebarOpen(true),
+    currentPath,
+    currentPathForDisplay,
+    rootLabel: "Data",
+    showPath: !isTrashView && !isStarredView && !currentUsbDrive,
+    title,
+    subtitle,
+    canUpload,
+    globalSearch,
+    globalSearchIsFetching,
+    includeHidden,
+    searchQuery,
+    sortBy,
+    sortDir,
+    uploadFilesPending: uploadPending,
+    uploadInputRef,
+    viewMode,
+    onSetSortBy: (by) => dispatch({ type: "SET_SORT_BY", by }),
+    onNavigateToPath: navigateToPath,
+    onSearchQueryChange: (query) => dispatch({ type: "SET_SEARCH_QUERY", query }),
+    onSetViewMode: (mode) => dispatch({ type: "SET_VIEW_MODE", mode }),
+    onToggleGlobalSearch: () => dispatch({ type: "TOGGLE_GLOBAL_SEARCH" }),
+    onToggleIncludeHidden: () => dispatch({ type: "TOGGLE_INCLUDE_HIDDEN" }),
+    onToggleSortDir: () => dispatch({ type: "TOGGLE_SORT_DIR" }),
+    onUploadInputChange: startUpload,
+  };
 
   return (
     <div
@@ -361,34 +398,16 @@ export function FileManagerView({
           sidebarOpen ? "hidden" : "flex",
         )}
       >
-        <div className="shrink-0 px-[22px] pt-[22px] pb-1">
-          <FileManagerToolbar
-            onOpenSidebar={() => setSidebarOpen(true)}
-            currentPath={currentPath}
-            currentPathForDisplay={currentPathForDisplay}
-            rootLabel="Data"
-            showPath={!isTrashView && !isStarredView && !currentUsbDrive}
-            title={title}
-            subtitle={subtitle}
-            canUpload={canUpload}
-            globalSearch={globalSearch}
-            globalSearchIsFetching={globalSearchIsFetching}
-            includeHidden={includeHidden}
-            searchQuery={searchQuery}
-            sortBy={sortBy}
-            sortDir={sortDir}
-            uploadFilesPending={uploadPending}
-            uploadInputRef={uploadInputRef}
-            viewMode={viewMode}
-            onSetSortBy={(by) => dispatch({ type: "SET_SORT_BY", by })}
-            onNavigateToPath={navigateToPath}
-            onSearchQueryChange={(query) => dispatch({ type: "SET_SEARCH_QUERY", query })}
-            onSetViewMode={(mode) => dispatch({ type: "SET_VIEW_MODE", mode })}
-            onToggleGlobalSearch={() => dispatch({ type: "TOGGLE_GLOBAL_SEARCH" })}
-            onToggleIncludeHidden={() => dispatch({ type: "TOGGLE_INCLUDE_HIDDEN" })}
-            onToggleSortDir={() => dispatch({ type: "TOGGLE_SORT_DIR" })}
-            onUploadInputChange={startUpload}
-          />
+        <div className={handheld ? "shrink-0 px-4 pt-3 pb-1" : "shrink-0 px-[22px] pt-[22px] pb-1"}>
+          {handheld ? (
+            <FileManagerMobileBar
+              {...toolbarProps}
+              selectMode={selectMode}
+              onToggleSelectMode={() => onToggleSelectMode?.()}
+            />
+          ) : (
+            <FileManagerToolbar {...toolbarProps} />
+          )}
         </div>
         {almostFull && onDataDisk && !isTrashView ? <DiskFullBanner space={space} onFreeUp={() => setFreeUpOpen(true)} /> : null}
         {currentUsbDrive ? (

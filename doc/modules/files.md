@@ -25,6 +25,7 @@ The file manager browses `FILES_ROOT`, reads and writes text files, streams uplo
 | `lib/server/modules/files/google-oauth-config.ts` | Google OAuth client credential settings |
 | `services/upload-server/main.go` | Bare-metal upload sidecar for direct-to-disk uploads |
 | `modules/files/components/manager/file-manager.tsx` | Main file manager container |
+| `modules/files/components/chrome/file-manager-mobile-bar.tsx` | Handheld title bar: Back, large title, Select, ⋯ menu and search |
 | `modules/files/components/panels/google-drive-panel.tsx` | Google Drive browser panel |
 | `modules/files/components/dialogs/file-manager-dialogs.tsx` | File manager modal dialogs, including upload progress |
 | `modules/files/components/manager/file-manager-state.ts` | Reducer state shape |
@@ -82,6 +83,13 @@ The file manager browses `FILES_ROOT`, reads and writes text files, streams uplo
 - Large uploads still depend on `next.config.mjs` `experimental.proxyClientMaxBodySize: "10gb"` and any external reverse-proxy body-size limits.
 - Upload progress is shown in `UploadProgressDialog`; closing the dialog cancels the active XHR through an `AbortController`.
 - Google Drive needs Settings → Integrations OAuth credentials before the connect flow can start.
+
+## On A Phone Or Tablet
+
+On a handheld (`useIsHandheld()`) the toolbar is replaced by
+`FileManagerMobileBar`, icons are larger, a tap opens (Select switches to
+picking) and a touch and hold opens the item's context menu
+(`lib/client/long-press.ts`).
 
 ## How To Extend
 

@@ -26,7 +26,7 @@ type SortBy = "name" | "modified" | "size";
 // The folder header from the canvas ("Browse"): where you are in small type,
 // the folder's name large, what it holds underneath, and three controls.
 
-type ToolbarProps = {
+export type ToolbarProps = {
   /** Narrow panels hide the places list, so the header carries the way to it. */
   onOpenSidebar?: () => void;
   /** Path segments as shown, and the name of the root. */
