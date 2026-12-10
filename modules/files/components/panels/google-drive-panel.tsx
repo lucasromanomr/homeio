@@ -264,7 +264,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
                       onClick={() => copyToServer(folder)}
                       aria-label={`Copy ${folder.name} to this server`}
                       title="Copy to this server"
-                      className="absolute right-10 bottom-3 flex size-8 items-center justify-center rounded-full text-fg-2 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-hover hover:text-fg focus-visible:opacity-100"
+                      className="absolute right-10 bottom-3 flex size-8 items-center justify-center rounded-full text-fg-2 opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100 hover:bg-hover hover:text-fg focus-visible:opacity-100"
                     >
                       <HardDriveDownload className="size-4" />
                     </button>
@@ -272,7 +272,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
                       type="button"
                       onClick={() => setDeleteConfirm(folder)}
                       aria-label={`Delete ${folder.name}`}
-                      className="absolute right-2 bottom-3 flex size-8 items-center justify-center rounded-full text-fg-2 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-danger-soft hover:text-danger-ink focus-visible:opacity-100"
+                      className="absolute right-2 bottom-3 flex size-8 items-center justify-center rounded-full text-fg-2 opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100 hover:bg-danger-soft hover:text-danger-ink focus-visible:opacity-100"
                     >
                       <Trash2 className="size-4" />
                     </button>
@@ -326,7 +326,7 @@ export function GoogleDrivePanel({ connectionId, accountEmail, onManageAccounts 
                         type="button"
                         onClick={() => setDeleteConfirm(file)}
                         aria-label={`Delete ${file.name}`}
-                        className="flex size-8 shrink-0 items-center justify-center rounded-full text-fg-2 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-danger-soft hover:text-danger-ink focus-visible:opacity-100"
+                        className="flex size-8 shrink-0 items-center justify-center rounded-full text-fg-2 opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100 hover:bg-danger-soft hover:text-danger-ink focus-visible:opacity-100"
                       >
                         <Trash2 className="size-4" />
                       </button>
