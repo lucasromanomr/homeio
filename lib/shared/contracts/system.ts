@@ -165,6 +165,11 @@ export type SystemUpdateChannel = "stable" | "beta";
 export type SystemUpdateChannelSettings = {
   channel: SystemUpdateChannel;
   disabledReason: string | null;
+  /**
+   * The installed version is a pre-release. Leaving Beta then keeps it until a
+   * newer stable release comes out; Homeio never installs an older version.
+   */
+  betaBuild: boolean;
 };
 
 export type SystemUpdateStatus = {

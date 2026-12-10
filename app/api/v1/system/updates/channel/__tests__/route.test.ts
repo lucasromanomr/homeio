@@ -26,15 +26,15 @@ function saveChannel(channel: string) {
 
 describe("system update channel", () => {
   it("loads and saves the server's channel", async () => {
-    vi.mocked(getSystemUpdateChannel).mockResolvedValueOnce({ channel: "stable", disabledReason: null });
-    vi.mocked(setSystemUpdateChannel).mockResolvedValueOnce({ channel: "beta", disabledReason: null });
+    vi.mocked(getSystemUpdateChannel).mockResolvedValueOnce({ channel: "stable", disabledReason: null, betaBuild: false });
+    vi.mocked(setSystemUpdateChannel).mockResolvedValueOnce({ channel: "beta", disabledReason: null, betaBuild: false });
 
     expect(await (await GET(new Request(url))).json()).toEqual({
-      data: { channel: "stable", disabledReason: null },
+      data: { channel: "stable", disabledReason: null, betaBuild: false },
     });
     const response = await saveChannel("beta");
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ data: { channel: "beta", disabledReason: null } });
+    expect(await response.json()).toEqual({ data: { channel: "beta", disabledReason: null, betaBuild: false } });
     expect(setSystemUpdateChannel).toHaveBeenCalledWith("beta");
   });
 

@@ -5,37 +5,44 @@ import { db } from "@/lib/server/db/drizzle";
 import { settings } from "@/lib/server/db/schema";
 import type { SystemUpdateChannel } from "@/lib/shared/contracts/system";
 
-export async function readUpdateChannel(): Promise<SystemUpdateChannel> {
+/** The saved channel, and whether someone picked it (false = the default). */
+export type SavedUpdateChannel = { channel: SystemUpdateChannel; chosen: boolean };
+
+function toSaved(row: { channel: string; chosen: boolean } | undefined): SavedUpdateChannel {
+  return { channel: row?.channel === "beta" ? "beta" : "stable", chosen: row?.chosen ?? false };
+}
+
+export async function readUpdateChannel(): Promise<SavedUpdateChannel> {
   const [row] = await db
-    .select({ channel: settings.updateChannel })
+    .select({ channel: settings.updateChannel, chosen: settings.updateChannelChosen })
     .from(settings)
     .where(eq(settings.id, "singleton"))
     .limit(1);
 
-  return row?.channel === "beta" ? "beta" : "stable";
+  return toSaved(row);
 }
 
 export async function writeUpdateChannel(channel: SystemUpdateChannel) {
   await db
     .insert(settings)
-    .values({ id: "singleton", updateChannel: channel })
+    .values({ id: "singleton", updateChannel: channel, updateChannelChosen: true })
     .onConflictDoUpdate({
       target: settings.id,
-      set: { updateChannel: channel, updatedAt: new Date() },
+      set: { updateChannel: channel, updateChannelChosen: true, updatedAt: new Date() },
     });
 }
 
-export function withLockedUpdateChannel<T>(action: (channel: SystemUpdateChannel) => Promise<T>): Promise<T> {
+export function withLockedUpdateChannel<T>(action: (saved: SavedUpdateChannel) => Promise<T>): Promise<T> {
   return db.transaction(async (tx) => {
     // Settings can be absent on a fresh install. Ensure there is a row to lock.
     await tx.insert(settings).values({ id: "singleton" }).onConflictDoNothing({ target: settings.id });
     const [row] = await tx
-      .select({ channel: settings.updateChannel })
+      .select({ channel: settings.updateChannel, chosen: settings.updateChannelChosen })
       .from(settings)
       .where(eq(settings.id, "singleton"))
       .for("update");
 
     if (!row) throw new Error("Could not lock the Homeio update channel settings.");
-    return action(row.channel === "beta" ? "beta" : "stable");
+    return action(toSaved(row));
   });
 }
