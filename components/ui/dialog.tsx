@@ -60,7 +60,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'homeio-anim-dialog fixed top-[calc(50%-var(--keyboard-inset)/2)] left-[50%] z-[700] flex max-h-[calc(100dvh-var(--keyboard-inset)-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto translate-x-[-50%] translate-y-[-50%] flex-col gap-3.5 rounded-[28px] bg-surface p-[26px] text-fg shadow-[var(--shadow-panel)] sm:max-w-[460px]',
+          'homeio-anim-dialog fixed top-[calc(50%-var(--keyboard-inset)/2)] left-[50%] z-[700] flex max-h-[calc(100dvh-var(--keyboard-inset)-2rem-var(--safe-top)-var(--safe-bottom))] w-full max-w-[calc(100%-2rem-var(--safe-left)-var(--safe-right))] overflow-y-auto translate-x-[-50%] translate-y-[-50%] flex-col gap-3.5 rounded-[28px] bg-surface p-[26px] text-fg shadow-[var(--shadow-panel)] sm:max-w-[460px]',
           className,
         )}
         {...props}
