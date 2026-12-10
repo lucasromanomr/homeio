@@ -35,7 +35,7 @@ export function appStatusView(
 ): AppStatusView {
   const operation = app.activeOperation;
   if (operation && (operation.status === "queued" || operation.status === "running")) {
-    return { tone: "info", label: translateNow(OPERATION_LABELS[operation.action] ?? "Working…"), running: false, attention: false };
+    return { tone: "info", label: translateNow(OPERATION_LABELS[operation.action] ?? msg("Working…")), running: false, attention: false };
   }
 
   const condition = app.condition?.condition ?? app.status;

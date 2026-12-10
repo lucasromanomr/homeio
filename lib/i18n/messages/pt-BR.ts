@@ -2639,6 +2639,7 @@ export const messages: MessageCatalog = {
   "With it, homeio creates and removes each public address for you. Without it, you add them in Cloudflare.": "Com ele, o homeio cria e remove cada endereço público para você. Sem ele, você os adiciona na Cloudflare.",
   "With the auth key you pasted": "Com a chave de autenticação que você colou",
   "With the password from your backup": "Com a senha do seu backup",
+  "Working…": "Em andamento…",
   "Write": "Escrita",
   "Wrong or expired code.": "Código errado ou expirado.",
   "Wrong password": "Senha errada",
