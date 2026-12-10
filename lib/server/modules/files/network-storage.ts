@@ -638,16 +638,33 @@ export async function discoverShares(input: {
     });
   }
 
+  if (/[\r\n]/.test(username) || /[\r\n]/.test(password)) {
+    throw new NetworkStorageError("Invalid share discovery payload", {
+      code: "invalid_path",
+      statusCode: 400,
+    });
+  }
+
+  // Same reason as the mount: an argument is readable by every local user in
+  // /proc/PID/cmdline, so the password goes in a mode-600 file instead of
+  // `--password`.
+  const authPath = `/tmp/homeio-smbclient-${randomUUID()}.auth`;
+  const separator = username.indexOf("\\");
+  const authLines =
+    separator > 0
+      ? [
+          `domain = ${username.slice(0, separator)}`,
+          `username = ${username.slice(separator + 1)}`,
+        ]
+      : [`username = ${username}`];
+  authLines.push(`password = ${password}`);
+
   try {
-    const { stdout } = await sharing.smbclient([
-      "--list",
-      `//${host}`,
-      "--user",
-      username,
-      "--password",
-      password,
-      "--grepable",
-    ]);
+    await writeFile(authPath, `${authLines.join("\n")}\n`, { mode: 0o600 });
+    const { stdout } = await sharing.smbclient(
+      ["--list", `//${host}`, "--authentication-file", authPath, "--grepable"],
+      ["--list", `//${host}`, "--grepable"],
+    );
 
     // The platform wrapper always hands back a string.
     const output = stdout;
@@ -655,9 +672,12 @@ export async function discoverShares(input: {
       .split("\n")
       .map((line) => line.trim())
       .filter((line) => line.length > 0)
-      .filter((line) => line.split("|").length === 3)
-      .map((line) => line.split("|")[1]?.trim() ?? "")
-      .filter((shareName) => shareName.length > 0 && shareName !== "IPC$");
+      .map((line) => line.split("|"))
+      // Folders only: printers and IPC cannot be mounted, and a name ending in
+      // `$` is an administrative share (print$, ADMIN$, C$) no one browses.
+      .filter((fields) => fields.length === 3 && fields[0]?.trim() === "Disk")
+      .map((fields) => fields[1]?.trim() ?? "")
+      .filter((shareName) => shareName.length > 0 && !shareName.endsWith("$"));
 
     return {
       shares: Array.from(new Set(shares)).sort((a, b) =>
@@ -683,6 +703,8 @@ export async function discoverShares(input: {
       "Failed to discover SMB shares for host",
       "internal_error",
     );
+  } finally {
+    await rm(authPath, { force: true }).catch(() => undefined);
   }
 }
 

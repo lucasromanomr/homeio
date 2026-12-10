@@ -479,6 +479,21 @@ start_service() {
 	systemctl start "${SERVICE_UNIT}"
 }
 
+# Windows lists a server under "Network" only through WS-Discovery. The
+# installer asks for wsdd2, which some distributions do not package (Debian
+# 12 has wsdd), so a server could end up with neither. Best effort: sharing
+# works without it, Windows just has to be given the address.
+ensure_wsdd() {
+	if command_exists wsdd || command_exists wsdd2 || ! command_exists apt-get; then
+		return 0
+	fi
+	print_status "Installing WS-Discovery (wsdd) so Windows can find shared folders..."
+	if ! DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wsdd >/dev/null 2>&1 \
+		&& ! DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wsdd2 >/dev/null 2>&1; then
+		print_warn "Could not install wsdd; Windows will not discover this server on its own."
+	fi
+}
+
 restart_dbus_helper_service() {
 	if ! systemctl cat "${DBUS_SERVICE_UNIT}" >/dev/null 2>&1; then
 		print_warn "DBus helper unit ${DBUS_SERVICE_UNIT} not found; skipping helper restart."
@@ -857,6 +872,7 @@ main() {
 	install_go
 	install_dependencies_if_needed
 	run_database_migrations
+	ensure_wsdd
 	build_app
 	build_upload_server
 	start_service
