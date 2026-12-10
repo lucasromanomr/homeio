@@ -923,7 +923,7 @@ describe("backup contents and runs", () => {
     return (call?.[1] ?? []) as string[];
   }
 
-  it("keeps the contents a fork beta saved, and drops only a bad folder", async () => {
+  it("keeps saved contents, and drops only a bad folder", async () => {
     scheduleFile.content = JSON.stringify({ ...schedule, scope: "apps", excludedPaths: ["Downloads", "../etc", "/abs", "Media/Movies/"] });
     const { settings } = await getSystemBackupsSnapshot();
     expect(settings.scope).toBe("apps");
