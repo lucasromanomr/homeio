@@ -11,8 +11,7 @@ import {
 } from "@/lib/server/modules/network/helper-client";
 import { logServerAction, withServerTiming } from "@/lib/server/logging/logger";
 import { getSystemMetricsSnapshot } from "@/lib/server/modules/system/service";
-import { isDemoHost } from "@/lib/server/modules/system/demo-host";
-import { DEMO_WIFI_NETWORKS } from "@/lib/server/modules/network/connections";
+import { DEMO_WIFI_NETWORKS, isDemoHost } from "@/lib/server/modules/network/connections";
 import type {
   ConnectNetworkRequest,
   DisconnectNetworkRequest,

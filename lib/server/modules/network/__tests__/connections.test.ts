@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/server/modules/system/demo-host", () => ({ isDemoHost: () => true }));
+vi.mock("@/lib/server/env", () => ({ serverEnv: { DEMO_MODE: true } }));
 vi.mock("@/lib/server/modules/network/helper-client", () => ({}));
 
 import {

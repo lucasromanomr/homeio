@@ -1,7 +1,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { isDemoHost } from "@/lib/server/modules/system/demo-host";
+import { serverEnv } from "@/lib/server/env";
 import {
   confirmNetworkChangeFromHelper,
   connectWifiGuardedFromHelper,
@@ -11,6 +11,10 @@ import {
   setWifiEnabledFromHelper,
 } from "@/lib/server/modules/network/helper-client";
 import type { NetworkDevicesState, PendingNetworkChange } from "@/lib/shared/contracts/network";
+
+export function isDemoHost(): boolean {
+  return serverEnv.DEMO_MODE;
+}
 
 /**
  * Settings › Network › Connections: which link carries the traffic, and
