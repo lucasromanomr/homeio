@@ -178,7 +178,6 @@ export function FileManagerBackgroundContextMenu({
       <MenuItem icon={<FileText className="size-3.5" />} label={t("New File")} onClick={() => { onNewFile(); onClose(); }} />
     </div>
     </div>
-    </div>
   );
 }
 
