@@ -1191,6 +1191,14 @@
     border-radius: calc(var(--tile-r) * 1.5) !important;
     corner-shape: squircle;
   }
+
+  /* Legacy surfaces set their radius in CSS rather than with a class. */
+  .system-surface, .system-soft-surface { border-radius: calc(var(--r-panel) * 1.5); corner-shape: squircle; }
+  .system-floating-surface, .system-hero-surface { border-radius: calc(var(--r-card) * 1.5); corner-shape: squircle; }
+  .system-dock-surface { border-radius: calc(22px * 1.5); corner-shape: squircle; }
+  .system-raised-surface, .system-primary-action { border-radius: calc(var(--r-control) * 1.5); corner-shape: squircle; }
+  .system-icon-surface { border-radius: calc(var(--r-tile) * 1.5); corner-shape: squircle; }
+  .system-keycap-surface { border-radius: calc(var(--radius-sm) * 1.5); corner-shape: squircle; }
 }
 
 @supports not (corner-shape: squircle) {

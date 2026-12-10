@@ -29,6 +29,7 @@ input{width:100%;height:52px;border-radius:26px;border:1px solid var(--line);bac
 input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(26,102,224,.25)}
 button{height:52px;border:0;border-radius:26px;background:var(--accent);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
 .error{width:100%;border-radius:16px;background:var(--badbg);color:var(--bad);padding:12px 14px;font-size:14px;font-weight:700}
+@supports (corner-shape:squircle){.logo{border-radius:25px;corner-shape:squircle}input,button{corner-shape:squircle}.error{border-radius:24px;corner-shape:squircle}}
 .code{letter-spacing:.3em;text-align:center;font-size:22px}
 small{font-size:13px;font-weight:600;color:var(--sub)}
 `;
